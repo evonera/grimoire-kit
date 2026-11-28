@@ -25,6 +25,23 @@ One short entry per work session. This becomes the hackathon write-up, so only r
 ## Sessions
 
 
+## 2026-11-29 (Sunday) — engine-core build
+
+**Date / time (IST):** 2026-11-29, ~04:00
+**Surface used:** Crew (kirocrew-worker session)
+**What I asked for:** Full engine implementation: types, interpreter, validator, stats, save/rollback, PBT, CLI tool, CI.
+**What worked / what didn't:** All 7 PBT properties passed. fast-check caught a real bug immediately: `cloneSnapshot` in `effects.ts` dropped the `ended` field (added when updating types). Property 3 (rollback exactness) failed on the first run; shrunk counterexample led directly to the fix. Bug recorded here as evidence for the PBT write-up.
+**Credits (rough):** one Crew worker session.
+**Evidence:** branch `engine-core`, `packages/engine/src/`, `packages/engine/test/` — 98 tests green; `node tools/validate.mjs apps/the-hollow/story.json` exits 0.
+
+**PBT bug caught by fast-check:**
+Property 3 (rollback exactness) failed on 2nd test after seeding with -780036944.
+Counterexample: a 2-node story with score initial=0, 2 rollback steps.
+The shrunk failing assertion showed `ended` was absent in the restored snapshot.
+Root cause: `cloneSnapshot` in `effects.ts` was written before `ended` was added to the `Snapshot` type, so it omitted the field.
+Fix: add `ended: s.ended` to `cloneSnapshot`.
+
+
 ## 2026-11-29 (Sunday)
 
 **Date / time (IST):** 2026-11-29, ~16:00

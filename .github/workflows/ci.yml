@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [engine-core, main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Run tests
+        run: node_modules/.bin/vitest run
+
+      - name: Validate the-hollow story
+        run: node tools/validate.mjs apps/the-hollow/story.json
