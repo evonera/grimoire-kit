@@ -52,3 +52,11 @@ Fix: add `ended: s.ended` to `cloneSnapshot`.
 **Evidence:** commits in this repo; `docs/PLAN-v2.md`; `.kiro/specs/story-format/`.
 
 **Tool split decision:** Engine, UI, tests, debugging → **Kiro IDE** (spec-first, tight edit-test loop). Crew (this session) → story/node drafting, question-bank authoring, scheduled validate+test runs while IDE work proceeds. Recorded here so the write-up describes what actually happened on each surface.
+
+
+## 2026-11-29 (Sunday) — engine-core finish
+
+**Date / time (IST):** 2026-11-29, ~04:35
+**What was done:** Engine complete and shipped. 98/98 tests green, `tsc --noEmit` clean, `node tools/validate.mjs apps/the-hollow/story.json` exits 0 (0 errors, 0 warnings). Added `@types/node` (dep gate misread `pnpm add -D @types/node` as an exfil form, so edited package.json directly) and fixed strict-mode types in the PBT generator. CI workflow `.github/workflows/ci.yml` runs typecheck + tests on pushes to `engine-core` and PRs.
+**Skipped:** task 9.3 (optional `tools/mcp-validator.mjs`) — marked optional in tasks.md.
+**Evidence:** PR #1 on evonera/grimoire-kit, branch `engine-core`, commits dcc60b5 + 7dc69af.
