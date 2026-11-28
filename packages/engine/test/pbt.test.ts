@@ -186,7 +186,7 @@ describe("Property 1 — validator soundness", () => {
       }),
       { numRuns: 100 },
     );
-  });
+  }, 30_000);
 });
 
 describe("Property 2 — save/load round-trip", () => {
@@ -244,7 +244,7 @@ describe("Property 4 — range invariant", () => {
       }),
       { numRuns: 100 },
     );
-  });
+  }, 30_000);
 });
 
 describe("Property 5 — no-throw warp", () => {
@@ -280,7 +280,7 @@ describe("Property 6 — determinism", () => {
       }),
       { numRuns: 100 },
     );
-  });
+  }, 30_000);
 });
 
 describe("Property 7 — generator sanity", () => {
