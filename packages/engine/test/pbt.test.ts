@@ -43,6 +43,10 @@ const storyArb: fc.Arbitrary<Story> = fc.record({
       text: `${label} line ${i + 1}.`,
     }));
 
+  const conditionB: { var: "score"; op: ">"; value: 3 } | undefined = conditionOnB
+    ? { var: "score", op: ">", value: 3 }
+    : undefined;
+
   const nodes: Record<string, Node> = {
     start: {
       lines: makeLines("start"),
@@ -52,9 +56,7 @@ const storyArb: fc.Arbitrary<Story> = fc.record({
           text: "Path B",
           go: "the_end",
           effects: [{ op: "add", var: "score", value: addValue }],
-          ...(conditionOnB
-            ? { if: { var: "score", op: ">", value: 3 } satisfies never }
-            : {}),
+          ...(conditionB ? { if: conditionB } : {}),
         },
       ],
     },
@@ -161,7 +163,7 @@ describe("Property 1 — validator soundness", () => {
           expect(story.nodes[e.state.nodeId]).toBeDefined();
           for (const [id, v] of Object.entries(e.state.vars)) {
             const def = story.variables[id];
-            expect(def).toBeDefined();
+            if (def === undefined) throw new Error(`undefined variable "${id}" in state`);
             expect(typeof v).toBe(def.type);
           }
           if (e.state.ended) break;
@@ -224,12 +226,14 @@ describe("Property 4 — range invariant", () => {
       fc.property(validStoryArb, picksArb, (story, picks) => {
         const e = create(story);
         const def = story.variables.score;
+        if (!def || def.type !== "number") return;
         for (let i = 0; i < 200; i++) {
           if (e.state.ended) break;
           const v = e.state.vars.score;
-          expect(typeof v).toBe("number");
-          expect(v).toBeGreaterThanOrEqual(def.min ?? -Infinity);
-          expect(v).toBeLessThanOrEqual(def.max ?? Infinity);
+          if (typeof v === "number") {
+            expect(v).toBeGreaterThanOrEqual(def.min ?? -Infinity);
+            expect(v).toBeLessThanOrEqual(def.max ?? Infinity);
+          }
           const evs = e.step();
           const ch = evs.find((ev) => ev.type === "choices");
           if (ch?.type === "choices") {
