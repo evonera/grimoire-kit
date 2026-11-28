@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+.env.*
+.dev.vars
+.wrangler/
+coverage/
+# NEVER add .kiro/ here. The hackathon requires it to be committed.

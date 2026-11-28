@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "context7": {
+      "url": "https://mcp.context7.com/mcp",
+      "disabled": false,
+      "autoApprove": []
+    },
+    "grimoire-validator": {
+      "command": "node",
+      "args": [
+        "tools/mcp-validator.mjs"
+      ],
+      "disabled": true,
+      "autoApprove": []
+    }
+  }
+}

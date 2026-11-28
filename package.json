@@ -1,0 +1,16 @@
+{
+  "name": "grimoire-kit",
+  "version": "0.1.0",
+  "description": "A zero-dependency story engine skeleton, proven by two apps built on it (Kiroween 2026 Skeleton Crew).",
+  "type": "module",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "validate": "node tools/validate.mjs",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "fast-check": "^4.0.0",
+    "vitest": "^3.0.0"
+  }
+}

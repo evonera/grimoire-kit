@@ -1,0 +1,328 @@
+{
+  "$schema": "../../packages/engine/schema/story.schema.json",
+  "meta": {
+    "title": "The Hollow",
+    "author": "Grimoire Kit sample",
+    "description": "A five-minute horror story used as the reference example for the story format.",
+    "version": 1,
+    "theme": "hollow",
+    "start": "arrival"
+  },
+  "variables": {
+    "sanity": {
+      "type": "number",
+      "initial": 10,
+      "min": 0,
+      "max": 10
+    },
+    "has_key": {
+      "type": "boolean",
+      "initial": false
+    }
+  },
+  "speakers": {
+    "mara": {
+      "name": "Mara",
+      "color": "#c9a227"
+    },
+    "house": {
+      "name": "The House",
+      "color": "#8b0000"
+    }
+  },
+  "assets": {
+    "images": {
+      "bg_porch": "assets/img/bg_porch.webp",
+      "bg_garden": "assets/img/bg_garden.webp",
+      "bg_hallway": "assets/img/bg_hallway.webp",
+      "bg_cellar": "assets/img/bg_cellar.webp",
+      "bg_attic": "assets/img/bg_attic.webp",
+      "bg_closet": "assets/img/bg_closet.webp"
+    },
+    "music": {
+      "ambient_low": "assets/audio/ambient_low.mp3"
+    },
+    "sfx": {
+      "wind": "assets/audio/wind.mp3",
+      "creak": "assets/audio/creak.mp3",
+      "whisper": "assets/audio/whisper.mp3"
+    }
+  },
+  "nodes": {
+    "arrival": {
+      "lines": [
+        {
+          "text": "The porch light is on. Nobody has lived here for thirty years."
+        },
+        {
+          "speaker": "mara",
+          "text": "Grandmother's house. Just a quick look, then home."
+        }
+      ],
+      "scene": {
+        "image": "bg_porch",
+        "music": "ambient_low"
+      },
+      "choices": [
+        {
+          "text": "Knock on the front door",
+          "go": "hallway"
+        },
+        {
+          "text": "Walk around to the garden",
+          "go": "garden",
+          "effects": [
+            {
+              "op": "add",
+              "var": "sanity",
+              "value": -1
+            }
+          ]
+        }
+      ]
+    },
+    "garden": {
+      "lines": [
+        {
+          "text": "Something brass glints between the dead roses."
+        },
+        {
+          "speaker": "house",
+          "text": "Take it."
+        }
+      ],
+      "scene": {
+        "image": "bg_garden",
+        "fx": [
+          "flicker"
+        ]
+      },
+      "choices": [
+        {
+          "text": "Take the brass key",
+          "go": "hallway",
+          "effects": [
+            {
+              "op": "set",
+              "var": "has_key",
+              "value": true
+            }
+          ]
+        },
+        {
+          "text": "Leave it and go inside",
+          "go": "hallway"
+        }
+      ]
+    },
+    "hallway": {
+      "lines": [
+        {
+          "text": "The door swings open before you touch it. The hallway smells of wet earth."
+        },
+        {
+          "speaker": "mara",
+          "text": "Hello? Anyone?"
+        }
+      ],
+      "scene": {
+        "image": "bg_hallway",
+        "sfx": "wind"
+      },
+      "choices": [
+        {
+          "text": "Unlock the cellar door",
+          "go": "cellar",
+          "if": {
+            "var": "has_key",
+            "op": "==",
+            "value": true
+          }
+        },
+        {
+          "text": "Climb the stairs",
+          "go": "attic"
+        },
+        {
+          "text": "Hide in the closet",
+          "go": "closet",
+          "if": {
+            "var": "sanity",
+            "op": "<=",
+            "value": 8
+          }
+        }
+      ]
+    },
+    "cellar": {
+      "lines": [
+        {
+          "text": "The key turns. Stone steps lead down into the dark."
+        },
+        {
+          "speaker": "house",
+          "text": "Welcome home, Mara."
+        }
+      ],
+      "scene": {
+        "image": "bg_cellar",
+        "sfx": "creak",
+        "fx": [
+          "flicker"
+        ]
+      },
+      "choices": [
+        {
+          "text": "Descend",
+          "go": "ending_descent"
+        },
+        {
+          "text": "Run back upstairs",
+          "go": "hallway",
+          "effects": [
+            {
+              "op": "add",
+              "var": "sanity",
+              "value": -2
+            }
+          ]
+        }
+      ]
+    },
+    "attic": {
+      "lines": [
+        {
+          "text": "Dust sheets cover the furniture. A tall mirror leans against the far wall."
+        },
+        {
+          "text": "A small round window lets in a sliver of moonlight."
+        }
+      ],
+      "scene": {
+        "image": "bg_attic"
+      },
+      "choices": [
+        {
+          "text": "Open the window",
+          "go": "ending_escape"
+        },
+        {
+          "text": "Look into the mirror",
+          "go": "mirror",
+          "effects": [
+            {
+              "op": "add",
+              "var": "sanity",
+              "value": -3
+            }
+          ]
+        }
+      ]
+    },
+    "mirror": {
+      "lines": [
+        {
+          "text": "Your reflection blinks. You did not."
+        },
+        {
+          "speaker": "house",
+          "text": "Only {sanity} parts of you are left to keep."
+        }
+      ],
+      "scene": {
+        "image": "bg_attic",
+        "sfx": "whisper",
+        "fx": [
+          "glitch"
+        ]
+      },
+      "choices": [
+        {
+          "text": "Look away",
+          "go": "attic"
+        },
+        {
+          "text": "Keep staring",
+          "go": "ending_madness"
+        }
+      ]
+    },
+    "closet": {
+      "lines": [
+        {
+          "text": "You pull the door shut. Footsteps pass. They are not in a hurry."
+        },
+        {
+          "speaker": "mara",
+          "text": "Please. Please. Please."
+        }
+      ],
+      "scene": {
+        "image": "bg_closet",
+        "fx": [
+          "shake"
+        ]
+      },
+      "next": "ending_hidden"
+    },
+    "ending_descent": {
+      "lines": [
+        {
+          "text": "The stairs end in a room set for dinner. Your place is already laid."
+        }
+      ],
+      "scene": {
+        "image": "bg_cellar"
+      },
+      "ending": {
+        "title": "A Seat at the Table",
+        "kind": "bad"
+      }
+    },
+    "ending_escape": {
+      "lines": [
+        {
+          "text": "You squeeze through the window and run until the porch light is a dot behind you."
+        }
+      ],
+      "scene": {
+        "image": "bg_porch"
+      },
+      "ending": {
+        "title": "Out Before Midnight",
+        "kind": "good"
+      }
+    },
+    "ending_madness": {
+      "lines": [
+        {
+          "text": "The reflection smiles first. Then you do."
+        }
+      ],
+      "scene": {
+        "image": "bg_attic",
+        "fx": [
+          "glitch"
+        ]
+      },
+      "ending": {
+        "title": "Two of Us",
+        "kind": "bad"
+      }
+    },
+    "ending_hidden": {
+      "lines": [
+        {
+          "text": "Dawn finds you in the closet, alive, and unwilling to ever say what you heard."
+        }
+      ],
+      "scene": {
+        "image": "bg_closet"
+      },
+      "ending": {
+        "title": "Held Breath",
+        "kind": "neutral"
+      }
+    }
+  }
+}
