@@ -10,7 +10,7 @@ import { Switch } from "./ui/switch";
 import { Textarea } from "./ui/textarea";
 import { absolutizeAssets } from "../lib/assetUrls";
 import { LIMITS } from "../lib/limits";
-import { QUIZ_LIMITS, compileQuiz, parseQuizCsv, quizProblems } from "../lib/quiz";
+import { CSV_MAX_CHARS, QUIZ_LIMITS, compileQuiz, parseQuizCsv, quizProblems } from "../lib/quiz";
 import type { QuizQuestion } from "../lib/quiz";
 import { siblingAppUrl } from "../lib/urls";
 
@@ -100,7 +100,7 @@ export function QuizBuilderDialog({ open, onOpenChange, onCreate }: { open: bool
           <summary className="cursor-pointer text-sm font-medium">Paste or upload a CSV instead</summary>
           <div className="mt-3 grid gap-2">
             <p className="text-xs text-muted-foreground">
-              One row per question: <code>prompt,a,b,c,d,answer,explain</code>. The answer is A, B, C or D. Quote cells that contain commas. This replaces the questions below.
+              One row per question: <code>prompt,a,b,c,d,answer,explain</code>. The answer is A, B, C or D. A header row is fine. Quote cells that hold commas or line breaks (Excel and Google Sheets do this for you). This replaces the questions below.
             </p>
             <Label htmlFor="qb-csv" className="sr-only">
               CSV rows
@@ -121,7 +121,7 @@ export function QuizBuilderDialog({ open, onOpenChange, onCreate }: { open: bool
                   const f = e.target.files?.[0];
                   e.target.value = "";
                   if (!f) return;
-                  if (f.size > 200_000) return setCsvErrors(["This file is over 200 KB. A quiz has at most 30 questions."]);
+                  if (f.size > CSV_MAX_CHARS) return setCsvErrors([`This file is over ${CSV_MAX_CHARS / 1000} KB. A quiz has at most ${QUIZ_LIMITS.questions} questions.`]);
                   const text = await f.text();
                   setCsv(text);
                   loadCsv(text);
@@ -137,7 +137,7 @@ export function QuizBuilderDialog({ open, onOpenChange, onCreate }: { open: bool
                 <AlertTitle>The CSV was not used</AlertTitle>
                 <AlertDescription>
                   <ul className="list-disc pl-5 text-xs">
-                    {csvErrors.slice(0, 8).map((e, i) => (
+                    {csvErrors.map((e, i) => (
                       <li key={i}>{e}</li>
                     ))}
                   </ul>
@@ -208,7 +208,7 @@ export function QuizBuilderDialog({ open, onOpenChange, onCreate }: { open: bool
           </Alert>
         )}
         <DialogFooter>
-          <span className="mr-auto self-center text-xs text-muted-foreground">{problems.length === 0 ? `Ready: ${questions.length * 3 + 6} scenes.` : `${problems.length} thing${problems.length === 1 ? "" : "s"} to fix.`}</span>
+          <span className="mr-auto self-center text-xs text-muted-foreground">{problems.length === 0 ? `Ready: ${Object.keys(compileQuiz(spec).nodes).length} scenes.` : `${problems.length} thing${problems.length === 1 ? "" : "s"} to fix.`}</span>
           <Button onClick={create}>
             <GraduationCap /> Create quiz
           </Button>

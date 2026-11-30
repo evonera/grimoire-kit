@@ -43,11 +43,15 @@ export const lit = (t: string): string => t.replace(/\{/g, "{\u2060");
 
 const WRONG = ["Not quite.", "That is not it.", "Close, but no.", "Have another look."];
 
+/** Length after escaping: what the compiled story stores. Each "{" counts twice. */
+const size = (t: string): number => lit(t).length;
+const over = (t: string, max: number): string => `over ${max} characters${t.includes("{") ? " (each { counts twice)" : ""}`;
+
 /** Problems with a spec, in words a teacher can act on. Empty means it compiles. */
 export function quizProblems(spec: QuizSpec): string[] {
   const out: string[] = [];
   if (!spec.title.trim()) out.push("Give the quiz a title.");
-  if (spec.title.length > LIMITS.name) out.push(`The title is over ${LIMITS.name} characters.`);
+  if (size(spec.title) > LIMITS.name) out.push(`The title is ${over(spec.title, LIMITS.name)}.`);
   const n = spec.questions.length;
   if (n < 1) out.push("Add at least one question.");
   if (n > QUIZ_LIMITS.questions) out.push(`A quiz can have at most ${QUIZ_LIMITS.questions} questions.`);
@@ -56,16 +60,16 @@ export function quizProblems(spec: QuizSpec): string[] {
   spec.questions.forEach((q, i) => {
     const at = `Question ${i + 1}`;
     if (!q.prompt.trim()) out.push(`${at}: write the question.`);
-    if (q.prompt.length > QUIZ_LIMITS.prompt) out.push(`${at}: the question is over ${QUIZ_LIMITS.prompt} characters.`);
+    if (size(q.prompt) > QUIZ_LIMITS.prompt) out.push(`${at}: the question is ${over(q.prompt, QUIZ_LIMITS.prompt)}.`);
     if (q.answers.length !== 4) out.push(`${at}: needs exactly 4 answers.`);
     q.answers.forEach((a, j) => {
       if (!a.trim()) out.push(`${at}: answer ${"ABCD"[j]} is empty.`);
-      if (a.length > LIMITS.choiceText) out.push(`${at}: answer ${"ABCD"[j]} is over ${LIMITS.choiceText} characters.`);
+      if (size(a) > LIMITS.choiceText) out.push(`${at}: answer ${"ABCD"[j]} is ${over(a, LIMITS.choiceText)}.`);
     });
     if (new Set(q.answers.map((a) => a.trim().toLowerCase())).size !== q.answers.length) out.push(`${at}: two answers are the same.`);
     if (!Number.isInteger(q.correct) || q.correct < 0 || q.correct > 3) out.push(`${at}: pick which answer is right.`);
     if (!q.explain.trim()) out.push(`${at}: add a one-line explanation for the retry room.`);
-    if (q.explain.length > QUIZ_LIMITS.explain) out.push(`${at}: the explanation is over ${QUIZ_LIMITS.explain} characters.`);
+    if (size(q.explain) > QUIZ_LIMITS.explain) out.push(`${at}: the explanation is ${over(q.explain, QUIZ_LIMITS.explain)}.`);
   });
   return out;
 }
@@ -125,17 +129,30 @@ export function compileQuiz(spec: QuizSpec): Story {
     };
   });
 
-  nodes.results = {
-    lines: [{ speaker: "host", text: "That was the last question." }, { text: `First-try score: {score} of ${n}. Pass mark: ${spec.passMark}.` }],
-    choices: [
-      { text: "See your rank", go: "rank_perfect", if: { var: "score", op: ">=", value: n } },
-      { text: "See your rank", go: "rank_pass", if: { all: [{ var: "score", op: ">=", value: spec.passMark }, { var: "score", op: "<", value: n }] } },
-      { text: "Finish", go: "rank_finished" },
+  // One ending per passing score, so the card itself says "Passed: 4 of 5". Every rank choice has an
+  // exact condition, so nobody can pick a lower rank; "Start over" is the always-there choice (E009).
+  const pm = spec.passMark;
+  const rankChoices: Choice[] = [];
+  if (pm > 0) rankChoices.push({ text: "See your rank", go: "rank_finished", if: { var: "score", op: "<", value: pm } });
+  for (let k = pm; k < n; k++) {
+    rankChoices.push({ text: "See your rank", go: `rank_pass_${k}`, if: { var: "score", op: "==", value: k } });
+    nodes[`rank_pass_${k}`] = { lines: [{ speaker: "host", text: `You passed with ${k} of ${n}.` }], ending: { title: `Passed: ${k} of ${n}`, kind: "good" } };
+  }
+  rankChoices.push({ text: "See your rank", go: "rank_perfect", if: { var: "score", op: ">=", value: n } });
+  rankChoices.push({
+    text: "Start over",
+    go: "intro",
+    effects: [
+      { op: "set", var: "score", value: 0 },
+      { op: "set", var: "lives", value: spec.lives },
     ],
+  });
+  nodes.results = {
+    lines: [{ speaker: "host", text: "That was the last question." }, { text: `First-try score: {score} of ${n}. Pass mark: ${pm}.` }],
+    choices: rankChoices,
   };
-  nodes.rank_perfect = { lines: [{ speaker: "host", text: `Every question right the first time. {score} of ${n}.` }], ending: { title: "Perfect score", kind: "secret" } };
-  nodes.rank_pass = { lines: [{ speaker: "host", text: `You passed with {score} of ${n}.` }], ending: { title: "Passed", kind: "good" } };
-  nodes.rank_finished = { lines: [{ speaker: "host", text: `You finished with {score} of ${n}. The pass mark is ${spec.passMark}. Try again to beat it.` }], ending: { title: "Finished", kind: "neutral" } };
+  nodes.rank_perfect = { lines: [{ speaker: "host", text: `Every question right the first time.` }], ending: { title: `Perfect: ${n} of ${n}`, kind: "secret" } };
+  if (pm > 0) nodes.rank_finished = { lines: [{ speaker: "host", text: `You finished with {score} of ${n}. The pass mark is ${pm}. Try again to beat it.` }], ending: { title: `Not passed yet (pass mark ${pm} of ${n})`.slice(0, LIMITS.name), kind: "neutral" } };
   nodes.out_of_lives = { lines: [{ speaker: "host", text: "The quiz ends here. Read the explanations and try again." }, { text: "Score: {score}. Lives left: {lives}." }], ending: { title: "Quiz over", kind: "bad" } };
 
   const images = Object.fromEntries(Object.entries(spec.backdrops ?? {}).filter(([k]) => used.has(k)));
@@ -155,68 +172,101 @@ export function compileQuiz(spec: QuizSpec): Story {
 
 export type CsvResult = { ok: true; questions: QuizQuestion[] } | { ok: false; errors: string[] };
 
-/** Split one CSV line (RFC 4180 quotes, "" for a quote). Returns null on an unclosed quote. */
-function splitCsvLine(line: string): string[] | null {
-  const out: string[] = [];
+/** Largest CSV text read, pasted or uploaded. 30 questions fit in far less. */
+export const CSV_MAX_CHARS = 200_000;
+/** Errors shown at most; the rest are counted. */
+const MAX_ERRORS = 20;
+
+interface CsvRow {
+  /** Line the row starts on, 1-based. */
+  line: number;
+  cells: string[];
+}
+
+/**
+ * Read CSV in one pass (RFC 4180): commas split cells, CRLF or LF end rows, a quoted cell may hold
+ * commas, newlines and "" for a quote. `unclosed` is the line of a row whose quote never closes.
+ */
+function readCsv(text: string): { rows: CsvRow[]; unclosed?: number } {
+  const rows: CsvRow[] = [];
+  let cells: string[] = [];
   let cur = "";
   let quoted = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i] as string;
+  let line = 1;
+  let rowLine = 1;
+  const endCell = () => {
+    cells.push(cur.trim());
+    cur = "";
+  };
+  const endRow = () => {
+    endCell();
+    if (cells.some((c) => c !== "")) rows.push({ line: rowLine, cells });
+    cells = [];
+  };
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i] as string;
     if (quoted) {
-      if (ch === '"' && line[i + 1] === '"') {
+      if (ch === '"' && text[i + 1] === '"') {
         cur += '"';
         i++;
       } else if (ch === '"') quoted = false;
-      else cur += ch;
+      else {
+        if (ch === "\n") line++;
+        if (ch !== "\r") cur += ch;
+      }
     } else if (ch === '"' && cur.trim() === "") {
       cur = "";
       quoted = true;
-    } else if (ch === ",") {
-      out.push(cur);
-      cur = "";
+    } else if (ch === ",") endCell();
+    else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && text[i + 1] === "\n") i++;
+      endRow();
+      line++;
+      rowLine = line;
     } else cur += ch;
   }
-  if (quoted) return null;
-  out.push(cur);
-  return out.map((c) => c.trim());
+  if (quoted) return { rows, unclosed: rowLine };
+  endRow();
+  return { rows };
 }
 
 const HEADER = ["prompt", "a", "b", "c", "d", "answer", "explain"];
 
 /**
  * Parse `prompt,a,b,c,d,answer,explain` rows. `answer` is A, B, C or D (or 1 to 4).
- * A header row is optional. Every bad row is reported, with its line number.
+ * A header row is optional. Quoted cells may hold commas, "" and line breaks. Every bad row is
+ * reported with the line it starts on, up to 20 errors.
  */
 export function parseQuizCsv(text: string): CsvResult {
+  if (text.length > CSV_MAX_CHARS) return { ok: false, errors: [`This text is over ${CSV_MAX_CHARS / 1000}k characters. A quiz has at most ${QUIZ_LIMITS.questions} questions.`] };
   const errors: string[] = [];
   const questions: QuizQuestion[] = [];
-  const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/);
-  lines.forEach((raw, idx) => {
-    const lineNo = idx + 1;
-    if (!raw.trim()) return;
-    const cells = splitCsvLine(raw);
-    if (!cells) return void errors.push(`Line ${lineNo}: a quote is not closed.`);
-    if (idx === 0 && cells.map((c) => c.toLowerCase()).join(",") === HEADER.join(",")) return;
-    if (cells.length !== 7) return void errors.push(`Line ${lineNo}: expected 7 columns (prompt,a,b,c,d,answer,explain), found ${cells.length}.`);
+  const { rows, unclosed } = readCsv(text.replace(/^\uFEFF/, ""));
+  rows.forEach(({ line, cells }, idx) => {
+    if (idx === 0 && cells.map((x) => x.toLowerCase()).join(",") === HEADER.join(",")) return;
+    if (cells.length !== 7) return void errors.push(`Line ${line}: expected 7 columns (prompt,a,b,c,d,answer,explain), found ${cells.length}.`);
     const [prompt, a, b, c, d, answer, explain] = cells as [string, string, string, string, string, string, string];
     const letter = answer.toUpperCase();
-    const correct = "ABCD".indexOf(letter.length === 1 ? letter : "?") >= 0 ? "ABCD".indexOf(letter) : ["1", "2", "3", "4"].indexOf(answer);
+    const correct = letter.length === 1 && "ABCD".includes(letter) ? "ABCD".indexOf(letter) : ["1", "2", "3", "4"].indexOf(answer);
     const q: QuizQuestion = { prompt, answers: [a, b, c, d], correct, explain };
     const rowProblems: string[] = [];
     if (correct < 0) rowProblems.push(`the answer must be A, B, C or D, not "${answer.slice(0, 10)}"`);
     if (!prompt) rowProblems.push("the question is empty");
-    if (prompt.length > QUIZ_LIMITS.prompt) rowProblems.push(`the question is over ${QUIZ_LIMITS.prompt} characters`);
+    if (size(prompt) > QUIZ_LIMITS.prompt) rowProblems.push(`the question is ${over(prompt, QUIZ_LIMITS.prompt)}`);
     [a, b, c, d].forEach((x, j) => {
       if (!x) rowProblems.push(`answer ${"ABCD"[j]} is empty`);
-      if (x.length > LIMITS.choiceText) rowProblems.push(`answer ${"ABCD"[j]} is over ${LIMITS.choiceText} characters`);
+      if (size(x) > LIMITS.choiceText) rowProblems.push(`answer ${"ABCD"[j]} is ${over(x, LIMITS.choiceText)}`);
     });
+    if (new Set([a, b, c, d].map((x) => x.toLowerCase())).size < 4) rowProblems.push("two answers are the same");
     if (!explain) rowProblems.push("the explanation is empty");
-    if (explain.length > QUIZ_LIMITS.explain) rowProblems.push(`the explanation is over ${QUIZ_LIMITS.explain} characters`);
-    if (rowProblems.length) errors.push(`Line ${lineNo}: ${rowProblems.join("; ")}.`);
+    if (size(explain) > QUIZ_LIMITS.explain) rowProblems.push(`the explanation is ${over(explain, QUIZ_LIMITS.explain)}`);
+    if (rowProblems.length) errors.push(`Line ${line}: ${rowProblems.join("; ")}.`);
     else questions.push(q);
   });
+  if (unclosed !== undefined) errors.push(`Line ${unclosed}: a quote is not closed.`);
   if (!errors.length && questions.length === 0) errors.push("No questions found. Use one row per question: prompt,a,b,c,d,answer,explain");
   if (questions.length > QUIZ_LIMITS.questions) errors.push(`Found ${questions.length} questions; the limit is ${QUIZ_LIMITS.questions}.`);
+  if (errors.length > MAX_ERRORS) return { ok: false, errors: [...errors.slice(0, MAX_ERRORS), `…and ${errors.length - MAX_ERRORS} more.`] };
   return errors.length ? { ok: false, errors } : { ok: true, questions };
 }
 
