@@ -8,8 +8,7 @@ import type { Engine, Snapshot } from "@grimoire/engine";
 import { createLocalStorageAdapter } from "@grimoire/engine";
 
 const adapter = createLocalStorageAdapter();
-const SAVE_KEY_PREFIX = "grimoire-slot";
-const SLOT_COUNT = 3;
+import { SLOT_COUNT, lastKey, slotKey } from "./saves.ts";
 
 interface SaveSlotsProps {
   engine: Engine;
@@ -19,10 +18,12 @@ interface SaveSlotsProps {
 
 export function SaveSlots({ engine, storyId, onLoad }: SaveSlotsProps) {
   const [, bump] = useState(0);
-  const key = (slot: number) => `${storyId}:${SAVE_KEY_PREFIX}:${slot}`;
+  const key = (slot: number) => slotKey(storyId, slot);
 
   function save(slot: number) {
-    adapter.save(key(slot), engine.save());
+    const snap = engine.save();
+    adapter.save(key(slot), snap);
+    adapter.save(lastKey(storyId), snap);
     bump((n) => n + 1);
   }
 

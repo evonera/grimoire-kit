@@ -13,3 +13,5 @@ export { StoryMap } from "./src/StoryMap.tsx";
 export { HistoryPanel } from "./src/HistoryPanel.tsx";
 export { SettingsPanel } from "./src/SettingsPanel.tsx";
 export { SaveSlots } from "./src/SaveSlots.tsx";
+export type { IntroConfig } from "./src/TitleScreen.tsx";
+export { pickContinue, shouldShowContinue } from "./src/saves.ts";

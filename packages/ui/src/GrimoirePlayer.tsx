@@ -18,6 +18,10 @@ import { HistoryPanel } from "./HistoryPanel.tsx";
 import { SettingsPanel } from "./SettingsPanel.tsx";
 import { SaveSlots } from "./SaveSlots.tsx";
 import { StoryMap } from "./StoryMap.tsx";
+import { TitleScreen } from "./TitleScreen.tsx";
+import type { IntroConfig } from "./TitleScreen.tsx";
+import { SLOT_COUNT, lastKey, pickContinue, slotKey, storyIdOf } from "./saves.ts";
+import { createLocalStorageAdapter } from "@grimoire/engine";
 
 /** Mapping from CSS variable name to value. e.g. { "--gk-bg": "#0d0d1a" } */
 export type ThemeConfig = Record<string, string>;
@@ -42,10 +46,16 @@ interface GrimoirePlayerProps {
   renderHud?: (ctx: HudContext) => ReactNode;
   /** Show the story-map button (default true). Hide it to avoid spoilers. */
   showMap?: boolean;
+  /**
+   * Optional title screen shown before the story starts. Its Begin / Continue
+   * click unlocks audio. Without it the player behaves as before.
+   */
+  intro?: IntroConfig;
 }
 
 type Panel = "none" | "history" | "map" | "saves" | "settings";
 
+const saveAdapter = createLocalStorageAdapter();
 const DEFAULT_CHARS_PER_SEC = 40;
 const SKIP_DELAY_MS = 60;
 
@@ -95,9 +105,20 @@ export function GrimoirePlayer({
   assetBase = "",
   renderHud,
   showMap = true,
+  intro,
 }: GrimoirePlayerProps) {
+  const [started, setStarted] = useState(false);
   const { engine, line, scene, choices, ending, vars, nodeId, history, canRollback, step, choose, warp, rollback, restart, load } =
-    useEngine(story, autoStart);
+    useEngine(story, autoStart && (!intro || started));
+
+  const showIntro = !!intro && !started;
+  const storyId = storyIdOf(story.meta.title);
+  const continueSnap = intro
+    ? pickContinue(
+        saveAdapter.load(lastKey(storyId)),
+        Array.from({ length: SLOT_COUNT }, (_, i) => saveAdapter.load(slotKey(storyId, i + 1))),
+      )
+    : null;
 
   const [panel, setPanel] = useState<Panel>("none");
   const [muted, setMuted] = usePersisted<boolean>("muted", false);
@@ -126,7 +147,7 @@ export function GrimoirePlayer({
   // Keyboard: Space/Enter advance, 1-9 pick a choice.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || ending) return;
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || ending || showIntro) return;
       const el = e.target instanceof HTMLElement ? e.target : null;
       if (el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName))) return;
       if (choices) {
@@ -151,6 +172,12 @@ export function GrimoirePlayer({
   const musicSrc = scene?.music ? story.assets?.music?.[scene.music] : undefined;
   const sfxSrc = scene?.sfx ? story.assets?.sfx?.[scene.sfx] : undefined;
 
+  const begin = () => setStarted(true);
+  const resume = () => {
+    if (continueSnap) load(continueSnap);
+    setStarted(true);
+  };
+
   const speakerColor = line?.speaker
     ? Object.values(story.speakers ?? {}).find((sp) => sp.name === line.speaker)?.color
     : undefined;
@@ -168,7 +195,11 @@ export function GrimoirePlayer({
 
       {renderHud && <div className="gk-hud">{renderHud({ vars, nodeId })}</div>}
 
-      <div className="gk-ui">
+      {showIntro && intro && (
+        <TitleScreen intro={intro} canContinue={continueSnap !== null} onBegin={begin} onContinue={resume} />
+      )}
+
+      <div className="gk-ui" hidden={showIntro}>
         {ending && (
           <div className="gk-panel gk-ending" role="status">
             <div className="gk-ending__label">The End</div>
@@ -212,7 +243,7 @@ export function GrimoirePlayer({
         {panel === "saves" && (
           <SaveSlots
             engine={engine}
-            storyId={story.meta.title.toLowerCase().replace(/\s+/g, "-")}
+            storyId={storyId}
             onLoad={(snap) => {
               load(snap);
               setPanel("none");

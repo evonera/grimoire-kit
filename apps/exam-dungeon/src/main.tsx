@@ -24,6 +24,9 @@ if (!root) throw new Error("No #root element found");
 
 createRoot(root).render(
   <React.StrictMode>
-    <GrimoirePlayer story={story as Story} theme={dungeonTheme} autoStart assetBase="/" renderHud={Hud} showMap={false} />
+    <GrimoirePlayer story={story as Story} theme={dungeonTheme} autoStart assetBase="/" renderHud={Hud}
+      showMap={false}
+      intro={{ title: "Exam Dungeon", tagline: "Answer to climb. Wrong answers cost you torchlight.", credit: "Built on Grimoire Kit" }}
+    />
   </React.StrictMode>,
 );

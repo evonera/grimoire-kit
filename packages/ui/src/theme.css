@@ -10,6 +10,7 @@
   --gk-choice-bg: rgba(255, 255, 255, 0.07);
   --gk-choice-text: #e8e8e8;
   --gk-font: system-ui, sans-serif;
+  --gk-font-display: var(--gk-font);
 
   /* Added in the UI fixes; every one has a default, so old themes keep working. */
   --gk-choice-hover-bg: rgba(255, 255, 255, 0.16);
@@ -359,7 +360,65 @@ body {
   80%      { transform: translateX(3px); }
 }
 
+/* ── Title screen ──────────────────────────────────────────────────── */
+
+.gk-title {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 24px;
+  text-align: center;
+  background: var(--gk-bg);
+  color: var(--gk-text);
+  animation: gk-title-in 0.8s ease-out both;
+}
+.gk-title__name {
+  margin: 0;
+  font-family: var(--gk-font-display);
+  font-size: clamp(2.4rem, 9vw, 5rem);
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+  color: var(--gk-accent);
+}
+.gk-title__tagline {
+  margin: 0;
+  max-width: 32em;
+  font-size: clamp(1rem, 2.6vw, 1.25rem);
+  color: var(--gk-muted);
+}
+.gk-title__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--gk-gap);
+  margin-top: 12px;
+}
+.gk-title__btn {
+  min-width: 160px;
+  min-height: 48px;
+  font-size: 1.1rem;
+}
+.gk-title__credit {
+  position: absolute;
+  bottom: 16px;
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--gk-muted);
+}
+@keyframes gk-title-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .gk-title {
+    animation: none;
+  }
   .gk-fx-glitch,
   .gk-fx-flicker,
   .gk-fx-shake,
