@@ -1,6 +1,6 @@
 import { absolutizeAssets } from "../lib/assetUrls.ts";
 import { compileQuiz, sampleQuestions } from "../lib/quiz.ts";
-import { siblingAppUrl } from "../lib/urls.ts";
+import { ownAppUrl } from "../lib/urls.ts";
 import type { Template } from "./types.ts";
 
 /** Built by the quiz builder from three sample questions full of fill-in guidance. */
@@ -18,9 +18,9 @@ const quiz: Template = {
         questions: sampleQuestions().slice(0, 2),
         lives: 3,
         passMark: 1,
-        backdrops: { bg_resolver_crypt: "assets/img/bg_resolver_crypt.svg", bg_markup_catacombs: "assets/img/bg_markup_catacombs.svg", bg_script_sanctum: "assets/img/bg_script_sanctum.svg" },
+        backdrops: { bg_study_hall: "quiz/bg_study_hall.svg" },
       }),
-      siblingAppUrl("exam-dungeon"),
+      ownAppUrl(),
     ),
 };
 

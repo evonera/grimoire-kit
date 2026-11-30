@@ -9,6 +9,11 @@ export function siblingAppUrl(dir: "the-hollow" | "exam-dungeon", here: string =
   return new URL(`../${dir}/`, new URL(base, here)).href;
 }
 
+/** The Studio's own folder ("/studio/"), for the art it ships in public/. */
+export function ownAppUrl(here: string = globalThis.location?.href ?? "http://localhost/studio/", base: string = import.meta.env?.BASE_URL ?? "./"): string {
+  return new URL(base, here).href;
+}
+
 const DATA_RE = /^data:(image\/(?:png|jpeg|webp)|audio\/(?:mpeg|ogg));base64,[A-Za-z0-9+/]+={0,2}$/;
 
 /**

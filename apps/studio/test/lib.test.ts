@@ -357,3 +357,17 @@ describe("preview Escape message", () => {
     expect(isEscapeFrom({ ...ok, data: null }, frame)).toBe(false);
   });
 });
+
+describe("quiz backdrop", () => {
+  it("is the Studio's own art, not the dungeon's", async () => {
+    const { ownAppUrl } = await import("../src/lib/urls.ts");
+    expect(ownAppUrl("https://x.example/studio/", "/studio/")).toBe("https://x.example/studio/");
+    const story = await (TEMPLATES.find((t) => t.id === "quiz") as (typeof TEMPLATES)[number]).load();
+    const urls = Object.values(story.assets?.images ?? {});
+    expect(urls.length).toBeGreaterThan(0);
+    for (const u of urls) {
+      expect(u).toMatch(/quiz\/bg_study_hall\.svg$/);
+      expect(u).not.toContain("exam-dungeon");
+    }
+  });
+});
