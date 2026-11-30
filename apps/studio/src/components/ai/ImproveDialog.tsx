@@ -9,7 +9,7 @@ import { Label } from "../ui/label";
 import { useAi } from "./AiContext";
 import { AiError } from "../../lib/ai/client";
 import { improveScene, sceneDiff } from "../../lib/ai/agent";
-import { formatUsd, textCost } from "../../lib/ai/cost";
+import { estimate, textCost } from "../../lib/ai/cost";
 import { GEMINI } from "../../lib/ai/models";
 import { cn } from "../../lib/utils";
 
@@ -82,7 +82,7 @@ export function ImproveDialog({ open, onOpenChange, story, id, onAccept }: { ope
             </div>
             <DialogFooter>
               <span className="mr-auto self-center text-xs text-muted-foreground">
-                {GEMINI.textModel} · about {formatUsd(cost)} (estimate) · {client.spend.left("story")} story requests left
+                {GEMINI.textModel} · {estimate(cost, client.status.fake)} (estimate) · {client.spend.left("story")} left
               </span>
               <Button disabled={client.spend.left("story") <= 0 || client.spend.busy} onClick={() => void run()}>
                 <Sparkles /> Suggest

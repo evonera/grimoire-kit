@@ -61,6 +61,8 @@ export type ToWorker =
   | { id: number; op: "setKey"; provider: Provider; key: string }
   | { id: number; op: "forget"; provider?: Provider }
   | { id: number; op: "status" }
+  /** Lower the session caps; the worker never raises them past its defaults. */
+  | { id: number; op: "setCaps"; caps: { image?: number; story?: number } }
   | { id: number; op: "image"; req: ImageRequest }
   | { id: number; op: "text"; req: TextRequest }
   | { id: number; op: "cancel"; target: number };
@@ -74,5 +76,5 @@ export interface KeyStatus {
 
 /** Worker -> page. `error` is already redacted. */
 export type FromWorker =
-  | { id: number; ok: true; value: unknown }
-  | { id: number; ok: false; error: string; cancelled?: boolean };
+  | { id: number; ok: true; value: unknown; counted?: boolean }
+  | { id: number; ok: false; error: string; cancelled?: boolean; counted?: boolean };

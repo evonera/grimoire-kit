@@ -13,7 +13,7 @@ import { useAi } from "./AiContext";
 import { AiError } from "../../lib/ai/client";
 import { MAX_ROUNDS, draftStory } from "../../lib/ai/agent";
 import type { Idea, Progress } from "../../lib/ai/agent";
-import { formatUsd, textCost } from "../../lib/ai/cost";
+import { estimate, textCost } from "../../lib/ai/cost";
 import { GEMINI } from "../../lib/ai/models";
 
 const clampInt = (v: string, lo: number, hi: number, dflt: number): number => {
@@ -30,7 +30,7 @@ function progressLine(p: Progress): string {
 }
 
 /** "Draft with AI": idea in, a checked story out as a NEW project. */
-export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; onOpenChange: (o: boolean) => void; onCreate: (s: Story) => void }) {
+export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; onOpenChange: (o: boolean) => void; onCreate: (s: Story, aiDrafted: string) => void }) {
   const { client, openSettings } = useAi();
   const [idea, setIdea] = useState<Idea>({ idea: "", genre: "mystery", setting: "", length: "short", scenes: 8, endings: 3, quizQuestions: 0 });
   const [quiz, setQuiz] = useState(false);
@@ -50,6 +50,7 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
 
   const ready = client.ready("gemini");
   const per = textCost("draft");
+  const fake = client.status.fake;
   const left = client.spend.left("story");
 
   const run = async () => {
@@ -70,7 +71,7 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
       if (res.ok) {
         // Disclosure: the story says it was drafted with AI unless an author is already set.
         const by = client.status.fake ? "Drafted with fake AI (demo)" : `Drafted with AI (${GEMINI.textModel})`;
-        onCreate({ ...res.story, meta: { ...res.story.meta, author: res.story.meta.author ?? by } });
+        onCreate({ ...res.story, meta: { ...res.story.meta, author: by } }, by);
         onOpenChange(false);
       } else setError({ message: res.message, problems: res.problems });
     } catch (e) {
@@ -212,7 +213,7 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
                 <AlertTitle id="d-confirm-t">Ask {GEMINI.textModel} for a story?</AlertTitle>
                 <AlertDescription>
                   <p>
-                    Estimated cost: about <strong>{formatUsd(per)}</strong> per attempt, at most {MAX_ROUNDS} attempts (up to {formatUsd(per * MAX_ROUNDS)}). An estimate from the{" "}
+                    Estimated cost: <strong>{estimate(per, fake)}</strong> per attempt, at most {MAX_ROUNDS} attempts ({fake ? "$0 (fake)" : `up to ${estimate(per * MAX_ROUNDS)}`}). An estimate from the{" "}
                     <a className="underline" href={GEMINI.pricingPage} target="_blank" rel="noreferrer noopener">
                       price page
                     </a>
@@ -237,7 +238,7 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
                 ) : (
                   <>
                     <span className="mr-auto self-center text-xs text-muted-foreground">
-                      About {formatUsd(per)} per attempt · {left} left
+                      {estimate(per, fake)} per attempt · {left} left
                     </span>
                     <Button disabled={left <= 0 || client.spend.busy} onClick={() => setConfirming(true)}>
                       <Sparkles /> Continue

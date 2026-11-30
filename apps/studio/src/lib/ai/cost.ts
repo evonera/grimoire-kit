@@ -18,9 +18,16 @@ export function textCost(purpose: keyof typeof STORY_TOKENS): number {
   return (t.in * GEMINI.textInPrice + t.out * GEMINI.textOutPrice) / 1_000_000;
 }
 
-/** "$0.034" for small sums, "$1.20" for larger ones. */
+/** "$0.034" for small sums, "$1.20" for larger ones, "under $0.01" for tiny ones. */
 export function formatUsd(n: number): string {
   if (n === 0) return "$0";
   if (n < 0.01) return `under $0.01`;
-  return n < 1 ? `$${n.toFixed(3)}` : `$${n.toFixed(2)}`;
+  return n < 1 ? "$" + n.toFixed(3) : "$" + n.toFixed(2);
+}
+
+/** An estimate as a phrase: "about $0.034", "under $0.01", or "$0 (fake)" when the fake provider is on. */
+export function estimate(n: number, fake = false): string {
+  if (fake) return "$0 (fake)";
+  const s = formatUsd(n);
+  return s.startsWith("under") || s === "$0" ? s : `about ${s}`;
 }

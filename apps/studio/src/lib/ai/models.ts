@@ -23,6 +23,8 @@ export const GEMINI = {
   textOutPrice: 3.75,
   pricingPage: "https://aistudio.google.com/docs/pricing",
   keyPage: "https://aistudio.google.com/apikey",
+  /** Where to set a project spend cap (Cloud billing budgets). */
+  billingPage: "https://console.cloud.google.com/billing",
 } as const;
 
 export const FAL = {
@@ -35,6 +37,7 @@ export const FAL = {
   bgPrice: 0,
   pricingPage: "https://fal.ai/pricing",
   keyPage: "https://fal.ai/dashboard/keys",
+  billingPage: "https://fal.ai/dashboard/billing",
 } as const;
 
 /** Every host the worker may call. The worker checks this before each fetch; the page CSP repeats it. */

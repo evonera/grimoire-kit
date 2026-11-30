@@ -1,9 +1,11 @@
 /// <reference lib="webworker" />
 /**
  * Dedicated worker that holds the user's AI keys and makes every provider
- * request. Loaded from a blob: URL (Vite `?worker&inline`), so it inherits
- * the Studio page's Content-Security-Policy: `connect-src` limits it to the
- * provider hosts. The page can ask it to spend, but cannot read a key back.
+ * request. Loaded as its own file (Vite `?worker`), so the page CSP keeps
+ * `worker-src 'self'`. A file worker does not inherit the page's meta CSP, so
+ * the worker's own fence (`checkRequestUrl`: https, provider hosts, no key in
+ * a URL) is what limits its requests. It also enforces the session caps.
+ * The page can ask it to spend, but cannot read a key back.
  */
 import { AiCore } from "./lib/ai/core.ts";
 import type { ImageKind, ToWorker } from "./lib/ai/types.ts";

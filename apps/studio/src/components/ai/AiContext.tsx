@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import AiWorker from "../../ai.worker.ts?worker&inline";
+import AiWorker from "../../ai.worker.ts?worker";
 import { AiClient } from "../../lib/ai/client";
 import { AiSettingsDialog } from "./AiSettingsDialog";
 

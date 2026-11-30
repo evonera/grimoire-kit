@@ -62,6 +62,11 @@ ${JSON.stringify(previous).slice(0, 60_000)}`;
 export function sanitize(raw: unknown): unknown {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return raw;
   const { assets: _a, $schema: _s, ...rest } = raw as Record<string, unknown>;
+  // The Studio writes the AI disclosure; the model may not set an author.
+  if (rest.meta && typeof rest.meta === "object") {
+    const { author: _au, ...meta } = rest.meta as Record<string, unknown>;
+    rest.meta = meta;
+  }
   const speakers = rest.speakers as Record<string, Record<string, unknown>> | undefined;
   if (speakers && typeof speakers === "object") {
     rest.speakers = Object.fromEntries(
@@ -154,8 +159,14 @@ export async function improveScene(story: Story, id: string, wish: string, ask: 
   const candidate: Story = { ...story, nodes: { ...story.nodes, [id]: node } };
   const loaded = loadStoryFromObject(candidate);
   if (!loaded.story) return { ok: false, message: "The answer was not a scene." };
-  const newErrors = validate(candidate).filter((d) => d.severity === "error" && d.nodeId === id);
-  if (newErrors.length) return { ok: false, message: `The suggestion would break the story: ${newErrors[0]?.message}` };
+  // Any NEW error anywhere (orphaned scenes, dead ends) refuses the rewrite.
+  const sig = (d: Diagnostic) => `${d.code}|${d.nodeId ?? ""}|${d.message}`;
+  const had = new Set(validate(story).filter((d) => d.severity === "error").map(sig));
+  const newErrors = validate(candidate).filter((d) => d.severity === "error" && !had.has(sig(d)));
+  if (newErrors.length) {
+    const where = [...new Set(newErrors.map((d) => d.nodeId).filter(Boolean))].slice(0, 4).join(", ");
+    return { ok: false, message: `The suggestion would break the story (${newErrors.length} new problem${newErrors.length === 1 ? "" : "s"}${where ? ` in ${where}` : ""}): ${newErrors[0]?.message}. Nothing was changed.` };
+  }
   const imported = importStory(JSON.stringify(candidate));
   if (!imported.ok) return { ok: false, message: imported.message };
   return { ok: true, node };

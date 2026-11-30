@@ -6,6 +6,9 @@ export type SpendKind = "image" | "story";
 
 export const DEFAULT_CAPS: Record<SpendKind, number> = { image: 20, story: 10 };
 
+/** "1 image", "3 story requests". */
+export const capNoun = (kind: SpendKind, n: number): string => (kind === "image" ? (n === 1 ? "image" : "images") : n === 1 ? "story request" : "story requests");
+
 export type Reservation = { ok: true; release: (spent: boolean) => void } | { ok: false; message: string };
 
 export class SpendGuard {
@@ -37,7 +40,7 @@ export class SpendGuard {
   reserve(kind: SpendKind, cost: number): Reservation {
     if (this.busy) return { ok: false, message: "Another AI request is running. Wait for it or cancel it." };
     if (this.left(kind) <= 0) {
-      return { ok: false, message: `You reached this session's limit of ${this.caps[kind]} ${kind === "image" ? "images" : "story requests"}. Reload the page to start a new session.` };
+      return { ok: false, message: `You reached this session's limit of ${this.caps[kind]} ${capNoun(kind, this.caps[kind])}. Reload the page to start a new session.` };
     }
     this.busy = true;
     this.used[kind]++;

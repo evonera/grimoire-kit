@@ -9,6 +9,8 @@ import { falBackgroundCall, falImageCall, geminiImageCall, geminiTextCall, parse
 import type { HttpCall } from "./providers.ts";
 import { fakeText } from "./fake.ts";
 import { redact } from "./redact.ts";
+import { DEFAULT_CAPS, capNoun } from "./spend.ts";
+import type { SpendKind } from "./spend.ts";
 import type { FromWorker, ImageKind, ImageRequest, ImageResult, KeyStatus, Provider, TextRequest, TextResult, ToWorker } from "./types.ts";
 
 export interface CoreDeps {
@@ -19,10 +21,32 @@ export interface CoreDeps {
   fakeDelayMs?: number;
 }
 
+/**
+ * The worker's own fence for every outgoing request: https, a provider host,
+ * no key in the query string. The page CSP is a second fence, but a worker
+ * loaded from a file does not inherit the page's meta CSP, so this one counts.
+ */
+export function checkRequestUrl(url: string): void {
+  const u = new URL(url);
+  if (u.protocol !== "https:" || !isAllowedHost(u.hostname)) throw new Error(`Blocked a request to ${u.hostname}.`);
+  if (/[?&](key|api_key|apikey)=/i.test(u.search)) throw new Error("Refusing to send a key in a URL.");
+}
+
+/** A fetch that never reached the server (offline, DNS, CORS) throws a TypeError. */
+export const NETWORK_ERROR = "Could not reach Google or fal. Check your connection and try again.";
+
 export class AiCore {
   private keys: Partial<Record<Provider, string>> = {};
   private fake = false;
   private running = new Map<number, AbortController>();
+  /**
+   * Session caps, enforced here so a script talking to the worker directly
+   * cannot skip the page's confirm and cap. The page may only lower them.
+   */
+  private caps: Record<SpendKind, number> = { ...DEFAULT_CAPS };
+  private used: Record<SpendKind, number> = { image: 0, story: 0 };
+  /** Set once a request has gone to the provider, so it is counted even if it then fails. */
+  private reached = false;
 
   constructor(private deps: CoreDeps) {}
 
@@ -54,26 +78,50 @@ export class AiCore {
           return { id, ok: true, value: this.status() };
         case "status":
           return { id, ok: true, value: this.status() };
+        case "setCaps":
+          for (const k of ["image", "story"] as const) {
+            const n = Math.floor(Number(msg.caps?.[k]));
+            if (Number.isFinite(n)) this.caps[k] = Math.max(0, Math.min(DEFAULT_CAPS[k], n));
+          }
+          return { id, ok: true, value: { caps: { ...this.caps }, used: { ...this.used } } };
         case "cancel":
           this.running.get(msg.target)?.abort();
           return { id, ok: true, value: true };
         case "image":
-          return { id, ok: true, value: await this.track(id, (signal) => this.image(msg.req, signal)) };
+          return { id, ok: true, counted: true, value: await this.track(id, "image", (signal) => this.image(msg.req, signal)) };
         case "text":
-          return { id, ok: true, value: await this.track(id, (signal) => this.text(msg.req, signal)) };
+          return { id, ok: true, counted: true, value: await this.track(id, "story", (signal) => this.text(msg.req, signal)) };
+        default:
+          return { id, ok: false, error: "Unknown request." };
       }
     } catch (e) {
       const cancelled = (e as { name?: string })?.name === "AbortError";
-      return { id, ok: false, cancelled, error: cancelled ? "Cancelled." : redact(e instanceof Error ? e.message : String(e), this.known()) };
+      const counted = (e as { counted?: boolean })?.counted === true;
+      const raw = e instanceof TypeError && /fetch|network|load failed/i.test(e.message) ? NETWORK_ERROR : e instanceof Error ? e.message : String(e);
+      return { id, ok: false, cancelled, counted, error: cancelled ? "Cancelled." : redact(raw, this.known()) };
     }
   }
 
-  private async track<T>(id: number, f: (s: AbortSignal) => Promise<T>): Promise<T> {
+  /**
+   * One request at a time and the session cap, then run. A request counts
+   * against the cap once it has reached the provider and was not cancelled;
+   * one refused before any network call (no key, bad prompt) is given back.
+   */
+  private async track<T>(id: number, kind: SpendKind, f: (s: AbortSignal) => Promise<T>): Promise<T> {
     if (this.running.size > 0) throw new Error("Another AI request is running. Wait for it or cancel it.");
+    if (this.used[kind] >= this.caps[kind]) {
+      throw new Error(`You reached this session's limit of ${this.caps[kind]} ${capNoun(kind, this.caps[kind])}. Reload the page to start a new session.`);
+    }
     const ctl = new AbortController();
     this.running.set(id, ctl);
+    this.used[kind]++;
+    this.reached = false;
     try {
       return await f(ctl.signal);
+    } catch (e) {
+      const counted = this.reached && (e as { name?: string })?.name !== "AbortError";
+      if (!counted) this.used[kind]--;
+      throw Object.assign(e instanceof Error ? e : new Error(String(e)), { counted });
     } finally {
       this.running.delete(id);
     }
@@ -86,10 +134,8 @@ export class AiCore {
   }
 
   private async call(c: HttpCall, signal: AbortSignal): Promise<unknown> {
-    const u = new URL(c.url);
-    // Second fence after the page CSP: only the provider hosts, only https.
-    if (u.protocol !== "https:" || !isAllowedHost(u.hostname)) throw new Error(`Blocked a request to ${u.hostname}.`);
-    if (u.search.includes("key=")) throw new Error("Refusing to send a key in a URL.");
+    checkRequestUrl(c.url);
+    this.reached = true;
     const res = await this.deps.fetch(c.url, { ...c.init, signal, credentials: "omit", referrerPolicy: "no-referrer" });
     let body: unknown = null;
     try {
@@ -104,8 +150,11 @@ export class AiCore {
   /** Turn a fal answer into a data URL; an https link is fetched (fal.media only). */
   private async falData(url: string, signal: AbortSignal): Promise<string> {
     if (url.startsWith("data:image/")) return url;
-    const u = new URL(url);
-    if (u.protocol !== "https:" || !isAllowedHost(u.hostname)) throw new Error("fal returned an image from an unexpected host.");
+    try {
+      checkRequestUrl(url);
+    } catch {
+      throw new Error("fal returned an image from an unexpected host.");
+    }
     const res = await this.deps.fetch(url, { signal, credentials: "omit", referrerPolicy: "no-referrer" });
     if (!res.ok) throw new Error(`Could not download the image (${res.status}).`);
     const blob = await res.blob();
@@ -129,6 +178,7 @@ export class AiCore {
     if (typeof req.prompt !== "string" || req.prompt.trim().length < 3) throw new Error("Write a prompt of a few words first.");
     if (req.prompt.length > 1000) throw new Error("Keep the prompt under 1000 characters.");
     if (this.fake) {
+      this.reached = true;
       await this.sleep(this.deps.fakeDelayMs ?? 1500, signal);
       return { dataUrl: await this.deps.fakeImage(req.kind, req.prompt), provider: "fake", model: "fake-image", transparent: req.kind === "sprite", note: "Fake provider: a placeholder, no network call, no cost." };
     }
@@ -167,6 +217,7 @@ export class AiCore {
   private async text(req: TextRequest, signal: AbortSignal): Promise<TextResult> {
     if (typeof req.prompt !== "string" || req.prompt.length > 200_000) throw new Error("The request is too large.");
     if (this.fake) {
+      this.reached = true;
       await this.sleep(this.deps.fakeDelayMs ?? 1200, signal);
       return { json: fakeText(req), provider: "fake", model: "fake-text" };
     }

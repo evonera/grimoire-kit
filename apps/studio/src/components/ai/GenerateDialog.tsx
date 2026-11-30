@@ -12,7 +12,7 @@ import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group";
 import { Pick } from "../kit";
 import { useAi } from "./AiContext";
 import { AiError } from "../../lib/ai/client";
-import { formatUsd, imageCost } from "../../lib/ai/cost";
+import { estimate, imageCost } from "../../lib/ai/cost";
 import { FAL, GEMINI } from "../../lib/ai/models";
 import { STYLES } from "../../lib/ai/types";
 import type { ImageKind, ImageResult, Provider, Style } from "../../lib/ai/types";
@@ -170,7 +170,7 @@ export function GenerateDialog({ open, onOpenChange, kind: initialKind, onAdd }:
                 <AlertTitle id="gen-confirm-t">Generate 1 image with {model}?</AlertTitle>
                 <AlertDescription>
                   <p>
-                    Estimated cost: <strong>{formatUsd(cost)}</strong>
+                    Estimated cost: <strong>{estimate(cost, client.status.fake)}</strong>
                     {usesBg ? " (plus background removal, listed as free)" : ""}. This is an estimate from the{" "}
                     <a className="underline" href={pricing} target="_blank" rel="noreferrer noopener">
                       price page
@@ -190,7 +190,7 @@ export function GenerateDialog({ open, onOpenChange, kind: initialKind, onAdd }:
             ) : (
               <DialogFooter>
                 <span className="mr-auto self-center text-xs text-muted-foreground">
-                  About {formatUsd(cost)} · {left} left
+                  {estimate(cost, client.status.fake)} · {left} left
                 </span>
                 <Button disabled={prompt.trim().length < 3 || !ready(provider) || left <= 0 || client.spend.busy} onClick={() => setPhase({ at: "confirm" })}>
                   <Sparkles /> Continue

@@ -32,7 +32,8 @@ export function geminiImageCall(req: ImageRequest, key: string): HttpCall {
       headers: { "content-type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({
         contents: [{ parts: [{ text: imagePrompt(req) }] }],
-        generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: size.aspectRatio, imageSize: "1K" } },
+        // REST example in https://aistudio.google.com/docs/image-generation.md?generate-content=true
+        generationConfig: { responseModalities: ["TEXT", "IMAGE"], imageConfig: { aspectRatio: size.aspectRatio, imageSize: "1K" } },
       }),
     },
   };
@@ -67,7 +68,9 @@ export function geminiTextCall(req: TextRequest, key: string): HttpCall {
       headers: { "content-type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({
         contents: [{ role: "user", parts: [{ text: req.prompt }] }],
-        generationConfig: { responseMimeType: "application/json", responseJsonSchema: req.schema },
+        // REST shape from https://aistudio.google.com/docs/structured-output.md?generate-content=true:
+        // "set response_json_schema (or responseFormat.text.schema in REST)".
+        generationConfig: { responseFormat: { text: { mimeType: "APPLICATION_JSON", schema: req.schema } } },
       }),
     },
   };

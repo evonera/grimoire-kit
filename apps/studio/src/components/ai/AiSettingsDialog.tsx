@@ -8,9 +8,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Separator } from "../ui/separator";
-import { Switch } from "../ui/switch";
 import type { AiClient } from "../../lib/ai/client";
-import { formatUsd } from "../../lib/ai/cost";
+import { estimate } from "../../lib/ai/cost";
 import { FAL, GEMINI } from "../../lib/ai/models";
 import { DEFAULT_CAPS } from "../../lib/ai/spend";
 import type { Provider } from "../../lib/ai/types";
@@ -22,15 +21,14 @@ const PROVIDERS: Array<{ id: Provider; name: string; uses: string; keyPage: stri
 
 function KeyRow({ client, p }: { client: AiClient; p: (typeof PROVIDERS)[number] }) {
   const [value, setValue] = useState("");
-  const [remember, setRemember] = useState(client.remembered(p.id));
   const [busy, setBusy] = useState(false);
   const set = client.status[p.id];
   const save = async () => {
     setBusy(true);
     try {
-      await client.setKey(p.id, value, remember);
+      await client.setKey(p.id, value);
       setValue("");
-      toast.success(`${p.name} key set${remember ? " and remembered on this device" : " for this tab"}.`);
+      toast.success(`${p.name} key set for this tab. It is forgotten when the tab closes.`);
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -73,17 +71,10 @@ function KeyRow({ client, p }: { client: AiClient; p: (typeof PROVIDERS)[number]
         <Button onClick={() => void save()} disabled={!value || busy}>
           <KeyRound /> Use key
         </Button>
-        <Button variant="outline" disabled={!set && !client.remembered(p.id)} onClick={() => void client.forget(p.id).then(() => toast.success(`${p.name} key forgotten.`))} aria-label={`Forget ${p.name} key`}>
+        <Button variant="outline" disabled={!set} onClick={() => void client.forget(p.id).then(() => toast.success(`${p.name} key forgotten.`))} aria-label={`Forget ${p.name} key`}>
           <Trash2 /> Forget key
         </Button>
       </div>
-      <div className="flex items-center gap-2">
-        <Switch id={`${id}-remember`} checked={remember} onCheckedChange={setRemember} />
-        <Label htmlFor={`${id}-remember`} className="text-xs">
-          Remember on this device
-        </Label>
-      </div>
-      {remember && <p className="text-xs text-amber-300">Remembered keys are stored in this browser's storage, readable by anyone who uses this browser profile. Leave this off on shared computers.</p>}
     </section>
   );
 }
@@ -102,7 +93,21 @@ export function AiSettingsDialog({ open, onOpenChange, client }: { open: boolean
         <Alert>
           <ShieldAlert />
           <AlertTitle>Your key stays in this tab and is sent only to fal.ai or Google.</AlertTitle>
-          <AlertDescription>Use a key with a spending limit and revoke it when you are done. Keys are kept in a separate worker and never go into your story, exports or saved projects.</AlertDescription>
+          <AlertDescription>
+            <p>
+              Browser extensions and other scripts on this site can see what you type. Use a key with a spending limit and revoke it when you are done. The key is kept only in memory, in a separate worker, and is forgotten when you close the tab. It never goes into your story, exports or saved projects.
+            </p>
+            <p className="mt-1">
+              Key pages:{" "}
+              <a className="underline underline-offset-2" href={GEMINI.keyPage} target="_blank" rel="noreferrer noopener">
+                Google AI Studio
+              </a>{" "}
+              ·{" "}
+              <a className="underline underline-offset-2" href={FAL.keyPage} target="_blank" rel="noreferrer noopener">
+                fal.ai
+              </a>
+            </p>
+          </AlertDescription>
         </Alert>
         {client.status.fake && (
           <Alert>
@@ -119,7 +124,18 @@ export function AiSettingsDialog({ open, onOpenChange, client }: { open: boolean
             This session
           </h3>
           <p className="text-xs text-muted-foreground">
-            Estimated spend so far: <strong className="text-foreground">{formatUsd(s.total)}</strong> (an estimate from the providers' price pages). One request runs at a time. Limits reset when you reload.
+            Estimated spend so far: <strong className="text-foreground">{estimate(s.total, client.status.fake)}</strong>, from the providers' price pages. One request runs at a time.
+          </p>
+          <p className="text-xs text-amber-300">
+            These limits are a safety stop per session, not a budget: they reset when you reload. Set a spending limit in your provider account:{" "}
+            <a className="underline underline-offset-2" href={GEMINI.billingPage} target="_blank" rel="noreferrer noopener">
+              Google
+            </a>{" "}
+            ·{" "}
+            <a className="underline underline-offset-2" href={FAL.billingPage} target="_blank" rel="noreferrer noopener">
+              fal.ai
+            </a>
+            .
           </p>
           <div className="grid grid-cols-2 gap-3">
             {(["image", "story"] as const).map((k) => (
@@ -127,7 +143,7 @@ export function AiSettingsDialog({ open, onOpenChange, client }: { open: boolean
                 <Label htmlFor={`cap-${k}`} className="text-xs text-muted-foreground">
                   {k === "image" ? "Images" : "Story requests"} (used {s.used[k]} of {s.caps[k]}, at most {DEFAULT_CAPS[k]})
                 </Label>
-                <Input id={`cap-${k}`} type="number" min={0} max={DEFAULT_CAPS[k]} value={s.caps[k]} onChange={(e) => s.setCap(k, Number(e.target.value))} />
+                <Input id={`cap-${k}`} type="number" min={0} max={DEFAULT_CAPS[k]} value={s.caps[k]} onChange={(e) => client.setCap(k, Number(e.target.value))} />
               </div>
             ))}
           </div>
