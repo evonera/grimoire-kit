@@ -128,3 +128,31 @@
     @apply font-sans;
     }
 }
+
+
+/* Studio palette: the player's gold accent on a calm navy. Always dark. */
+.dark {
+  --background: #0d0f1a;
+  --foreground: #e8e8ee;
+  --card: #141828;
+  --card-foreground: #e8e8ee;
+  --popover: #141828;
+  --popover-foreground: #e8e8ee;
+  --primary: #c9a227;
+  --primary-foreground: #0d0f1a;
+  --secondary: #1c2136;
+  --secondary-foreground: #e8e8ee;
+  --muted: #181c30;
+  --muted-foreground: #9aa3bd;
+  --accent: #232a47;
+  --accent-foreground: #ffffff;
+  --border: #ffffff1c;
+  --input: #ffffff26;
+  --ring: #e0b93a;
+}
+
+html, body, #root { height: 100%; }
+body { overflow: hidden; }
+
+/* Visible keyboard focus on native controls that shadcn does not wrap. */
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
