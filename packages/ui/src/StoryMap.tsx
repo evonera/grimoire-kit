@@ -151,8 +151,7 @@ export function StoryMap({ story, currentNodeId, onWarp }: StoryMapProps) {
   }
 
   return (
-    <div className="overflow-auto rounded-lg border p-2"
-      style={{ background: "var(--gk-panel)", borderColor: "var(--gk-accent)" }}>
+    <div className="gk-panel gk-map">
       <svg width={maxX} height={maxY} role="img" aria-label="Story map">
         <defs>
           <marker id="arrowhead" markerWidth={8} markerHeight={6}

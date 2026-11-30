@@ -2,7 +2,7 @@
  * Grimoire Kit UI — public API surface.
  */
 export { GrimoirePlayer } from "./src/GrimoirePlayer.tsx";
-export type { ThemeConfig } from "./src/GrimoirePlayer.tsx";
+export type { ThemeConfig, HudContext } from "./src/GrimoirePlayer.tsx";
 export { useEngine } from "./src/useEngine.ts";
 export type { EngineView, HistoryEntry, LineView, ChoiceView } from "./src/useEngine.ts";
 export { DialogueBox } from "./src/DialogueBox.tsx";

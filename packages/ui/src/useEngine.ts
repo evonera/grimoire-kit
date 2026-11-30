@@ -1,29 +1,19 @@
 /**
- * useEngine: owns one Engine instance for a story and translates its
- * event stream into React state. All dispatch (step / choose / warp /
- * rollback / skip) goes through here.
+ * useEngine: owns one Engine instance for a story. The screen is always
+ * derived from the engine snapshot (see deriveView), so step / choose /
+ * warp / rollback / load / restart all go through one `sync`.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { create } from "@grimoire/engine";
-import type {
-  Engine,
-  Event,
-  Scene,
-  Ending,
-  VarMap,
-  Story,
-} from "@grimoire/engine";
+import type { Engine, Event, Ending, Scene, Snapshot, Story, VarMap } from "@grimoire/engine";
+import { deriveView } from "./deriveView.ts";
+import type { LogLine } from "./deriveView.ts";
 
-export interface HistoryEntry {
+export interface HistoryEntry extends LogLine {
   key: number;
-  speaker?: string;
-  text: string;
 }
 
-export interface LineView {
-  text: string;
-  speaker?: string;
-}
+export type LineView = LogLine;
 
 export interface ChoiceView {
   text: string;
@@ -37,174 +27,120 @@ export interface EngineView {
   choices: ChoiceView[] | null;
   ending: Ending | null;
   vars: VarMap;
+  nodeId: string;
   history: HistoryEntry[];
   /** True when at least one engine call can be undone. */
   canRollback: boolean;
   step: () => void;
   choose: (index: number) => void;
   warp: (nodeId: string) => void;
+  /** Go back to the previously shown line. */
   rollback: () => void;
-  /** Fast-forward until choices or an ending appear. */
-  skipAhead: () => void;
-}
-
-interface ViewState {
-  line: LineView | null;
-  scene: Scene | null;
-  choices: ChoiceView[] | null;
-  ending: Ending | null;
-  vars: VarMap;
-  history: HistoryEntry[];
-  canRollback: boolean;
+  /** Start the story over from `meta.start` with a clean history. */
+  restart: () => void;
+  /** Restore a saved snapshot and redisplay its line. */
+  load: (snap: Snapshot) => void;
 }
 
 const MAX_STEPS_PER_DISPATCH = 500;
 
 export function useEngine(story: Story, autoStart: boolean): EngineView {
   const engine = useMemo(() => create(story), [story]);
-  const [view, setView] = useState<ViewState>(() => ({
-    line: null,
-    scene: null,
-    choices: null,
-    ending: null,
-    vars: engine.state.vars,
-    history: [],
-    canRollback: false,
-  }));
-  const keyRef = useRef(0);
+  const [snap, setSnap] = useState<Snapshot>(() => engine.state);
+  const [choices, setChoices] = useState<ChoiceView[] | null>(null);
 
-  /** Fold engine events into view state. */
-  const applyEvents = useCallback(
-    (events: Event[], dropHistory: boolean) => {
-      setView((v) => {
-        const next: ViewState = {
-          ...v,
-          line: v.line,
-          scene: v.scene,
-          choices: v.choices,
-          ending: v.ending,
-          vars: v.vars,
-          history: dropHistory ? [] : v.history,
-          canRollback: engine.state.history.length > 0,
-        };
-        for (const ev of events) {
-          if (ev.type === "line") {
-            next.line = { text: ev.text, speaker: ev.speaker };
-            next.choices = null;
-            next.ending = null;
-            keyRef.current += 1;
-            next.history = [
-              ...next.history,
-              {
-                key: keyRef.current,
-                speaker: ev.speaker,
-                text: ev.text,
-              },
-            ];
-          } else if (ev.type === "scene") {
-            next.scene = ev.scene;
-          } else if (ev.type === "choices") {
-            next.choices = ev.choices.map((c) => ({ text: c.text, index: c.index }));
-            next.line = null;
-          } else if (ev.type === "ending") {
-            next.ending = ev.ending;
-            next.line = null;
-            next.choices = null;
-          } else if (ev.type === "varsChanged") {
-            next.vars = ev.vars;
-          }
-          // diagnostics: surfaced by the story validator, not the player.
-        }
-        return next;
-      });
+  const view = useMemo(() => deriveView(story, snap), [story, snap]);
+  const history = useMemo<HistoryEntry[]>(
+    () => view.log.map((l, i) => ({ ...l, key: i })),
+    [view.log],
+  );
+
+  const sync = useCallback(
+    (nextChoices: ChoiceView[] | null) => {
+      setSnap(engine.state);
+      setChoices(nextChoices);
     },
     [engine],
   );
 
-  /**
-   * Run engine steps until something user-visible appears
-   * (a line, the choices, or an ending). Handles `next`-only nodes,
-   * which produce no visible event on the step that follows them.
-   */
-  const runUntilVisible = useCallback(
-    (dropHistory: boolean) => {
-      const events: Event[] = [];
-      let visible = false;
-      for (let i = 0; i < MAX_STEPS_PER_DISPATCH; i++) {
-        const batch = engine.step();
-        events.push(...batch);
-        visible =
-          batch.some(
-            (e) => e.type === "line" || e.type === "choices" || e.type === "ending",
-          );
-        if (visible || batch.length === 0) break;
-      }
-      applyEvents(events, dropHistory);
-    },
-    [applyEvents, engine],
-  );
+  /** Step until a line, the choices or an ending is visible. */
+  const runUntilVisible = useCallback(() => {
+    let found: ChoiceView[] | null = null;
+    const pos = () => {
+      const s = engine.state;
+      return `${s.nodeId}:${s.lineIndex}:${s.ended}`;
+    };
+    for (let i = 0; i < MAX_STEPS_PER_DISPATCH; i++) {
+      const before = pos();
+      const batch: Event[] = engine.step();
+      const ch = batch.find((e) => e.type === "choices");
+      if (ch && ch.type === "choices") found = ch.choices.map((c) => ({ text: c.text, index: c.index }));
+      if (found || batch.some((e) => e.type === "line" || e.type === "ending")) break;
+      // A `next` into a node can emit no events at all; keep going while the state moves.
+      if (batch.length === 0 && pos() === before) break;
+    }
+    sync(found);
+  }, [engine, sync]);
 
   const step = useCallback(() => {
-    runUntilVisible(false);
-  }, [runUntilVisible]);
+    if (choices !== null || engine.state.ended) return;
+    runUntilVisible();
+  }, [choices, engine, runUntilVisible]);
 
   const choose = useCallback(
     (index: number) => {
-      if (view.choices === null) return;
-      const events = engine.choose(index);
-      applyEvents(events, false);
-      runUntilVisible(false);
+      if (choices === null) return;
+      engine.choose(index);
+      runUntilVisible();
     },
-    [applyEvents, engine, runUntilVisible, view.choices],
+    [choices, engine, runUntilVisible],
   );
 
   const warp = useCallback(
     (nodeId: string) => {
       const events = engine.start({ nodeId });
-      applyEvents(events, true);
       if (events.some((e) => e.type === "diagnostic")) return;
-      runUntilVisible(true);
+      runUntilVisible();
     },
-    [applyEvents, engine, runUntilVisible],
+    [engine, runUntilVisible],
+  );
+
+  const restart = useCallback(() => {
+    engine.start({ nodeId: story.meta.start });
+    engine.load({ ...engine.state, history: [] });
+    runUntilVisible();
+  }, [engine, runUntilVisible, story.meta.start]);
+
+  const load = useCallback(
+    (saved: Snapshot) => {
+      engine.load(saved);
+      // A save keeps the line it showed (lineIndex already points past it);
+      // only a freshly entered node needs a step to show its first line.
+      if (engine.state.lineIndex === 0 && !engine.state.ended) runUntilVisible();
+      else sync(null);
+    },
+    [engine, runUntilVisible, sync],
   );
 
   const rollback = useCallback(() => {
-    if (engine.state.history.length === 0) return;
-    engine.rollback(1);
-    setView((v) => {
-      const hadLine = v.line !== null;
-      return {
-        ...v,
-        line: null,
-        choices: null,
-        ending: null,
-        canRollback: engine.state.history.length > 0,
-        history: hadLine ? v.history.slice(0, -1) : v.history,
-      };
-    });
-    runUntilVisible(false);
-  }, [engine, runUntilVisible]);
-
-  const skipAhead = useCallback(() => {
-    const events: Event[] = [];
-    for (let i = 0; i < MAX_STEPS_PER_DISPATCH; i++) {
-      const batch = engine.step();
-      events.push(...batch);
-      if (
-        batch.some((e) => e.type === "choices" || e.type === "ending") ||
-        batch.length === 0
-      ) {
-        break;
-      }
+    if (choices !== null) {
+      // Choices sit after the last line: Back just redisplays that line.
+      setChoices(null);
+      return;
     }
-    applyEvents(events, false);
-  }, [applyEvents, engine]);
+    // Undo calls until a line is on screen again (skips node entries with no line).
+    do {
+      engine.rollback(1);
+    } while (engine.state.lineIndex === 0 && !engine.state.ended && engine.state.history.length > 0);
+    if (engine.state.lineIndex === 0 && !engine.state.ended) runUntilVisible();
+    else sync(null);
+  }, [choices, engine, runUntilVisible, sync]);
 
   const startedRef = useRef(false);
   useEffect(() => {
     if (autoStart && !startedRef.current) {
       startedRef.current = true;
-      runUntilVisible(false);
+      runUntilVisible();
     }
   }, [autoStart, runUntilVisible]);
 
@@ -212,15 +148,17 @@ export function useEngine(story: Story, autoStart: boolean): EngineView {
     engine,
     line: view.line,
     scene: view.scene,
-    choices: view.choices,
+    choices,
     ending: view.ending,
     vars: view.vars,
-    history: view.history,
-    canRollback: view.canRollback,
+    nodeId: snap.nodeId,
+    history,
+    canRollback: choices !== null || view.log.length > (view.ending ? 0 : 1),
     step,
     choose,
     warp,
     rollback,
-    skipAhead,
+    restart,
+    load,
   };
 }
