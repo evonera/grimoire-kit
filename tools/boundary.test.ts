@@ -8,10 +8,6 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DIRS = ["packages/engine/src", "packages/ui/src"];
 const GENRE = /hollow|horror|quiz|dungeon|exam|ghost|torch/i;
 
-// shortcut: one known hit, a doc comment example in the UI package. Remove this
-// entry when that comment is reworded; the test then guards the whole tree.
-const KNOWN = new Set(["packages/ui/src/GrimoirePlayer.tsx:38"]);
-
 function* files(dir: string): Generator<string> {
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     const p = join(dir, e.name);
@@ -27,16 +23,10 @@ describe("skeleton boundary", () => {
       for (const f of files(resolve(root, d))) {
         readFileSync(f, "utf-8").split("\n").forEach((line, i) => {
           const loc = `${relative(root, f).split("\\").join("/")}:${i + 1}`;
-          if (GENRE.test(line) && !KNOWN.has(loc)) hits.push(`${loc}  ${line.trim()}`);
+          if (GENRE.test(line)) hits.push(`${loc}  ${line.trim()}`);
         });
       }
     }
     expect(hits, `Genre words found:\n${hits.join("\n")}`).toEqual([]);
-  });
-
-  it("the known exception still exists (keeps the allowlist honest)", () => {
-    const [file, line] = [...KNOWN][0]!.split(":");
-    const text = readFileSync(resolve(root, file!), "utf-8").split("\n")[Number(line) - 1] ?? "";
-    expect(GENRE.test(text)).toBe(true);
   });
 });

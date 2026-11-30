@@ -2,6 +2,13 @@
 
 Status: design only. Price and licence research dated **2026-11-30**; re-check before the real run, prices change.
 
+## Decisions needed from the owner
+
+Not chosen here.
+
+1. **Image model.** `fal-ai/flux/schnell` is Apache-2.0 and fal's page says commercial use is fine. FLUX.2 dev weights are under a non-commercial licence, so do not use it for submission art unless fal's hosted terms say otherwise. What I found: fal's terms (https://fal.ai/terms, 2026-09-08) disclaim that output is original or non-infringing and I found no clause that grants output rights; third-party summaries say FLUX.2 dev outputs are commercial-OK, which I could not confirm from Black Forest Labs' own text.
+2. **ElevenLabs plan.** Free-tier output is attribution plus non-commercial. Options: a paid plan, skip sound effects, or take sound from a licensed free library. The dollar value of one credit is **not confirmed**.
+
 ## Overview
 
 A single zero-dependency Node script, `tools/gen-assets.mjs`, with its pure planning code split into functions so it can be tested without a network (`tools/gen-assets.test.ts`).

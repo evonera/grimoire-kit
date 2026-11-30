@@ -1,0 +1,16 @@
+{
+  "enabled": true,
+  "name": "Validate story on save",
+  "description": "Runs the story validator when a story JSON file is saved. A plain command (no agent call), so it costs no credits.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": [
+      "apps/**/story.json"
+    ]
+  },
+  "then": {
+    "type": "runCommand",
+    "command": "pnpm validate"
+  }
+}

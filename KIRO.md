@@ -17,7 +17,7 @@ Each line says what exists and where. "Owner to do" means it can only be proven 
 
 - [x] IDE vs CLI vs Web vs Crew: all real work ran in Kiro Crew (conductor + one worker per item). The `.kiro/` scaffold was produced in Kiro IDE per an earlier log entry (no transcript in the repo). Not used: CLI, Web. Owner to do: add IDE/CLI notes.
 - [x] Custom agents: `.kiro/agents/story-writer.json` (authored to the current config reference). Owner to do: run it once in Kiro CLI or IDE and log the transcript.
-- [x] Hooks: `.kiro/hooks/validate-story.json`, `.kiro/hooks/engine-tests-on-save.json` (format from kiro.dev/docs/hooks). Owner to do: save a story in the IDE and screenshot the hook firing. Not proven to have fired.
+- [x] Hooks: `.kiro/hooks/validate-story.json`, `.kiro/hooks/engine-tests-on-save.json` (format from kiro.dev/docs/hooks; the older `validate-story.kiro.hook` is kept beside it). Owner to do: save a story in the IDE and screenshot the hook firing. Not proven to have fired.
 - [x] Spec-driven development: `.kiro/specs/story-format/` (task 9.3, the validator MCP, was the last open one and is now ticked) drove the engine (PR #1); `.kiro/specs/asset-pipeline/` written before its code.
 - [x] Steering: `.kiro/steering/` (5 files). `skeleton-boundary.md` is enforced by `tools/boundary.test.ts`. Not measured: which file changed output most.
 - [x] MCP: `tools/mcp-validator.mjs` works (6 tests in `tools/mcp-validator.test.ts`). Context7 is configured in `.kiro/settings/mcp.json` and was not used. Owner to do: confirm Kiro connects to `grimoire-validator`.
@@ -123,5 +123,5 @@ Fix: add `ended: s.ended` to `cloneSnapshot`.
 
 **Surface used:** Crew (kirocrew-worker)
 **What I did:** Read the current Kiro docs first (URLs in `docs/KIRO-WRITEUP.md`). They differ from the scaffold: hooks are now `.kiro/hooks/*.json` with `"version": "v1"` and PascalCase triggers, so the old `.kiro.hook` file was replaced. Powers are now `plugin.json` + `mcp.json` + `skills/`, not `POWER.md`. Wrote the `story-writer` agent, a working zero-dependency validator MCP server with tests, a second hook, the skeleton-boundary steering file and test, the asset-pipeline spec, and the write-up draft. Tested the MCP server through a child process speaking JSON-RPC, not through Kiro.
-**Found:** `packages/ui/src/GrimoirePlayer.tsx:38` has "torch bar" in a comment. That is a genre word inside the skeleton. `tools/boundary.test.ts` allow-lists that one line until the comment is reworded.
+**Found:** `packages/ui/src/GrimoirePlayer.tsx:38` has "torch bar" in a comment. That is a genre word inside the skeleton. The comment was reworded and the test has no exceptions.
 **Not done:** nothing here was run inside Kiro IDE or CLI. See the Owner to do lines above.

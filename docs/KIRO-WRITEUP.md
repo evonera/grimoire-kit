@@ -23,7 +23,7 @@ Two hooks, in the current standalone format (`version: "v1"`, trigger `PostFileS
 - `.kiro/hooks/validate-story.json` runs `pnpm validate` when an `apps/**/story.json` is saved.
 - `.kiro/hooks/engine-tests-on-save.json` runs the engine tests when a file under `packages/engine/src` is saved.
 
-Both are shell commands, not agent prompts, so they spend no credits. The scaffold's first hook used an older file format (`validate-story.kiro.hook`); the current docs describe `.kiro/hooks/*.json`, so we replaced it. **Owner to do:** save a story in the IDE, screenshot the hook firing. We have not seen either hook fire. We only checked that the files are valid JSON and match the documented fields.
+The first hook also exists in the older format as `.kiro/hooks/validate-story.kiro.hook` (same command). Both files are kept because we could not confirm which format the installed Kiro version reads. Both are shell commands, not agent prompts, so they spend no credits. The scaffold's first hook used an older file format (`validate-story.kiro.hook`); the current docs describe `.kiro/hooks/*.json`, so we replaced it. **Owner to do:** save a story in the IDE, screenshot the hook firing. We have not seen either hook fire. We only checked that the files are valid JSON and match the documented fields.
 
 ## Spec-driven development, compared with vibe coding
 
@@ -33,7 +33,7 @@ What it did not do: the spec did not cover the UI, and the UI was the part with 
 
 ## Steering
 
-Five files in `.kiro/steering/`: `engine-conventions.md` and `structure.md` (always on), `story-json.md` and `testing-pbt.md` (file match), and `skeleton-boundary.md` (file match on `packages/engine/**` and `packages/ui/**`). The boundary file says the skeleton contains no genre words. We turned it into a test, `tools/boundary.test.ts`, so the rule fails the build instead of relying on the agent reading it. On first run it found one hit: a comment in `packages/ui/src/GrimoirePlayer.tsx:38` that says "torch bar". We have not measured which steering file changed the output most.
+Five files in `.kiro/steering/`: `engine-conventions.md` and `structure.md` (always on), `story-json.md` and `testing-pbt.md` (file match), and `skeleton-boundary.md` (file match on `packages/engine/**` and `packages/ui/**`). The boundary file says the skeleton contains no genre words. We turned it into a test, `tools/boundary.test.ts`, so the rule fails the build instead of relying on the agent reading it. On first run it found one hit: a comment in `packages/ui/src/GrimoirePlayer.tsx:38` that said "torch bar". We reworded that comment, so the test now has no exceptions. We have not measured which steering file changed the output most.
 
 ## MCP
 
