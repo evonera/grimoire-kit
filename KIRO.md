@@ -69,3 +69,11 @@ Fix: add `ended: s.ended` to `cloneSnapshot`.
 **What worked / what didn't:** All components built first-pass. tsc --noEmit on both packages/ui and apps/the-hollow exits 0. 98/98 engine tests still pass. The Hollow mounts GrimoirePlayer with the dark hollow theme (deep navy `#0d0f1a`, amber `#c9a227`). StoryMap SVG BFS layout, back-edges as curved arrows, convergence diamonds, terminal double-border, all under 200 lines.
 **Credits (rough):** one Crew worker session (two model segments: auto → sonnet).
 **Evidence:** PR #2 on evonera/grimoire-kit, branch `ui-shell`, commits 6176f5e + 1796a69 + c905660.
+
+## 2026-11-30 (Monday) — exam-dungeon build
+
+**Surface used:** Crew (kirocrew-worker)
+**What I asked for:** `apps/exam-dungeon`: a question-bank compiler (`questions.json` -> `story.json`) and a study-game app on the same engine and UI, with no engine changes.
+**What worked:** 20 Web Fundamentals questions compile to 45 nodes. Wrong answers go to a retry node (declared cycle, `torchflicker` fx, torch -1); torch at 0 unlocks a `torch_out` bad ending next to an unconditional "Try again". Every 5th correct answer grants a key. `node tools/validate.mjs apps/exam-dungeon/story.json` exits 0. The dungeon look comes only from theme variables and `src/dungeon.css`. No file under `packages/` changed except root `vitest.config.ts` (now also globs `apps/**/test`).
+**What a property test caught:** (1) A generated question containing `{a}` failed E004, because the engine reads it as a variable and has no escape. Fix in the compiler: an invisible U+2060 after every `{`. Real JS questions would have hit this. (2) A scripted choice list can loop on "Try again" forever, so the playthrough property uses a seeded random player. (3) Engine history is copied into every snapshot, so a long walk ran out of memory (4 GB heap). The test drops history every 20 steps. Not fixed in the engine (out of scope); worth a look.
+**Skipped:** a torch/score HUD (the player does not expose engine state to the app without a UI change); art (image paths are declared, files come later); ending titles cannot interpolate `{score}`, so the room count is baked in.
