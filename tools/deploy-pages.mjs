@@ -10,7 +10,9 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+// Order is the order of the cards on the landing page. `alt` describes the card image (default: "Title screen of <name>").
 export const APPS = [
+  { dir: "studio", name: "Grimoire Studio", blurb: "Make your own story game, no code. Edit, play and export in the browser.", shot: "studio-home.png", alt: "Grimoire Studio home screen with story templates" },
   { dir: "the-hollow", name: "The Hollow", blurb: "A five-minute horror story. Seven endings.", shot: "hollow-title-1280x800.png" },
   { dir: "exam-dungeon", name: "Exam Dungeon", blurb: "A quiz crawl. One question per room.", shot: "dungeon-title-1280x800.png" },
 ];
@@ -60,7 +62,7 @@ export function landingHtml(apps = APPS) {
     .map(
       (a) => `      <li>
         <a class="card" href="${esc(a.dir)}/">
-          <img src="img/${esc(a.shot)}" width="1280" height="800" alt="Title screen of ${esc(a.name)}" loading="lazy" />
+          <img src="img/${esc(a.shot)}" width="1280" height="800" alt="${esc(a.alt ?? `Title screen of ${a.name}`)}" loading="lazy" />
           <span class="name">${esc(a.name)}</span>
           <span class="blurb">${esc(a.blurb)}</span>
         </a>
@@ -96,7 +98,7 @@ export function landingHtml(apps = APPS) {
   <body>
     <main>
       <h1>Grimoire Kit</h1>
-      <p>A zero-dependency story engine skeleton, shown with two apps. Pick one to play.</p>
+      <p>A zero-dependency story engine skeleton, shown with two apps and an editor built on it. Pick one to play, or make your own.</p>
       <ul>
 ${cards}
       </ul>
