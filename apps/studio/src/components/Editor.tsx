@@ -570,7 +570,8 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
         onExport={doExport}
       />
       <Dialog open={fullOpen} onOpenChange={setFullOpen}>
-        <DialogContent className="flex h-[92vh] w-[96vw] max-w-none flex-col gap-2 p-3 sm:max-w-none">
+        {/* Focus the dialog, not the first tabbable thing (the iframe): Escape then reaches Radix at once, and from inside the frame it arrives by postMessage. */}
+        <DialogContent className="flex h-[92vh] w-[96vw] max-w-none flex-col gap-2 p-3 sm:max-w-none" onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus(); }}>
           <DialogHeader>
             <DialogTitle>Play "{story.meta.title}"</DialogTitle>
             <DialogDescription>The same player as the preview, at full size. Escape closes it.</DialogDescription>
