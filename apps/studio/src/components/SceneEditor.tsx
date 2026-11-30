@@ -10,6 +10,8 @@ import { Label } from "./ui/label";
 import { Switch } from "./ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "./ui/toggle-group";
 import { Counter, CommitInput, Empty, Field, Pick, Section } from "./kit";
+import { SnippetMenu } from "./SnippetMenu";
+import type { SnippetId } from "../lib/snippets";
 import type { Update } from "./kit";
 import type { ConfirmState } from "./Confirm";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
@@ -35,6 +37,8 @@ interface Props {
   onGenerateBackdrop?: () => void;
   /** Opens "Improve this scene". */
   onImprove?: () => void;
+  /** Inserts a ready-made structure after this scene. */
+  onSnippet?: (id: SnippetId) => void;
 }
 
 const imageKeys = (s: Story): string[] => Object.keys(s.assets?.images ?? {}).filter((k) => !k.startsWith("sprite_"));
@@ -114,7 +118,7 @@ function ConditionRow({ story, c, onChange, onRemove, n }: { story: Story; c: Co
   );
 }
 
-export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, deleteScene, onGenerateBackdrop, onImprove }: Props) {
+export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, deleteScene, onGenerateBackdrop, onImprove, onSnippet }: Props) {
   const [naming, setNaming] = useState<{ apply: (id: Id) => void } | null>(null);
   const [newName, setNewName] = useState("new_scene");
   const node = story.nodes[id];
@@ -208,6 +212,7 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
           <Button variant="outline" onClick={() => onPlayFrom(id)}>
             <Play /> Play from this scene
           </Button>
+          {onSnippet && <SnippetMenu at={id} onSnippet={onSnippet} label="Insert" size="default" />}
           {onImprove && (
             <Button variant="outline" onClick={onImprove} aria-label="Improve this scene with AI">
               <Sparkles /> Improve with AI

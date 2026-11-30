@@ -1,4 +1,6 @@
-import { Plus, Sparkles, Trash2 } from "lucide-react";
+import { ChevronDown, Plus, Sparkles, Trash2, UserPlus } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
+import { CAST_PRESETS, addPreset } from "../lib/castPresets";
 import type { Story } from "@grimoire/engine";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -20,21 +22,47 @@ export function CastTab({ story, update, confirm, onGenerateSprite }: { story: S
       <Section
         title="Cast"
         action={
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() =>
-              update((s) => {
-                const id = uniqueId("speaker", Object.keys(s.speakers ?? {}));
-                return { ...s, speakers: { ...(s.speakers ?? {}), [id]: { name: "New speaker", color: "#c9a227" } } };
-              })
-            }
-          >
-            <Plus /> Add speaker
-          </Button>
+          <div className="flex gap-2">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm" variant="outline">
+                  <UserPlus /> Add from preset <ChevronDown />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-72">
+                {CAST_PRESETS.map((p) => (
+                  <DropdownMenuItem
+                    key={p.id}
+                    onSelect={() =>
+                      update((s) => addPreset(s, p.id)?.story ?? s, undefined, `add ${p.label.toLowerCase()}`)
+                    }
+                    className="items-start"
+                  >
+                    <span className="mt-1 size-3 shrink-0 rounded-full" style={{ background: p.speaker.color }} aria-hidden />
+                    <span className="grid">
+                      <span className="font-medium">{p.label}</span>
+                      <span className="text-xs text-muted-foreground">{p.hint}</span>
+                    </span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                update((s) => {
+                  const id = uniqueId("speaker", Object.keys(s.speakers ?? {}));
+                  return { ...s, speakers: { ...(s.speakers ?? {}), [id]: { name: "New speaker", color: "#c9a227" } } };
+                })
+              }
+            >
+              <Plus /> Add speaker
+            </Button>
+          </div>
         }
       >
-        {speakers.length === 0 && <Empty>No speakers yet. Add one, then pick them on a line. Lines with no speaker are narration.</Empty>}
+        {speakers.length === 0 && <Empty>No speakers yet. Add one or pick a preset (Detective, Mentor, Ship AI…), then choose them on a line. Lines with no speaker are narration.</Empty>}
         {speakers.map(([id, sp]) => (
           <div key={id} className="grid grid-cols-2 gap-3 rounded-md border bg-background/40 p-3">
             <Field label="Id">

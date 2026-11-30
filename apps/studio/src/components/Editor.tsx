@@ -9,6 +9,8 @@ import { ButtonGroup } from "./ui/button-group";
 import { Card, CardContent } from "./ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "./ui/dialog";
 import { JumpPalette } from "./JumpPalette";
+import { SNIPPETS, insertSnippet } from "../lib/snippets";
+import type { SnippetId } from "../lib/snippets";
 import { withCredits } from "../lib/ai/disclosure";
 import { GenerateDialog } from "./ai/GenerateDialog";
 import { ImproveDialog } from "./ai/ImproveDialog";
@@ -219,6 +221,14 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
     update(() => r.value.story, undefined, "add scene");
     selectAndShow(r.value.id);
   };
+  // Snippets: one structure, one undo step, then show its first scene.
+  const addSnippet = (sid: SnippetId) => {
+    const r = insertSnippet(story, current, sid);
+    if (!r.ok) return void toast.error(r.message);
+    update(() => r.story, undefined, `insert ${SNIPPETS.find((x) => x.id === sid)?.label.toLowerCase() ?? "snippet"}`);
+    selectAndShow(r.focus);
+    toast.success(r.note);
+  };
   const deleteScene = (id: Id) => {
     const r = deleteNode(story, id);
     if (!r.ok) return void toast.error(r.message);
@@ -357,6 +367,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
               deleteScene={deleteScene}
               onGenerateBackdrop={() => setGen({ kind: "backdrop", forScene: current })}
               onImprove={() => setImproveOpen(true)}
+              onSnippet={addSnippet}
             />
           </div>
         </ScrollArea>
@@ -462,7 +473,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
         ) : (
           <ResizablePanelGroup orientation="horizontal">
             <ResizablePanel id="scenes" defaultSize="20%" minSize={200} maxSize="32%">
-              <SceneList story={story} selected={current} onSelect={selectAndShow} onAdd={addScene} diagnostics={diagnostics} />
+              <SceneList story={story} selected={current} onSelect={selectAndShow} onAdd={addScene} onSnippet={addSnippet} diagnostics={diagnostics} />
             </ResizablePanel>
             <ResizableHandle withHandle />
             <ResizablePanel id="editor" defaultSize="46%" minSize={420}>

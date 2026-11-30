@@ -5,10 +5,12 @@ import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "./ui/input-group";
 import { ScrollArea } from "./ui/scroll-area";
+import { SnippetMenu } from "./SnippetMenu";
+import type { SnippetId } from "../lib/snippets";
 import { cn } from "../lib/utils";
 import { Empty } from "./kit";
 
-export function SceneList({ story, selected, onSelect, onAdd, diagnostics }: { story: Story; selected: Id; onSelect: (id: Id) => void; onAdd: () => void; diagnostics: Diagnostic[] }) {
+export function SceneList({ story, selected, onSelect, onAdd, onSnippet, diagnostics }: { story: Story; selected: Id; onSelect: (id: Id) => void; onAdd: () => void; onSnippet: (id: SnippetId) => void; diagnostics: Diagnostic[] }) {
   const [q, setQ] = useState("");
   const status = useMemo(() => {
     const m = new Map<Id, "error" | "warning">();
@@ -30,9 +32,7 @@ export function SceneList({ story, selected, onSelect, onAdd, diagnostics }: { s
         <h2 className="text-sm font-semibold">
           Scenes <span className="font-normal text-muted-foreground">{Object.keys(story.nodes).length}</span>
         </h2>
-        <Button size="sm" variant="outline" onClick={onAdd}>
-          <Plus /> Add
-        </Button>
+        <SnippetMenu at={selected} onEmpty={onAdd} onSnippet={onSnippet} />
       </div>
       <InputGroup>
         <InputGroupAddon>
