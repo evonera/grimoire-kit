@@ -15,6 +15,7 @@
     "build:apps": "pnpm -r --filter \"./apps/*\" exec vite build",
     "test": "vitest run && vitest run --root tools",
     "create-app": "node tools/create-app.mjs",
+    "preflight": "node tools/preflight.mjs",
     "deploy:pages": "node tools/deploy-pages.mjs",
     "check": "pnpm typecheck && pnpm test && pnpm validate && pnpm build:apps"
   },
