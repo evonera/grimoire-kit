@@ -1,10 +1,13 @@
 /** Local-first storage: one IndexedDB object store of whole projects. */
 import type { Story } from "@grimoire/engine";
+import type { AssetMeta } from "./addAsset.ts";
 
 export interface Project {
   id: string;
   story: Story;
   updatedAt: number;
+  /** Where each asset came from, keyed `group:key`. Not part of story.json. */
+  assetMeta?: Record<string, AssetMeta>;
 }
 
 const DB_NAME = "grimoire-studio";

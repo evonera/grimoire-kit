@@ -7,8 +7,9 @@ import type { Update } from "./kit";
 import type { ConfirmState } from "./Confirm";
 import { LIMITS } from "@/lib/limits";
 import type { AssetKind } from "@/lib/limits";
-import { slugId, uniqueId } from "@/lib/ids";
 import { readAssetFile } from "@/lib/assetFiles";
+import { addAsset, metaKey } from "@/lib/addAsset";
+import type { AssetMeta } from "@/lib/addAsset";
 import { deleteAsset } from "@/lib/ops";
 import type { AssetGroup } from "@/lib/ops";
 
@@ -30,7 +31,7 @@ const KINDS: Kind[] = [
 const fmt = (n: number) => (n < 1024 * 1024 ? `${(n / 1024).toFixed(0)} KB` : `${(n / 1024 / 1024).toFixed(2)} MB`);
 const approxBytes = (url: string) => (url.startsWith("data:") ? Math.round(((url.length - url.indexOf(",") - 1) * 3) / 4) : 0);
 
-export function AssetsTab({ story, update, projectBytes, confirm }: { story: Story; update: Update; projectBytes: number; confirm: (c: ConfirmState) => void }) {
+export function AssetsTab({ story, update, projectBytes, confirm, onMeta }: { story: Story; update: Update; projectBytes: number; confirm: (c: ConfirmState) => void; onMeta: (key: string, meta: AssetMeta) => void }) {
   const [notes, setNotes] = useState<Array<{ ok: boolean; text: string; n: number }>>([]);
   const counter = useRef(0);
   const say = (ok: boolean, text: string) => setNotes((x) => [{ ok, text, n: counter.current++ }, ...x].slice(0, 4));
@@ -38,6 +39,7 @@ export function AssetsTab({ story, update, projectBytes, confirm }: { story: Sto
   const upload = async (k: Kind, files: FileList | null) => {
     if (!files) return;
     let running = projectBytes;
+    let working = story;
     for (const file of Array.from(files)) {
       const r = await readAssetFile(file, k.kind);
       if (!r.ok) {
@@ -49,13 +51,10 @@ export function AssetsTab({ story, update, projectBytes, confirm }: { story: Sto
         continue;
       }
       running += r.dataUrl.length;
-      let key = "";
-      update((s) => {
-        const base = slugId(file.name, k.kind === "sprite" ? "sprite" : "asset");
-        const wanted = k.kind === "sprite" ? (base.startsWith("sprite_") ? base : `sprite_${base}`) : k.group === "images" && base.startsWith("sprite_") ? `bg_${base}` : base;
-        key = uniqueId(wanted.slice(0, 40), Object.keys(s.assets?.[k.group] ?? {}));
-        return { ...s, assets: { ...(s.assets ?? {}), [k.group]: { ...(s.assets?.[k.group] ?? {}), [key]: r.dataUrl } } };
-      });
+      const added = addAsset(working, k.kind, file.name, r.dataUrl);
+      working = added.story;
+      update(() => added.story);
+      onMeta(metaKey(added.group, added.key), { source: "upload" });
       say(true, `${file.name}: added (${fmt(r.bytes)}).`);
     }
   };
