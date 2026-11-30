@@ -10,6 +10,8 @@ import { Label } from "./ui/label";
 import { Switch } from "./ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "./ui/toggle-group";
 import { Counter, CommitInput, Empty, Field, Pick, Section } from "./kit";
+import { SnippetMenu } from "./SnippetMenu";
+import type { SnippetId } from "../lib/snippets";
 import type { Update } from "./kit";
 import type { ConfirmState } from "./Confirm";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
@@ -17,6 +19,7 @@ import { LIMITS } from "../lib/limits";
 import { slugId } from "../lib/ids";
 import { addNode, declareMissing, defaultVar, exitTypeOf, incomingLinks, moveNodeStart, renameNode, setExit, updateNode } from "../lib/ops";
 import type { ExitType } from "../lib/ops";
+import { hasGuidance } from "../lib/guidance";
 
 /** fx names the player ships with. Other names (used by templates) are kept as chips. */
 const BUILTIN_FX = ["glitch", "flicker", "shake"];
@@ -35,6 +38,8 @@ interface Props {
   onGenerateBackdrop?: () => void;
   /** Opens "Improve this scene". */
   onImprove?: () => void;
+  /** Inserts a ready-made structure after this scene. */
+  onSnippet?: (id: SnippetId) => void;
 }
 
 const imageKeys = (s: Story): string[] => Object.keys(s.assets?.images ?? {}).filter((k) => !k.startsWith("sprite_"));
@@ -114,7 +119,7 @@ function ConditionRow({ story, c, onChange, onRemove, n }: { story: Story; c: Co
   );
 }
 
-export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, deleteScene, onGenerateBackdrop, onImprove }: Props) {
+export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, deleteScene, onGenerateBackdrop, onImprove, onSnippet }: Props) {
   const [naming, setNaming] = useState<{ apply: (id: Id) => void } | null>(null);
   const [newName, setNewName] = useState("new_scene");
   const node = story.nodes[id];
@@ -208,6 +213,7 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
           <Button variant="outline" onClick={() => onPlayFrom(id)}>
             <Play /> Play from this scene
           </Button>
+          {onSnippet && <SnippetMenu at={id} onSnippet={onSnippet} label="Insert" size="default" />}
           {onImprove && (
             <Button variant="outline" onClick={onImprove} aria-label="Improve this scene with AI">
               <Sparkles /> Improve with AI
@@ -229,9 +235,11 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
       >
         {node.lines.length === 0 && <Empty>No lines yet. Add one to start the scene.</Empty>}
         {node.lines.map((line, i) => (
-          <div key={i} className="grid grid-cols-[150px_1fr_auto] items-start gap-2">
+          <div key={i} className="grid grid-cols-[1fr_auto] items-start gap-2 xl:grid-cols-[180px_1fr_auto]">
             <Pick
+              className="col-span-2 xl:col-span-1"
               aria-label={`Line ${i + 1} speaker`}
+              title={line.speaker ? (story.speakers?.[line.speaker]?.name ?? line.speaker) : "Narrator"}
               value={line.speaker ?? ""}
               onChange={(e) =>
                 patch((n) => ({
@@ -260,7 +268,8 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
                 value={line.text}
                 onChange={(e) => patch((n) => ({ ...n, lines: n.lines.map((l, j) => (j === i ? { ...l, text: e.target.value } : l)) }), `line${i}`)}
               />
-              <div className="text-right">
+              <div className="flex items-center justify-end gap-2">
+                {(hasGuidance(line.text) || hasGuidance(line.speaker ? story.speakers?.[line.speaker]?.name : undefined)) && <span className="mr-auto text-xs text-amber-300">Replace the [guidance] with your words.</span>}
                 <Counter value={line.text} max={LIMITS.lineText} />
               </div>
             </div>

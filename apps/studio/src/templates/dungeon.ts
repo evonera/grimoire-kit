@@ -6,6 +6,8 @@ import type { Template } from "./types.ts";
 const dungeon: Template = {
   id: "dungeon",
   title: "Exam Dungeon",
+  genre: "Quiz crawl",
+  scenes: 46,
   description: "A quiz crawl where each room is one question.",
   cover: "covers/dungeon.svg",
   load: async () => {

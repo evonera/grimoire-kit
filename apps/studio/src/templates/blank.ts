@@ -4,7 +4,9 @@ import type { Template } from "./types.ts";
 const blank: Template = {
   id: "blank",
   title: "Blank",
-  description: "Four scenes, one choice, two endings. The same starter as create-app.",
+  genre: "Starter",
+  scenes: 4,
+  description: "Four scenes, one choice, two endings. The smallest story to start from.",
   cover: "covers/blank.svg",
   load: async () => blankStory(),
 };

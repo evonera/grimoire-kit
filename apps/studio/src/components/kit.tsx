@@ -56,6 +56,8 @@ interface PickProps {
   id?: string;
   className?: string;
   disabled?: boolean;
+  /** Full text on hover, for values cut off by a narrow trigger. */
+  title?: string;
   "aria-label"?: string;
 }
 
@@ -63,7 +65,7 @@ interface PickProps {
  * shadcn Select that takes <option> children, so call sites read like a native
  * select. Empty-string values are mapped to a sentinel because Radix forbids them.
  */
-export function Pick({ value, onChange, children, id, className, disabled, ...aria }: PickProps) {
+export function Pick({ value, onChange, children, id, className, disabled, title, ...aria }: PickProps) {
   const options: Array<{ value: string; label: ReactNode }> = [];
   const walk = (nodes: ReactNode): void => {
     Children.forEach(nodes, (child) => {
@@ -79,7 +81,7 @@ export function Pick({ value, onChange, children, id, className, disabled, ...ar
   const emit = (v: string): void => onChange({ target: { value: v === NONE ? "" : v } } as ChangeEvent<HTMLSelectElement>);
   return (
     <Select value={value === "" ? NONE : value} onValueChange={emit} disabled={disabled}>
-      <SelectTrigger id={id} aria-label={aria["aria-label"]} className={cn("w-full min-w-0", className)}>
+      <SelectTrigger id={id} title={title} aria-label={aria["aria-label"]} className={cn("w-full min-w-0", className)}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

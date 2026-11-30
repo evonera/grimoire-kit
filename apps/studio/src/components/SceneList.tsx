@@ -5,10 +5,12 @@ import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "./ui/input-group";
 import { ScrollArea } from "./ui/scroll-area";
+import { SnippetMenu } from "./SnippetMenu";
+import type { SnippetId } from "../lib/snippets";
 import { cn } from "../lib/utils";
 import { Empty } from "./kit";
 
-export function SceneList({ story, selected, onSelect, onAdd, diagnostics }: { story: Story; selected: Id; onSelect: (id: Id) => void; onAdd: () => void; diagnostics: Diagnostic[] }) {
+export function SceneList({ story, selected, onSelect, onAdd, onSnippet, diagnostics, guidance = [] }: { story: Story; selected: Id; onSelect: (id: Id) => void; onAdd: () => void; onSnippet: (id: SnippetId) => void; diagnostics: Diagnostic[]; guidance?: Id[] }) {
   const [q, setQ] = useState("");
   const status = useMemo(() => {
     const m = new Map<Id, "error" | "warning">();
@@ -19,6 +21,7 @@ export function SceneList({ story, selected, onSelect, onAdd, diagnostics }: { s
     }
     return m;
   }, [diagnostics]);
+  const todo = useMemo(() => new Set(guidance), [guidance]);
   const ids = Object.keys(story.nodes).filter((id) => {
     if (!q.trim()) return true;
     const needle = q.toLowerCase();
@@ -30,9 +33,7 @@ export function SceneList({ story, selected, onSelect, onAdd, diagnostics }: { s
         <h2 className="text-sm font-semibold">
           Scenes <span className="font-normal text-muted-foreground">{Object.keys(story.nodes).length}</span>
         </h2>
-        <Button size="sm" variant="outline" onClick={onAdd}>
-          <Plus /> Add
-        </Button>
+        <SnippetMenu at={selected} onEmpty={onAdd} onSnippet={onSnippet} />
       </div>
       <InputGroup>
         <InputGroupAddon>
@@ -48,7 +49,7 @@ export function SceneList({ story, selected, onSelect, onAdd, diagnostics }: { s
             </li>
           )}
           {ids.map((id) => {
-            const st = status.get(id);
+            const st = status.get(id) ?? (todo.has(id) ? "guidance" : undefined);
             const first = story.nodes[id]?.lines[0]?.text ?? "";
             return (
               <li key={id}>
@@ -59,9 +60,9 @@ export function SceneList({ story, selected, onSelect, onAdd, diagnostics }: { s
                   className={cn("flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent", id === selected && "bg-accent ring-1 ring-primary/60")}
                 >
                   <span
-                    className={cn("size-2 shrink-0 rounded-full", st === "error" ? "bg-red-500" : st === "warning" ? "bg-amber-400" : "bg-emerald-500/70")}
+                    className={cn("size-2 shrink-0 rounded-full", st === "error" ? "bg-red-500" : st === "warning" ? "bg-amber-400" : st === "guidance" ? "bg-amber-400/80" : "bg-emerald-500/70")}
                     role="img"
-                    aria-label={st === "error" ? "has errors" : st === "warning" ? "has warnings" : "no problems"}
+                    aria-label={st === "error" ? "has errors" : st === "warning" ? "has warnings" : st === "guidance" ? "has [guidance] to replace" : "no problems"}
                     data-status={st ?? "ok"}
                   />
                   <span className="min-w-0 flex-1">
