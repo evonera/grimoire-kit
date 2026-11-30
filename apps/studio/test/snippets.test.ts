@@ -102,3 +102,24 @@ describe("snippets", () => {
     expect(insertSnippet(blankStory(), "nope", "fork").ok).toBe(false);
   });
 });
+
+describe("cast presets", () => {
+  it("adds every preset with a placeholder name, a colour, no sprite, and a free id", async () => {
+    const { CAST_PRESETS, addPreset } = await import("../src/lib/castPresets.ts");
+    expect(CAST_PRESETS.map((p) => p.label)).toEqual(["Narrator", "Detective", "Rival", "Mentor", "Companion", "Antagonist", "Ship AI"]);
+    let s = blankStory("Cast");
+    for (const p of CAST_PRESETS) {
+      const r = addPreset(s, p.id)!;
+      s = r.story;
+      const sp = s.speakers![r.id]!;
+      expect(sp.name).toMatch(/^\[.+\]$/);
+      expect(sp.color).toMatch(/^#[0-9a-f]{6}$/);
+      expect(sp).not.toHaveProperty("sprite");
+    }
+    const again = addPreset(s, "rival")!;
+    expect(again.id).not.toBe("rival");
+    expect(Object.keys(again.story.speakers!)).toHaveLength(Object.keys(s.speakers!).length + 1);
+    expect(addPreset(s, "nope")).toBeNull();
+    expect(validate(again.story).filter((p) => p.severity === "error")).toEqual([]);
+  });
+});

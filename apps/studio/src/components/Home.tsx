@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertCircle, Copy, FileUp, FolderOpen, MoreHorizontal, Pencil, Sparkles, Trash2 } from "lucide-react";
+import { AlertCircle, Copy, FileUp, FolderOpen, GraduationCap, MoreHorizontal, Pencil, Sparkles, Trash2 } from "lucide-react";
 import type { Story } from "@grimoire/engine";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { Badge } from "./ui/badge";
@@ -16,7 +16,8 @@ import { deleteProject, listProjects, newProjectId, putProject } from "../lib/db
 import type { Project } from "../lib/db";
 import { checkStored, importStory } from "../lib/io";
 import { LIMITS } from "../lib/limits";
-import { TEMPLATES } from "../templates";
+import { STARTER_IDS, TEMPLATES } from "../templates";
+import { QuizBuilderDialog } from "./QuizBuilderDialog";
 import type { Template } from "../templates";
 import { Confirm } from "./Confirm";
 import { DraftDialog } from "./ai/DraftDialog";
@@ -43,6 +44,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
   useEffect(refresh, [refresh]);
 
   const [draftOpen, setDraftOpen] = useState(false);
+  const [quizOpen, setQuizOpen] = useState(false);
   const { openSettings, client: ai } = useAi();
 
   const create = async (story: Story, aiDrafted?: string) => {
@@ -113,20 +115,28 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
           <h2 id="start-h" className="text-sm font-semibold">
             Start a new story
           </h2>
+          <p className="-mt-1 text-sm text-muted-foreground">Starters are short stories full of <span className="font-mono text-xs text-primary">[bracketed]</span> guidance: replace it with your own words and the game is yours.</p>
           <div className="grid grid-cols-1 items-start gap-3 min-[480px]:grid-cols-2 lg:grid-cols-4">
-            {TEMPLATES.map((t) => (
-              <Card key={t.id} size="sm" className="group cursor-pointer gap-0 py-0 transition hover:ring-primary/60" data-testid={`template-${t.id}`} role="button" tabIndex={0} aria-label={`New story from ${t.title}`} onClick={() => void fromTemplate(t)} onKeyDown={(e) => {
+            {TEMPLATES.filter((t) => (STARTER_IDS as readonly string[]).includes(t.id)).map((t) => (
+              <TemplateCard key={t.id} t={t} onPick={() => void fromTemplate(t)} />
+            ))}
+            <Card size="sm" className="cursor-pointer gap-2 border border-dashed bg-transparent shadow-none ring-0 transition hover:border-primary/60" data-testid="quiz-builder" role="button" tabIndex={0} aria-label="Open the quiz builder" onClick={() => setQuizOpen(true)} onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
-                  void fromTemplate(t);
+                  setQuizOpen(true);
                 }
               }}>
-                <img src={`${import.meta.env.BASE_URL}${t.cover}`} alt="" className="h-24 w-full object-cover" />
-                <CardHeader className="py-3">
-                  <CardTitle>{t.title}</CardTitle>
-                  <CardDescription>{t.description}</CardDescription>
-                </CardHeader>
-              </Card>
+              <CardHeader>
+                <GraduationCap className="size-5 text-primary" />
+                <CardTitle>Quiz builder</CardTitle>
+                <CardDescription>For teachers: type or paste questions, set lives and a pass mark, get a playable quiz.</CardDescription>
+              </CardHeader>
+            </Card>
+          </div>
+          <h3 className="mt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Full examples to learn from</h3>
+          <div className="grid grid-cols-1 items-start gap-3 min-[480px]:grid-cols-2 lg:grid-cols-4">
+            {TEMPLATES.filter((t) => !(STARTER_IDS as readonly string[]).includes(t.id)).map((t) => (
+              <TemplateCard key={t.id} t={t} onPick={() => void fromTemplate(t)} />
             ))}
             <Card size="sm" className="cursor-pointer border border-dashed bg-transparent shadow-none ring-0 transition hover:border-primary/60" role="button" tabIndex={0} aria-label="Import story.json" onClick={() => file.current?.click()} onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
@@ -256,7 +266,41 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
         </DialogContent>
       </Dialog>
       <Confirm state={confirm} onClose={() => setConfirm(null)} />
+      <QuizBuilderDialog open={quizOpen} onOpenChange={setQuizOpen} onCreate={(story) => void create(story)} />
       <DraftDialog open={draftOpen} onOpenChange={setDraftOpen} onCreate={(story, by) => void create(story, by)} />
     </div>
+  );
+}
+
+/** A template card: cover, genre, scene count and a one-line pitch. Enter and Space open it. */
+function TemplateCard({ t, onPick }: { t: Template; onPick: () => void }) {
+  return (
+    <Card
+      size="sm"
+      className="group cursor-pointer gap-0 py-0 transition hover:ring-primary/60 focus-visible:ring-2 focus-visible:ring-ring"
+      data-testid={`template-${t.id}`}
+      role="button"
+      tabIndex={0}
+      aria-label={`New story from ${t.title}: ${t.genre}, ${t.scenes} scenes. ${t.description}`}
+      onClick={onPick}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onPick();
+        }
+      }}
+    >
+      <img src={`${import.meta.env.BASE_URL}${t.cover}`} alt="" className="h-24 w-full object-cover" />
+      <CardHeader className="gap-1 py-3">
+        <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+          <Badge variant="secondary" className="px-1.5 text-[10px]">
+            {t.genre}
+          </Badge>
+          <span>{t.scenes} scenes</span>
+        </div>
+        <CardTitle>{t.title}</CardTitle>
+        <CardDescription>{t.description}</CardDescription>
+      </CardHeader>
+    </Card>
   );
 }
