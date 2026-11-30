@@ -2,13 +2,12 @@ name: CI
 
 on:
   push:
-    branches: [engine-core, main]
-  pull_request:
     branches: [main]
+  pull_request:
 
 jobs:
-  test:
-    name: Test
+  check:
+    name: Typecheck, test, validate, build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,8 +25,5 @@ jobs:
       - name: Install dependencies
         run: pnpm install --no-frozen-lockfile
 
-      - name: Run tests
-        run: node_modules/.bin/vitest run
-
-      - name: Validate the-hollow story
-        run: node tools/validate.mjs apps/the-hollow/story.json
+      - name: Check
+        run: pnpm check

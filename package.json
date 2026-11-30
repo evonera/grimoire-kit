@@ -11,8 +11,11 @@
   ],
   "scripts": {
     "validate": "node tools/validate.mjs",
-    "test": "vitest run",
-    "typecheck": "tsc -p packages/engine --noEmit"
+    "typecheck": "tsc -p packages/engine --noEmit && pnpm -r --filter \"./packages/ui\" --filter \"./apps/*\" exec tsc --noEmit",
+    "build:apps": "pnpm -r --filter \"./apps/*\" exec vite build",
+    "test": "vitest run && vitest run --root tools",
+    "create-app": "node tools/create-app.mjs",
+    "check": "pnpm typecheck && pnpm test && pnpm validate && pnpm build:apps"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

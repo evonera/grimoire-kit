@@ -1,108 +1,91 @@
 #!/usr/bin/env node
 /**
  * tools/validate.mjs
- * Usage: node tools/validate.mjs <path/to/story.json>
- * Exits 0 on success (zero errors), non-zero when errors exist.
- * Warnings are printed but do not affect the exit code.
+ * Usage: node tools/validate.mjs [story.json ...]
+ * With no arguments, validates every apps/*\/story.json.
+ * Exits 0 when no file has errors, 1 when any file has errors, 2 on usage or
+ * load failures. Warnings are printed but do not affect the exit code.
  */
-import { readFileSync } from "node:fs";
-import { resolve, dirname } from "node:path";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { resolve, dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
+const root = resolve(__dirname, "..");
 
-const args = process.argv.slice(2);
-if (args.length === 0) {
-  console.error("Usage: node tools/validate.mjs <story.json>");
-  process.exit(2);
-}
-
-const storyFile = resolve(args[0]);
-const schemaFile = resolve(__dirname, "../packages/engine/schema/story.schema.json");
-
-// ── Load schema ───────────────────────────────────────────────────────────────
-let schema;
-try {
-  schema = JSON.parse(readFileSync(schemaFile, "utf-8"));
-} catch (e) {
-  console.error(`Could not load schema from ${schemaFile}: ${e.message}`);
-  process.exit(2);
-}
-
-// ── Load story ────────────────────────────────────────────────────────────────
-let raw;
-try {
-  raw = JSON.parse(readFileSync(storyFile, "utf-8"));
-} catch (e) {
-  console.error(`Could not load story from ${storyFile}: ${e.message}`);
-  process.exit(2);
-}
-
-// ── JSON Schema check ─────────────────────────────────────────────────────────
-const ajv = new Ajv2020({ strict: false, allErrors: true });
-const schemaOk = ajv.validate(schema, raw);
-if (!schemaOk) {
-  console.error(`\n✗ JSON Schema errors (${ajv.errors.length}):`);
-  for (const e of ajv.errors) {
-    console.error(`  ${e.instancePath || "/"}: ${e.message}`);
+let files = process.argv.slice(2).map((a) => resolve(a));
+if (files.length === 0) {
+  const appsDir = join(root, "apps");
+  files = readdirSync(appsDir, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && existsSync(join(appsDir, d.name, "story.json")))
+    .map((d) => join(appsDir, d.name, "story.json"));
+  if (files.length === 0) {
+    console.error("No apps/*/story.json found.");
+    process.exit(2);
   }
-  process.exit(1);
 }
 
-// ── Semantic validation ───────────────────────────────────────────────────────
-// Dynamic import of the TS source via tsx/vitest register is not available in
-// a plain `node` process. We use a lightweight inline approach: load the
-// compiled JS from the source tree if available, otherwise transpile on-the-fly
-// using the Node --import flag. For CI and the hackathon demo we use a
-// standalone compiled helper written at build time (see README), but we also
-// provide a fallback that re-implements only the semantic rules inline.
-//
-// The simplest portable approach: re-export validate directly from the TS
-// source compiled on-the-fly by tsx (dev) or from an inline copy (prod).
-// For this tool we write a small self-contained validator wrapper that imports
-// the TS source using `--import tsx/esm` when available, falling back to a
-// JS transpilation in this file.
+const schemaFile = resolve(root, "packages/engine/schema/story.schema.json");
 
+function loadJson(file, what) {
+  try {
+    return JSON.parse(readFileSync(file, "utf-8"));
+  } catch (e) {
+    console.error(`Could not load ${what} from ${file}: ${e.message}`);
+    process.exit(2);
+  }
+}
+
+const schema = loadJson(schemaFile, "schema");
+const ajv = new Ajv2020({ strict: false, allErrors: true });
+
+// Node 22.6+ strips types, so the TS source imports directly; the inline
+// port below is only a fallback for older Node versions.
 let validate;
 try {
-  // Try tsx for TS source import (available when tsx is in devDependencies)
-  const engineUrl = pathToFileURL(resolve(__dirname, "../packages/engine/src/validate.ts")).href;
-  const mod = await import(engineUrl);
-  validate = mod.validate;
+  const engineUrl = pathToFileURL(resolve(root, "packages/engine/src/validate.ts")).href;
+  validate = (await import(engineUrl)).validate;
 } catch {
-  // tsx not available — inline JS port of the validator
   validate = inlineValidate;
 }
 
-const story = raw;
-const diags = validate(story);
-const errors = diags.filter((d) => d.severity === "error");
-const warnings = diags.filter((d) => d.severity === "warning");
+let failed = false;
+for (const storyFile of files) {
+  const raw = loadJson(storyFile, "story");
 
-if (warnings.length > 0) {
-  console.warn(`\n⚠  Warnings (${warnings.length}):`);
-  for (const w of warnings) {
-    const loc = w.nodeId ? ` [${w.nodeId}]` : "";
-    console.warn(`  ${w.code}${loc}: ${w.message}`);
+  if (!ajv.validate(schema, raw)) {
+    console.error(`\n\u2717 JSON Schema errors in ${storyFile} (${ajv.errors.length}):`);
+    for (const e of ajv.errors) console.error(`  ${e.instancePath || "/"}: ${e.message}`);
+    failed = true;
+    continue;
   }
-}
 
-if (errors.length > 0) {
-  console.error(`\n✗ Errors (${errors.length}):`);
-  for (const e of errors) {
-    const loc = e.nodeId ? ` [${e.nodeId}]` : "";
-    console.error(`  ${e.code}${loc}: ${e.message}`);
+  const diags = validate(raw);
+  const errors = diags.filter((d) => d.severity === "error");
+  const warnings = diags.filter((d) => d.severity === "warning");
+
+  if (warnings.length > 0) {
+    console.warn(`\n\u26a0  Warnings in ${storyFile} (${warnings.length}):`);
+    for (const w of warnings) {
+      const loc = w.nodeId ? ` [${w.nodeId}]` : "";
+      console.warn(`  ${w.code}${loc}: ${w.message}`);
+    }
   }
-  process.exit(1);
-}
 
-if (warnings.length === 0) {
-  console.log(`✓ ${storyFile}: valid (0 errors, 0 warnings)`);
-} else {
-  console.log(`✓ ${storyFile}: valid (0 errors, ${warnings.length} warning(s))`);
+  if (errors.length > 0) {
+    console.error(`\n\u2717 Errors in ${storyFile} (${errors.length}):`);
+    for (const e of errors) {
+      const loc = e.nodeId ? ` [${e.nodeId}]` : "";
+      console.error(`  ${e.code}${loc}: ${e.message}`);
+    }
+    failed = true;
+    continue;
+  }
+
+  console.log(`\u2713 ${storyFile}: valid (0 errors, ${warnings.length === 0 ? "0 warnings" : `${warnings.length} warning(s)`})`);
 }
-process.exit(0);
+process.exit(failed ? 1 : 0);
 
 // ─── Inline validator (pure JS, used when tsx is not available) ───────────────
 
