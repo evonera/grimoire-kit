@@ -1,183 +1,181 @@
-# Video script: Grimoire Kit (target 2:44, hard limit 3:00)
 
-Facts in this file were checked against the repo on 2026-11-30 (commit `893045b`). Where a shot depends on work that does not exist yet, it is marked **[DEPENDS]**.
+# Video script: Grimoire Kit (planned 2:30, ceiling 2:40, hard limit 3:00)
+
+Facts here were recomputed from the repo on 2026-11-30 (main at `2f35357`, plus `docs-final`). Markers: **[OWNER]** marks something only the owner can do.
 
 Rules to respect (from the brief, paraphrased; I could not fetch the Devpost rules page, so re-read it before you upload):
 
 - Under 3 minutes. Judges need not watch past 3:00.
 - Public on YouTube.
-- Shows the project working on the device it was built for. This is a web app: record it in a desktop browser on your computer.
-- No third-party trademarks, no copyrighted music.
+- Shows the project working on the device it was built for. This is a web app: record it in a desktop browser.
+- No third-party trademarks, no copyrighted music. The Hollow's own sound is synthesised by this repo, so it is yours to use.
 
-## Timing
+**[OWNER] Before anything else: open The Hollow with sound on and listen from the title to an ending. Nobody has listened to the synthesised audio yet. If a sound is bad, mute it in the take or run `pnpm gen:audio` after editing `tools/gen-audio.mjs`.**
 
-| Time | Length | Part |
+## Timing table (cumulative)
+
+| Part | Starts | Length | Ends |
+|---|---|---|---|
+| 1. Hook | 0:00 | 12 s | 0:12 |
+| 2. Skeleton | 0:12 | 25 s | 0:37 |
+| 3. The Hollow | 0:37 | 38 s | 1:15 |
+| 4. Exam Dungeon | 1:15 | 32 s | 1:47 |
+| 5. Third app | 1:47 | 8 s | 1:55 |
+| 6. Kiro | 1:55 | 25 s | 2:20 |
+| 7. Close | 2:20 | 10 s | 2:30 |
+
+Planned end 2:30. The 10 s slack to the 2:40 ceiling is for pauses. Narration is 256 words in total (counts under each block), about 100 words per minute over 2:30, with silent holds. Do not add words.
+
+## Prepare before you record
+
+Pre-record these clips off camera. They are cut in, not performed live.
+
+| Clip | Length | What |
 |---|---|---|
-| 0:00 - 0:12 | 12 s | Hook and audience |
-| 0:12 - 0:52 | 40 s | The skeleton |
-| 0:52 - 1:32 | 40 s | The Hollow |
-| 1:32 - 2:02 | 30 s | Exam Dungeon |
-| 2:02 - 2:09 | 7 s | Third app |
-| 2:09 - 2:34 | 25 s | Kiro |
-| 2:34 - 2:44 | 10 s | Close |
+| A. Broken edge | 6 s | Terminal capture. In `apps/the-hollow/story.json`, node `arrival`, change a `"go": "hallway"` to `"go": "nowhere"`, run `pnpm validate apps/the-hollow/story.json`. Show `E001 [arrival]: choice target "nowhere" does not exist`. Then `git checkout apps/the-hollow/story.json`. Record only the output. |
+| B. Dungeon run | 8 s | A finished Exam Dungeon run to an ending with a `Rank: ...` line (ranks: Torchbearer, Delver, Cartographer, Buried). Click through fast and keep the last 8 s. |
+| C. Third app | 8 s | Speed ramp of the real chain below, ending on the final `valid` line. |
+| D. Hollow path | 12 s | The Hollow from the title to the mirror, see Part 3. |
 
-Narration speed: about 150 words per minute. Each narration block below is written to fit its slot. Read it once with a timer, then trim.
-
-## Before you record
-
-Windows, left to right on one desktop, each already open:
-
-1. Browser window A, 1280x800 (or larger), at `https://evonera.github.io/grimoire-kit/the-hollow/` (fresh load, do not click Begin yet).
-2. Browser window B at `https://evonera.github.io/grimoire-kit/exam-dungeon/`.
-3. Browser tab C at `https://evonera.github.io/grimoire-kit/` (landing page, for the close).
-4. Editor (Kiro IDE or any) with the repo open at `/Users/shakthi/.kiro/crew/workspace/grimoire-kit`. Open these tabs: `packages/engine/package.json`, `apps/the-hollow/story.json` (scrolled to the `arrival` node, line numbers on), `packages/engine/test/pbt.test.ts`.
-5. Terminal, repo root, font size 18 or larger, clear screen. Have these ready to paste (put them in a text file, not in your head):
+Third app chain (throwaway branch, never commit it):
 
 ```bash
-# shot 2: engine has no dependencies, repo is green
-cat packages/engine/package.json
-pnpm check
-
-# shot 3: break an edge, catch it, restore it
-pnpm validate apps/the-hollow/story.json
-git checkout apps/the-hollow/story.json
-
-# shot 4: one property test run
-pnpm exec vitest run packages/engine/test/pbt.test.ts
-
-# shot 9 (record this beforehand, see "Third app")
-pnpm create-app demo-third && pnpm install && pnpm --filter demo-third exec tsc --noEmit && pnpm --filter demo-third exec vite build && pnpm validate
-```
-
-6. Browser tab D with the GitHub repo `https://github.com/evonera/grimoire-kit`, and tab E with `https://github.com/evonera/grimoire-kit/pulls?q=is%3Apr` (PR list).
-7. Turn off notifications. Hide bookmarks, other tabs, and your name in the terminal prompt if you want.
-8. Run `git status` once. It must be clean, or the `git checkout` shot will look odd.
-
-Known state of the project today (do not claim more in the video):
-
-- No image or sound files exist. The apps use CSS backdrops and effects. `apps/*/assets.manifest.json` and `apps/*/public/assets/` are absent. **[DEPENDS]** If art and sound are generated before you record, redo the Hollow and Dungeon shots with them and update the narration. If not, do not say "art" or "sound" anywhere.
-- No CI. Gate is `pnpm check`.
-- Test count: 166 on `main` at `893045b` (149 in the root run, 17 in the tools run). This PR adds 10 preflight tests. Read the number off the screen when you record and say that number.
-
-## Shots
-
-### Part 1. Hook (0:00 - 0:12)
-
-**Shot 1.** Landing page tab C, then cut to The Hollow title screen.
-**On screen action:** landing page for 3 s, then window A title screen ("The Hollow").
-**Caption:** `Grimoire Kit: a story-game skeleton. Two apps. One engine.`
-**Narration (about 28 words):**
-"If you teach, or write, and you want a story or a study game, you should not have to write an engine first. Grimoire Kit is that engine, with two games built on it."
-
-### Part 2. The skeleton (0:12 - 0:52)
-
-**Shot 2 (0:12 - 0:22).** Editor on `packages/engine/package.json`; then terminal `cat packages/engine/package.json`.
-**Action:** cursor highlights that there is no `dependencies` key (there is only `peerDependencies` with optional `ajv`, and `devDependencies`).
-**Caption:** `packages/engine: no runtime dependencies`
-**Narration:** "The engine is a TypeScript package with no runtime dependencies. A story is one JSON file. The engine plays it, saves it and rolls it back."
-
-**Shot 3 (0:22 - 0:32).** Terminal: `pnpm check`. Do not wait for it. It takes a few seconds (typecheck, tests, validate, build both apps); speed-ramp to the final line. If you want the result live, run it once before the take and show the last lines.
-**Caption:** `pnpm check: typecheck, tests, validate, build both apps`
-**Narration:** "One command checks everything: types, tests, story validation, and a build of both apps."
-
-**Shot 4 (0:32 - 0:44).** Editor: in `apps/the-hollow/story.json`, in node `arrival`, change the first `"go": "hallway"` to `"go": "nowhere"` and save. Terminal: `pnpm validate apps/the-hollow/story.json`.
-**Expected output (checked):** `E001 [arrival]: choice target "nowhere" does not exist`
-Then `git checkout apps/the-hollow/story.json` and run the validate again: `valid (0 errors, 0 warnings)`.
-**Caption:** `Validator rule E001: a choice points at a node that does not exist`
-**Narration:** "A broken link between two scenes is caught before anyone plays. There are twelve error codes and three warnings."
-
-**Shot 5 (0:44 - 0:52).** Terminal: `pnpm exec vitest run packages/engine/test/pbt.test.ts` (about 1 s). Show `9 passed`.
-**Caption:** `Property tests: random stories, save/load, rollback, no crashes`
-**Narration:** "Property tests generate random stories to check that saving, loading and rollback always agree. They found real bugs in this project."
-
-### Part 3. The Hollow (0:52 - 1:32)
-
-**Shot 6 (0:52 - 1:32).** Window A.
-- 0:52 Title screen. Click Begin (or press the start key). 3 s.
-- 0:55 Read one line, make one choice. Pick a path that costs sanity so the candle in the top HUD visibly shrinks. 12 s.
-- 1:07 Open the **Map** button (bottom toolbar). The story map is an SVG of the 27 nodes. Click a late node whose id ends in `_loud` or `mirror_deep` to warp there. These are the low-sanity nodes with `glitch` and `shake` effects. Let the glitch run 4 s. 12 s total.
-- 1:19 Open **History**, or press Back once to show rollback. 4 s. Then use the map to warp to an ending node (for example `ending_escape`, "Out Before Midnight"). Show the ending card. 9 s.
-**Captions:** `The Hollow: 27 nodes, 7 endings, written by hand`, `Sanity candle: a variable the story reads`, `Story map: warp to any node`
-**Narration (about 95 words, fits 40 s only if you read fast; cut a sentence if needed):**
-"The Hollow is a five-minute horror story. You visit your grandmother's house, and the house remembers you. Each choice can cost sanity. The candle shows it. When sanity is low, the story switches to louder versions of the same rooms, with a glitch. There are seven endings, one of them secret. The story map shows every scene. You can jump to any of them, which is how I test it. Same story file, no engine code."
-
-**[DEPENDS]** If art and audio are generated, say so here and show them. Otherwise stay silent about them.
-
-### Part 4. Exam Dungeon (1:32 - 2:02)
-
-**Shot 7 (1:32 - 2:02).** Window B.
-- 1:32 Title screen. Begin. 3 s.
-- 1:35 Answer the first question right. 5 s.
-- 1:40 Answer the next one wrong. A torch is lost (HUD) and a Warden line appears. Show the HUD with score, torch and keys. 8 s.
-- 1:48 Show the retry: the same room again. 3 s.
-- 1:51 Then cut to a finished run (record it beforehand; click through quickly) and show an ending screen with `Rank: ...` (ranks are Torchbearer, Delver, Cartographer, Buried). 8 s.
-- 1:59 Quick cut to editor: `apps/exam-dungeon/questions.json` (20 questions) beside the generated `story.json`. 3 s.
-**Captions:** `Exam Dungeon: 20 questions become 46 nodes`, `Wrong answer: lose a torch, try again`, `Engine changes: none`
-**Narration (about 70 words):**
-"Exam Dungeon is a study game. The teacher writes twenty questions in a list. A small compiler turns them into the same kind of story file. Each room is a question. A wrong answer costs a torch. Every fifth right answer gives a key. Run out of torches and the dungeon ends. Your rank depends on what is left. This app changed nothing in the engine."
-
-Note: the dungeon shows no map on purpose (`showMap={false}`), because a map would let players warp past questions. Do not open one.
-
-### Part 5. Third app (2:02 - 2:09)
-
-**Shot 8 (2:02 - 2:09).** Pre-recorded, speed-ramped screen capture of the real command chain (see below). Show the terminal output and the final `valid (0 errors, 0 warnings)` for `demo-third`, then 1 s of the browser at `http://localhost:5173` showing the starter story.
-**Caption:** `pnpm create-app: a third app in 7 seconds of tooling`
-**Narration:** "A third app takes one command. The scaffold, install, type check and build took seven seconds on my machine."
-
-How to record this for real, off camera, ahead of time:
-
-```bash
-git switch -c video-third-app          # throwaway branch
+git switch -c video-third-app
 pnpm create-app demo-third
 pnpm install
-time (pnpm --filter demo-third exec tsc --noEmit && pnpm --filter demo-third exec vite build)
+pnpm --filter demo-third exec tsc --noEmit && pnpm --filter demo-third exec vite build
 pnpm validate
-pnpm --filter demo-third dev           # optional: show the browser
-# afterwards: delete it, never commit it
 git switch main && git branch -D video-third-app && rm -rf apps/demo-third
 ```
 
-The README's measured table (1 + 2 + 2 + 1 + 1 = 7 s) was taken with a warm pnpm store. Re-time it on the day. If your number differs, say your number. Do not run this live in the take.
+Measured on 2026-11-30 on a warm pnpm store: 0.9 + 1.9 + 2.7 + 2.3 + 1.5 = 9.3 s. Re-time it and say your number.
 
-### Part 6. Kiro (2:09 - 2:34)
+Windows open, each already loaded:
 
-**Shot 9 (2:09 - 2:34).** Fast cuts, 3 to 5 s each. Everything shown must exist today.
-- Crew dashboard: the conductor session with its list of work items and worker sessions. **Owner to do:** capture this screen (no copy of it is in the repo).
-- GitHub PR list (tab E): 13 merged PRs.
-- `KIRO.md`, the "Independent review" entry, then `packages/ui/src` showing plain CSS: caption `Reviewer found Tailwind classes with no Tailwind installed. Built CSS: 973 bytes.`
-- `.kiro/specs/story-format/requirements.md` then the test file: caption `Spec properties became property tests`.
-- `tools/mcp-validator.mjs` and `.kiro/settings/mcp.json`: caption `MCP: validator server, no dependencies`.
-- `packages/engine/test/history.test.ts`: caption `Found by a test: history grew exponentially, 4 GB heap`.
-**Narration (about 60 words):**
-"I built this in Kiro Crew. A conductor split the work. One worker took each piece and opened a pull request. A separate reviewer found that the interface used Tailwind classes, but Tailwind was never installed. Specs became tests. A validator runs as an MCP server. Property tests found a memory bug that grew exponentially, and an array hole that crashed the validator."
+1. Browser A at `https://evonera.github.io/grimoire-kit/the-hollow/` (fresh load, sound on).
+2. Browser B at `https://evonera.github.io/grimoire-kit/exam-dungeon/`.
+3. Browser tab C at `https://evonera.github.io/grimoire-kit/`.
+4. Editor with the repo at `/Users/shakthi/.kiro/crew/workspace/grimoire-kit`, tabs: `apps/the-hollow/story.json` (scrolled to node `arrival`), `packages/engine/package.json`, `packages/engine/test/pbt.test.ts`, `packages/engine/test/history.test.ts`.
+5. Terminal, font 18 or larger, with `pnpm check` already run once so the last lines are on screen (3 s on camera, never wait for it live), and `pnpm exec vitest run packages/engine/test/pbt.test.ts` ready (about 1 s, it prints `9 passed`).
+6. Tabs for `https://github.com/evonera/grimoire-kit` and for the PR list `https://github.com/evonera/grimoire-kit/pulls?q=is%3Apr+is%3Amerged` (shows 18 merged before this docs PR).
+7. Notifications off. `git status` clean.
 
-**Do not claim** Kiro IDE, CLI or Web use, hooks firing, the custom agent running, or the power being installed unless you have done the owner to-dos in `docs/KIRO-WRITEUP.md` first. If you have, add one shot each (screenshot of the hook firing, the agent transcript, the power installed).
+## Part 1. Hook (0:00 - 0:12)
 
-### Part 7. Close (2:34 - 2:44)
+**Screen:** landing page (tab C) 3 s, then The Hollow title screen with its ambient sound 9 s.
+**Caption:** `Grimoire Kit: a story-game skeleton. Two apps. One engine.`
+**Narration (25 words):**
+"If you teach or write, you should not have to build an engine first. Grimoire Kit is that engine. Here are two games on it."
 
-**Shot 10.** Landing page tab C, then the GitHub repo tab D (show the MIT licence and the `.kiro` folder in the file list).
+## Part 2. The skeleton (0:12 - 0:37)
+
+| Time | Screen | Narration |
+|---|---|---|
+| 0:12 - 0:19 (7 s) | Editor on `apps/the-hollow/story.json`, node `arrival` | "A story is one JSON file." |
+| 0:19 - 0:25 (6 s) | `packages/engine/package.json`, cursor on the missing `dependencies` key | "The engine that plays it has no runtime dependencies." |
+| 0:25 - 0:31 (6 s) | **Clip A**, pre-recorded: the E001 error | "A broken link between two scenes is caught before anyone plays." |
+| 0:31 - 0:34 (3 s) | Terminal, last lines of `pnpm check` | "One command checks everything." |
+| 0:34 - 0:37 (3 s) | Zoom on the `9 passed` line of the property tests | "Property tests found real bugs." |
+
+**Narration (35 words):** the five lines above, read in order.
+**Captions:** `packages/engine: no runtime dependencies`, `E001: a choice points at a node that does not exist`, `pnpm check: typecheck, tests, validate, build both apps`.
+
+## Part 3. The Hollow (0:37 - 1:15)
+
+| Time | Screen |
+|---|---|
+| 0:37 - 0:45 (8 s) | Title screen, ambient sound audible. Press Begin. |
+| 0:45 - 0:53 (8 s) | First choice, "Walk around to the garden". The candle in the HUD drops by one. |
+| 0:53 - 1:07 (14 s) | **Clip D** from the attic: "Look into the mirror". The mirror scene reads "Your reflection blinks. You did not." Hold it 4 s. Choose "Keep staring": the glitch and shake start, and the house reads your sanity back to you. |
+| 1:07 - 1:15 (8 s) | Choose "Smile back". Show the ending card "Two of Us". |
+
+Path for clip D (sanity ends at 3, so the glitch is the low-sanity version): arrival, "Walk around to the garden" (-1), "Kneel at the old well", "Lean in and listen" (-1), "Pick up the brass key", hallway, "Climb the stairs", "Climb to the attic", "Look into the mirror" (-3), "Keep staring" (-2). You can skip the Map button here; save it for the Kiro part if you need a filler.
+**Captions:** `The Hollow: 27 nodes, 7 endings, written by hand`, `Sanity: a variable the story reads`.
+**Narration (59 words):**
+"The Hollow is a five-minute horror story. Your grandmother's house remembers you. Every choice can cost sanity, and the candle shows it. In the attic there is a mirror. Your reflection blinks. You did not. The lower your sanity, the louder the rooms get. There are seven endings, one of them secret. All of it is one story file."
+
+Mix: keep the Hollow's ambient sound low under the voice. It is the only audio in the film besides your voice.
+
+## Part 4. Exam Dungeon (1:15 - 1:47)
+
+The wrong answer is the centrepiece. It gets 12 s, of which the second room is held for a full 8 s.
+
+| Time | Screen |
+|---|---|
+| 1:15 - 1:19 (4 s) | Title, Begin, then a right answer. HUD shows 5 torches, score and keys. |
+| 1:19 - 1:23 (4 s) | Click a wrong answer. A torch goes out (5 to 4). The Warden speaks, for example "The Warden laughs, low and dry. No." |
+| 1:23 - 1:31 (8 s) | Same room again, held. Do not click. Let the HUD, the wall text and the flicker sit on screen. |
+| 1:31 - 1:39 (8 s) | **Clip B**: a finished run, ending with `Rank: ...`. |
+| 1:39 - 1:47 (8 s) | Editor: `apps/exam-dungeon/questions.json` (20 questions) beside the generated `story.json` (46 nodes). |
+
+The Dungeon has no map and no audio on purpose. Do not open a map.
+**Captions:** `Exam Dungeon: 20 questions become 46 nodes`, `Wrong answer: a torch goes out`, `Engine changes: none`.
+**Narration (44 words), in three pieces, with silence during the 8 s hold:**
+
+- 1:15 - 1:23: "Exam Dungeon is a study game. Answer wrong, and a torch goes out. The Warden speaks." (16 words)
+- 1:23 - 1:31: nothing. Let the room sit.
+- 1:31 - 1:39: "Right answers earn keys. Your rank depends on the torches you keep." (12 words)
+- 1:39 - 1:47: "A teacher writes twenty questions. A compiler makes the story file. The engine did not change." (16 words)
+
+## Part 5. Third app (1:47 - 1:55)
+
+**Screen:** **Clip C**, speed ramp, ending on `valid (0 errors, 0 warnings)`.
+**Caption:** `pnpm create-app: scaffold, install, check, build, validate in about 9 s`
+**Narration (16 words):**
+"A third app is one command. Scaffold, install, type check, build and validate took nine seconds."
+
+## Part 6. Kiro (1:55 - 2:20)
+
+Four cuts, no more.
+
+| Time | Screen | Note |
+|---|---|---|
+| 1:55 - 2:02 (7 s) | Kiro Crew dashboard: the conductor and its worker sessions | **[OWNER]** capture this screen. No copy is in the repo. |
+| 2:02 - 2:08 (6 s) | `KIRO.md`, "Independent review" entry, then `packages/ui/src` plain CSS | Caption: `Reviewer: Tailwind classes, no Tailwind installed. Built CSS: 973 bytes.` |
+| 2:08 - 2:14 (6 s) | `packages/engine/test/history.test.ts` and `pbt.test.ts` | Caption: `Found by tests: a 4 GB history blow-up, an array hole that crashed the validator` |
+| 2:14 - 2:20 (6 s) | `tools/mcp-validator.mjs` and `.kiro/settings/mcp.json` | Caption: `MCP: validator server, no dependencies` |
+
+**Narration (54 words):**
+"I built this in Kiro Crew. A conductor split the work, and a worker opened each pull request. A separate reviewer found Tailwind classes with no Tailwind installed, a 973 byte stylesheet. Property tests caught a memory blow-up and an array hole that crashed the validator. And the validator runs as an MCP server."
+
+**Do not claim** Kiro IDE, CLI or Web use, a hook firing, the custom agent running or the power being installed unless you have done those owner tasks in `docs/KIRO-WRITEUP.md` first. If you have, add one 4 s shot each by cutting the history shot.
+
+## Part 7. Close (2:20 - 2:30)
+
+**Screen:** landing page (tab C) 4 s, then the GitHub repo (tab D) showing the MIT licence and the `.kiro` folder 6 s.
 **Caption:** `github.com/evonera/grimoire-kit  |  MIT  |  evonera.github.io/grimoire-kit`
-**Narration:** "Grimoire Kit is open source under MIT. Two apps, one engine, no engine changes between them. Try them in the browser. The links are below."
+**Narration (23 words):**
+"Grimoire Kit is open source under MIT. Two apps, one engine. The Hollow has sound, so open it with sound on. Links below."
+
+## Word count
+
+| Part | Words |
+|---|---|
+| 1 Hook | 25 |
+| 2 Skeleton | 35 |
+| 3 Hollow | 59 |
+| 4 Dungeon | 44 |
+| 5 Third app | 16 |
+| 6 Kiro | 54 |
+| 7 Close | 23 |
+| Total | 256 |
+
+(Counted with `wc -w` on the narration text, ignoring captions.) Limit was 330.
+
+## Rehearse once with a timer
+
+- Read all narration aloud against the table above. Each block must end before its part ends. If a block runs over, cut words, never speed up.
+- Take each live shot twice. Keep the better one.
 
 ## Recording checklist
 
-- [ ] Resolution: record at 1920x1080 or 1280x720, 30 fps. For browser shots, a 1280x800 window scaled to fit is fine. Use the same zoom (100%) for all browser shots.
-- [ ] OBS: Scene with Display Capture (or Window Capture). Settings > Video: base and output 1920x1080 (or 1280x720), 30 fps. Output: MP4 (or MKV and remux), CBR 8000 kbps for 1080p. Audio: one mic source only, desktop audio off (the apps play no sound today).
-- [ ] Mouse cursor visible: OBS Display Capture "Capture Cursor" on. Move it slowly. If you can, enable click highlights.
-- [ ] No music, unless you have its licence. The safest choice is no music. Do not use any song, game audio or stock clip you do not own.
-- [ ] No third-party trademarks on screen: close tabs and windows that show other logos. The Kiro and GitHub UI may appear where you are showing your own work. Do not show the Kiro or AWS logo as decoration.
-- [ ] Mic: record narration in a quiet room, or record it separately and lay it over the screen capture. Do a 10-second test and play it back.
-- [ ] Captions: burn them in with your editor, or use YouTube's caption upload. Plain white text on a dark bar is enough.
-- [ ] Read the whole narration against a timer before you record the screen. Target 2:44. If over 2:50, cut shot 9 first, then part of shot 7.
-- [ ] Take each shot twice. Keep the better one.
-- [ ] Fallback if a step fails:
-  - The live page does not load: run `pnpm --filter the-hollow dev` and use `http://localhost:5173`; say nothing about it.
-  - `pnpm check` is slow or fails on the day: show a pre-recorded run of it.
-  - The break-an-edge shot misbehaves: run `git checkout apps/the-hollow/story.json` and `git status` to confirm it is clean, then retake.
-  - The third-app shot fails: use the take you recorded earlier; keep it in the raw folder.
-  - Running over 3:00: drop Part 6 captions to three, drop the history shot in Part 3.
-- [ ] Export: MP4, H.264, AAC audio, 1080p.
-- [ ] Check length on the exported file before you upload: `ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 final.mp4` (needs ffmpeg), or read it in the file's info panel. It must read under 180 seconds. Aim for 164 to 170.
-- [ ] Upload to YouTube: Studio > Create > Upload. Title: "Grimoire Kit: a story-game skeleton, two apps (Kiroween 2026)". In the description paste the repo and live links. Visibility: set **Public** (not Unlisted, not Private). Audience: "No, it's not made for kids". Wait for processing to finish.
-- [ ] After upload, open the link in a private (logged-out) window and check that it plays and shows under 3:00 in the player.
-- [ ] Paste the YouTube URL in the Devpost form and in `docs/submission/checklist.md`.
+- [ ] Resolution 1920x1080 or 1280x720, 30 fps, browser at 100% zoom.
+- [ ] OBS: Display or Window Capture, cursor on, MP4, CBR 8000 kbps at 1080p. Audio: one mic source. **Desktop audio on for the Hollow take only** (it plays sound now), and low in the mix under your voice.
+- [ ] No music other than the Hollow's own synthesised sound. No third-party trademarks on screen beyond your own GitHub and Kiro windows. Do not show the Kiro or AWS logo as decoration.
+- [ ] Record narration in a quiet room, or record it separately and lay it over. Test 10 s first.
+- [ ] Captions burned in, or uploaded to YouTube. Plain white text on a dark bar is enough.
+- [ ] Fallbacks. Live page does not load: run `pnpm --filter the-hollow dev` and use `http://localhost:5173`. `pnpm check` fails on the day: fix it before recording, do not show a red run. Over 3:00: cut Part 6 to two cuts, then drop the second half of Part 4.
+- [ ] Export MP4, H.264, AAC, 1080p. Check length: `ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 final.mp4` (needs ffmpeg). It must read under 180 s. Aim for 150 to 160.
+- [ ] YouTube Studio > Create > Upload. Title: "Grimoire Kit: a story-game skeleton, two apps (Kiroween 2026)". Paste the repo and live links in the description. Visibility **Public**. Audience: "No, it's not made for kids". Wait for processing.
+- [ ] Open the link in a private window and check it plays and shows under 3:00.
+- [ ] Paste the YouTube URL into the Devpost form and into `docs/submission/checklist.md`.

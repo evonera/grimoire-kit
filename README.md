@@ -2,13 +2,16 @@
 
 Kiroween 2026, Skeleton Crew category.
 
-Grimoire Kit is a skeleton for story games. A story is one JSON file. A small typed engine with no runtime dependencies plays it, a React shell draws it, and an app is a thin folder that supplies a story and a theme. Two apps share the same foundation with no engine changes between them: **The Hollow**, a hand-written horror story, and **Exam Dungeon**, a study game compiled from a list of questions.
+Grimoire Kit is a skeleton for story games. A story is one JSON file. A small typed engine with no runtime dependencies plays it, a React shell draws it, and an app is a thin folder that supplies a story, a theme and its art. Two apps share the same foundation with no engine changes between them: **The Hollow**, a hand-written horror story with synthesised sound, and **Exam Dungeon**, a study game compiled from a list of questions.
 
 ## Live demo
 
 - Landing page: [evonera.github.io/grimoire-kit](https://evonera.github.io/grimoire-kit/)
-- The Hollow: [evonera.github.io/grimoire-kit/the-hollow](https://evonera.github.io/grimoire-kit/the-hollow/)
-- Exam Dungeon: [evonera.github.io/grimoire-kit/exam-dungeon](https://evonera.github.io/grimoire-kit/exam-dungeon/)
+- The Hollow: [evonera.github.io/grimoire-kit/the-hollow](https://evonera.github.io/grimoire-kit/the-hollow/) (has sound: open it with sound on)
+- Exam Dungeon: [evonera.github.io/grimoire-kit/exam-dungeon](https://evonera.github.io/grimoire-kit/exam-dungeon/) (no audio)
+
+[![The Hollow, a scene](docs/screenshots/hollow-scene-1280x800.png)](https://evonera.github.io/grimoire-kit/the-hollow/)
+[![Exam Dungeon, a question room](docs/screenshots/art-dungeon-question-1280x800.png)](https://evonera.github.io/grimoire-kit/exam-dungeon/)
 
 Published with `pnpm deploy:pages`: both apps are built locally with a per-app `--base` and pushed to the `gh-pages` branch (no CI). To take it down, delete the `gh-pages` branch or disable Pages in the repo settings.
 
@@ -41,16 +44,17 @@ The engine is a state machine: you call `step()` or `choose(i)` and get events b
 | | The Hollow | Exam Dungeon |
 |---|---|---|
 | Content | Written by hand | 20 questions in `questions.json`, compiled by `apps/exam-dungeon/scripts/compile.mjs` |
-| Size | 27 nodes, 7 endings | 45 nodes |
+| Size | 27 nodes, 7 endings, 706 words | 46 nodes, 4 endings, 1,189 words |
 | Mechanic | Sanity variable, gated choices, loops, a secret ending | Torch variable, score, keys, retry rooms |
 | Theme | Navy and amber, serif | Stone and orange, monospace |
+| Art and sound | 9 SVG backdrops, 7 synthesised sounds | 4 SVG backdrops, no audio |
 | Engine changes | None | None |
 
 Both use only the public story format. Exam Dungeon shows that the format can carry a different kind of app: the compiler writes ordinary nodes, and `validate()` checks the result like any other story.
 
 ## Quickstart
 
-Needs Node 24 and pnpm 11.
+Needs Node 22.18 or later and pnpm 11 or later (the `engines` field in `package.json`). Node 22.18 is the first release that runs the `.ts` engine source from the tools without a flag. CI and the author use Node 24 and pnpm 11; the apps also built on Node 26. Node 22.18 itself was not run.
 
 ```bash
 pnpm install
@@ -80,16 +84,18 @@ pnpm --filter my-game dev
 
 `create-app` writes `apps/my-game/` with `package.json`, `index.html`, `vite.config.ts`, `tsconfig.json`, `src/main.tsx` (mounts `GrimoirePlayer` with a theme object), `src/theme.css` and a valid 4-node `story.json`. The name must match `^[a-z][a-z0-9-]*$`, and the folder must not exist.
 
-Measured on a laptop with a warm pnpm store, for a fresh `demo-third` app:
+Measured on 2026-11-30 on a laptop with a warm pnpm store, for a fresh app:
 
 | Step | Seconds |
 |---|---|
-| `pnpm create-app demo-third` | 1 |
-| `pnpm install` | 2 |
-| `npx tsc --noEmit` | 2 |
-| `npx vite build` | 1 |
-| `pnpm validate` | 1 |
-| Total | 7 |
+| `pnpm create-app demo-third` | 0.9 |
+| `pnpm install` | 1.9 |
+| `npx tsc --noEmit` | 2.7 |
+| `npx vite build` | 2.3 |
+| `pnpm validate` | 1.5 |
+| Total | 9.3 |
+
+Commit `pnpm-lock.yaml` after `pnpm create-app` and `pnpm install`: the install changes it.
 
 The tooling takes seconds. The rest of the 10 minutes is for editing `story.json` and the theme colours in `src/main.tsx`. A cold install on a new machine takes longer. Run `pnpm validate` after each edit.
 
@@ -173,7 +179,7 @@ The JSON Schema is `packages/engine/schema/story.schema.json`. Every node has `l
 
 ## Property-based tests
 
-`packages/engine/test/pbt.test.ts` uses [fast-check](https://github.com/dubzzz/fast-check) to generate random stories and check eight properties:
+`packages/engine/test/pbt.test.ts` uses [fast-check](https://github.com/dubzzz/fast-check) to generate random stories and check eight properties (nine test cases, because property 8 has two):
 
 1. Validator soundness: a story `validate()` accepts always plays to an ending with defined state.
 2. Save and load round-trip: `load(save(s))` equals `s` at any point.
@@ -198,8 +204,10 @@ packages/engine/    story engine, JSON Schema, validator, tests
 packages/ui/        React shell: GrimoirePlayer and its parts
 apps/the-hollow/    App 1: horror story
 apps/exam-dungeon/  App 2: question bank compiler and story
-tools/              validate.mjs, create-app.mjs and its test
-.kiro/              specs, steering, hooks, skills
+tools/              validate, create-app, deploy-pages, preflight, gen-audio,
+                    mcp-validator, and their tests
+docs/               submission texts, Kiro write-up, plans, screenshots
+.kiro/              specs, steering, hooks, agent, power, skills
 KIRO.md             log of how Kiro was used
 ```
 
@@ -221,6 +229,14 @@ KIRO.md             log of how Kiro was used
 - [Tuesday JS](https://github.com/Kirilllive/tuesday-js) (MIT): the idea of a story as a JSON graph of nodes.
 - [Vangard Studio](https://github.com/bluemoonfoundry/bmf-vangard-renpy-ide) (AGPL): no code reused. Its diagnostic categories and story-map idea shaped the validator codes and the story-map view.
 - [Ren'Py](https://www.renpy.org): the feature checklist (say, menu, jump, variables, save slots, skip, rollback).
+
+## Art and audio, and what is AI-made
+
+- **Art.** The 13 scene backdrops (`apps/the-hollow/public/assets/img/`, 9 files, and `apps/exam-dungeon/public/assets/img/`, 4 files; 110,189 bytes together) are SVG written as code by an AI model (Claude) through Kiro Crew on 2026-11-30. No external images, fonts or generators were used.
+- **Audio.** The 7 Hollow sounds (`apps/the-hollow/public/assets/audio/*.wav`, 1,411,708 bytes) are synthesised by `tools/gen-audio.mjs` (`pnpm gen:audio`). The generator is deterministic and uses no samples or recordings. Exam Dungeon has no audio.
+- **No fal.ai or ElevenLabs content is used, and no key for either was ever used.** `.kiro/specs/asset-pipeline/` is the original design for generating art and sound with those services. It is superseded for art and audio by hand-authored SVG and synthesis. Its licence research is why: FLUX.2 dev weights are non-commercial, and the ElevenLabs free tier is non-commercial and needs attribution. The spec was not edited.
+- **Code and story text** were written by Kiro Crew AI agents under the owner's direction.
+- **Pre-existing code:** none copied. Libraries are listed above. Tuesday JS, Ren'Py and Vangard Studio were read for ideas only (Vangard Studio is AGPL, so no code was taken).
 
 ## Built with Kiro
 

@@ -1,3 +1,5 @@
+> This is the original plan, kept as history. The README and `docs/submission/` are current.
+
 # Grimoire Kit — Build Plan v2 (Kiroween 2026, Skeleton Crew)
 
 *November 29, 2026. Supersedes PLAN.md (kept for reference). Submission closes Dec 4, 2:00 PM PT = **Dec 5, 3:30 AM IST**. Internal deadline: **complete draft submission by Dec 3, ~11 PM IST**. Dec 4 is buffer only.*

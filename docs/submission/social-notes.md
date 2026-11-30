@@ -21,7 +21,7 @@ Pick one or two you actually agree with. Drop the rest. Change the wording.
 2. **A property test found a bug with a two-node story.** `rollback` restored state without the `ended` field. Fast-check shrank the failure to a two-node story. Evidence: `KIRO.md` engine-core entry, `packages/engine/test/pbt.test.ts`.
 3. **A rule in a steering file only became real once it was a test.** `skeleton-boundary.md` says the engine knows no genre. `tools/boundary.test.ts` made it fail the build, and on its first run it found "torch bar" in a comment. Evidence: `.kiro/steering/skeleton-boundary.md`, `tools/boundary.test.ts`.
 4. **Reading the current docs first changed the output.** The scaffold used old formats for hooks and powers. Reading the live Kiro docs showed new ones, so files were replaced. Evidence: `KIRO.md` "Kiro depth" entry, `.kiro/hooks/validate-story.json`.
-5. **Writing a spec for the asset pipeline before code changed a decision.** The price and licence check showed FLUX.2 dev is non-commercial, so the design picked FLUX.1 schnell. No code existed yet. Evidence: `.kiro/specs/asset-pipeline/design.md`.
+5. **Writing a spec for the asset pipeline before code changed two decisions.** The price and licence check showed FLUX.2 dev and the ElevenLabs free tier are non-commercial. In the end the art became SVG written as code and the sound became a deterministic synthesiser, so no service was used. Evidence: `.kiro/specs/asset-pipeline/design.md`, `tools/gen-audio.mjs`.
 
 Others, if none of those fit: a retry loop used 4 GB of memory because history doubled every 1.4 steps (PR #4); CI was waived and a local `pnpm check` took its place (`package.json`).
 

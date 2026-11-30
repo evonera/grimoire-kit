@@ -13,7 +13,7 @@ This is a fact sheet, an outline and a rough draft. It is **not** a finished pos
 
 Every item is from the repo or `git log`. Times are as printed by `git log` (IST on the owner's machine). The conductor and worker setup is from `KIRO.md`.
 
-**How the work was split.** One Crew conductor session and one worker session per item. 13 pull requests merged on `evonera/grimoire-kit`. The conductor reviewed each worker's report and decided on the next item. CI was waived, so each merge was gated on `pnpm check` run on the owner's machine.
+**How the work was split.** One Crew conductor session and one worker session per item. 18 pull requests merged on `evonera/grimoire-kit`. The conductor reviewed each worker's report and decided on the next item. CI was waived, so each merge was gated on `pnpm check` run on the owner's machine.
 
 **How long things took (git log).**
 
@@ -33,6 +33,11 @@ Every item is from the repo or `git log`. Times are as printed by `git log` (IST
 | Title screen PR #11 | 11:57 |
 | Hollow look PR #12 | 12:10 |
 | GitHub Pages PR #13 | 12:32 |
+| Submission kit PR #14 | 12:44 |
+| UI polish PR #15 | 13:09 |
+| SVG scene art PR #16 | 13:34 |
+| Art touch-ups PR #17 | 13:50 |
+| Synthesised audio PR #18 | 15:59 |
 
 Between PR #1 and PR #2 there is a gap of about 30 hours. It was not 30 hours of work. The first model hit a monthly usage limit while writing the UI shell, and the UI was finished on another model. Say that plainly if you use the numbers. From the UI merge at 10:24 to the live deploy at 12:32 on 2026-11-30, 11 PRs merged in 2 hours 8 minutes.
 
@@ -43,13 +48,14 @@ Between PR #1 and PR #2 there is a gap of about 30 hours. It was not 30 hours of
 3. **A property test found an array hole.** Property 8 feeds random and damaged JSON to the validator. It deleted one element from a `choices` array, which left a hole, and `validate()` threw. It also found a deleted `meta` that threw. Source: PR #8.
 4. **The first property test failed at once.** Rollback exactness failed on its second test run after seeding. A snapshot clone function had been written before the `ended` field existed, so restored state lost it. The shrunk counterexample was a 2-node story. Source: `KIRO.md` (engine-core entry), PR #1.
 5. **`{a}` in a quiz question.** A generated question that contained `{a}` failed rule E004, because the engine reads braces as variable names. The fix is an invisible U+2060 after every `{`. Real quiz text about JavaScript would hit this.
-6. **The licence finding about FLUX.2 dev.** The asset spec compared image models before any code. FLUX.1 schnell is Apache-2.0 per fal's model page. FLUX.2 dev weights are under a non-commercial licence, and its output terms could not be confirmed from the vendor's own text. The spec defaulted to schnell. Also: the ElevenLabs free tier needs attribution and is non-commercial, and the dollar value of one credit could not be confirmed. Source: `.kiro/specs/asset-pipeline/design.md`.
+6. **The licence finding that changed the build.** The asset spec compared image models before any code. FLUX.1 schnell is Apache-2.0 per fal's model page. FLUX.2 dev weights are under a non-commercial licence, and its output terms could not be confirmed from the vendor's own text. The ElevenLabs free tier needs attribution and is non-commercial. In the end no service was used: the 13 backdrops are SVG written as code by an AI model (PRs #16 and #17), and the 7 sounds are synthesised by `tools/gen-audio.mjs` (PR #18), with a test that two renders give an identical SHA-256. Source: `.kiro/specs/asset-pipeline/design.md`, `apps/the-hollow/public/assets/README.md`.
 7. **The boundary test found a hit in its first run.** A comment in the UI source said "torch bar", which is a genre word in a package that should know no genre. Source: `KIRO.md` (Kiro depth entry).
 8. **Docs had moved on.** When the Kiro worker read the current Kiro docs, hooks had changed to `.kiro/hooks/*.json` with `"version": "v1"`, and powers to `plugin.json` plus `mcp.json`. The scaffold used the older formats. The old hook file was kept next to the new one because the installed version was not confirmed.
 9. **Pushback on the plan itself.** Plan v1 used inkjs, xyflow and howler. After cloning and reading Tuesday JS, inkjs and Vangard, the plan v2 (`docs/PLAN-v2.md`) dropped them and wrote a small own format. The reason in `KIRO.md`: Tuesday JS's engine is one 66 KB file, so a typed JSON interpreter is about a day of work, and inkjs is about 25,000 lines for features this project does not need.
-10. **Not everything was run.** Nothing was run inside Kiro IDE or CLI. The hooks have never been seen firing. That is a real part of the story; say it.
+10. **A second reviewer.** The second reviewer played the live apps and found no blockers but 3 high items: no art or sound (98 failed requests in one run), a script too dense for the time, and Kiro depth that was mostly claims. Source: `KIRO.md` (Independent review 2 entry).
+11. **Not everything was run.** Nothing was run inside Kiro IDE or CLI. The hooks have never been seen firing. That is a real part of the story; say it.
 
-**Numbers you can quote.** 12 engine source files; 12 error codes and 3 warnings; 9 property tests; 166 tests on `main` at `893045b`; The Hollow 27 nodes, 7 endings, 706 words; Exam Dungeon 46 nodes, 4 endings, 20 questions, 1,189 words; 13 merged PRs.
+**Numbers you can quote.** 12 engine source files; 12 error codes (E000 to E011) and 3 warnings; 8 properties in 9 test cases; 196 tests (160 in the root run, 36 in the tools run); The Hollow 27 nodes, 7 endings, 706 words, 9 SVG backdrops and 7 synthesised sounds; Exam Dungeon 46 nodes, 4 endings, 20 questions, 1,189 words, 4 SVG backdrops; 18 merged PRs; 53 commits on `main` before the docs pass (`git log --oneline | wc -l`).
 
 ## Suggested outline (6 headings)
 

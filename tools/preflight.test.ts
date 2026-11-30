@@ -51,12 +51,16 @@ describe("preflight checks", () => {
     expect(pf.scanSecrets("Authorization: Key $FAL_KEY")).toEqual([]);
   });
 
-  it("assets: declared but missing is a WARN, present is PASS", () => {
-    const story = JSON.stringify({ assets: { images: { a: "assets/img/a.webp" } } });
-    const base = { "apps/a/package.json": "{}", "apps/a/story.json": story };
-    expect(pf.checkAssets(tmp(base)).status).toBe("WARN");
-    const full = { ...base, "apps/a/assets.manifest.json": "{}", "apps/a/public/assets/img/a.webp": "x" };
-    expect(pf.checkAssets(tmp(full)).status).toBe("PASS");
+  it("assets: a declared file that is missing fails, all present passes and counts", () => {
+    const story = JSON.stringify({ assets: { images: { a: "assets/img/a.svg", b: "assets/img/b.svg" } } });
+    const base = { "apps/a/package.json": "{}", "apps/a/story.json": story, "apps/a/public/assets/img/a.svg": "x" };
+    const half = pf.checkAssets(tmp(base));
+    expect(half.status).toBe("FAIL");
+    expect(half.detail).toContain("present 1 of 2");
+    const full = pf.checkAssets(tmp({ ...base, "apps/a/public/assets/img/b.svg": "x" }));
+    expect(full.status).toBe("PASS");
+    expect(full.detail).toContain("present 2 of 2");
+    expect(pf.checkAssets(tmp({ "apps/a/package.json": "{}", "apps/a/story.json": "{}" })).status).toBe("PASS");
   });
 
   it("writeup: markers are a WARN, none is PASS", () => {

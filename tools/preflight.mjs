@@ -167,20 +167,20 @@ export function checkWriteup(root) {
 }
 
 export function checkAssets(root) {
-  const name = "declared assets exist (manifest and files)";
+  const name = "declared assets exist on disk";
+  const parts = [];
   const missing = [];
-  let declared = 0;
   for (const a of listApps(root)) {
     const story = readJson(join(root, "apps", a, "story.json"));
     const paths = Object.values(story.assets ?? {}).flatMap((g) => Object.values(g ?? {})).filter((v) => typeof v === "string");
     if (paths.length === 0) continue;
-    declared += paths.length;
-    if (!existsSync(join(root, "apps", a, "assets.manifest.json"))) missing.push(`${a}: assets.manifest.json`);
     const gone = paths.filter((p) => !existsSync(join(root, "apps", a, "public", p)));
-    if (gone.length) missing.push(`${a}: ${gone.length}/${paths.length} files`);
+    parts.push(`${a}: present ${paths.length - gone.length} of ${paths.length}`);
+    for (const g of gone) missing.push(`${a}/public/${g}`);
   }
-  if (declared === 0) return ok(name, "no assets declared");
-  return missing.length ? warn(name, `${missing.join("; ")} (known gap until assets are generated)`) : ok(name, `${declared} files`);
+  if (parts.length === 0) return ok(name, "no assets declared");
+  if (missing.length) return fail(name, `${parts.join("; ")}; missing: ${missing.slice(0, 5).join(", ")}`);
+  return ok(name, parts.join("; "));
 }
 
 const SECRET_PATTERNS = [
