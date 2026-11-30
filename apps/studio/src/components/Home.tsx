@@ -19,6 +19,8 @@ import { LIMITS } from "../lib/limits";
 import { TEMPLATES } from "../templates";
 import type { Template } from "../templates";
 import { Confirm } from "./Confirm";
+import { DraftDialog } from "./ai/DraftDialog";
+import { useAi } from "./ai/AiContext";
 import type { ConfirmState } from "./Confirm";
 
 /** A stored project plus, when it fails the import checks, why it cannot be opened. */
@@ -40,8 +42,11 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
   }, []);
   useEffect(refresh, [refresh]);
 
-  const create = async (story: Story) => {
-    const p: Project = { id: newProjectId(), story, updatedAt: Date.now() };
+  const [draftOpen, setDraftOpen] = useState(false);
+  const { openSettings, client: ai } = useAi();
+
+  const create = async (story: Story, aiDrafted?: string) => {
+    const p: Project = { id: newProjectId(), story, updatedAt: Date.now(), ...(aiDrafted ? { aiDrafted } : {}) };
     await putProject(p);
     onOpen(p);
   };
@@ -90,13 +95,32 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
           </Alert>
         )}
 
+        <Card size="sm" className="flex-row items-center gap-4 px-4 ring-primary/30">
+          <Sparkles className="size-6 shrink-0 text-primary" aria-hidden />
+          <div className="grid min-w-0 flex-1 gap-0.5">
+            <h2 className="text-sm font-semibold">Draft with AI</h2>
+            <p className="text-sm text-muted-foreground">Describe an idea and get a playable first draft, checked by the validator. Uses your own Gemini key{ai.status.fake ? " (fake AI is on: no key, no cost)" : ""}.</p>
+          </div>
+          <Button variant="outline" size="sm" onClick={openSettings}>
+            AI settings
+          </Button>
+          <Button size="sm" onClick={() => setDraftOpen(true)}>
+            <Sparkles /> Draft with AI
+          </Button>
+        </Card>
+
         <section aria-labelledby="start-h" className="grid gap-3">
           <h2 id="start-h" className="text-sm font-semibold">
             Start a new story
           </h2>
           <div className="grid grid-cols-1 items-start gap-3 min-[480px]:grid-cols-2 lg:grid-cols-4">
             {TEMPLATES.map((t) => (
-              <Card key={t.id} size="sm" className="group cursor-pointer gap-0 py-0 transition hover:ring-primary/60" data-testid={`template-${t.id}`} role="button" tabIndex={0} aria-label={`New story from ${t.title}`} onClick={() => void fromTemplate(t)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && void fromTemplate(t)}>
+              <Card key={t.id} size="sm" className="group cursor-pointer gap-0 py-0 transition hover:ring-primary/60" data-testid={`template-${t.id}`} role="button" tabIndex={0} aria-label={`New story from ${t.title}`} onClick={() => void fromTemplate(t)} onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  void fromTemplate(t);
+                }
+              }}>
                 <img src={`${import.meta.env.BASE_URL}${t.cover}`} alt="" className="h-24 w-full object-cover" />
                 <CardHeader className="py-3">
                   <CardTitle>{t.title}</CardTitle>
@@ -104,7 +128,12 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
                 </CardHeader>
               </Card>
             ))}
-            <Card size="sm" className="cursor-pointer border border-dashed bg-transparent shadow-none ring-0 transition hover:border-primary/60" role="button" tabIndex={0} aria-label="Import story.json" onClick={() => file.current?.click()} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && file.current?.click()}>
+            <Card size="sm" className="cursor-pointer border border-dashed bg-transparent shadow-none ring-0 transition hover:border-primary/60" role="button" tabIndex={0} aria-label="Import story.json" onClick={() => file.current?.click()} onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  file.current?.click();
+                }
+              }}>
               <CardHeader>
                 <FileUp className="size-5 text-primary" />
                 <CardTitle>Import story.json</CardTitle>
@@ -147,6 +176,11 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
                       {p.story?.meta?.title ?? "Unreadable story"}
                     </button>
                   </ItemTitle>
+                  {p.aiDrafted && (
+                    <Badge variant="secondary" className="w-fit gap-1" title={p.aiDrafted}>
+                      <Sparkles className="size-3" aria-hidden /> AI-drafted
+                    </Badge>
+                  )}
                   <ItemDescription>
                     {p.broken ? `Cannot be opened: ${p.broken}` : `${Object.keys(p.story.nodes).length} scenes · edited ${new Date(p.updatedAt).toLocaleString()}`}
                   </ItemDescription>
@@ -222,6 +256,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
         </DialogContent>
       </Dialog>
       <Confirm state={confirm} onClose={() => setConfirm(null)} />
+      <DraftDialog open={draftOpen} onOpenChange={setDraftOpen} onCreate={(story, by) => void create(story, by)} />
     </div>
   );
 }

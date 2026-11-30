@@ -8,12 +8,16 @@ import { slugId, uniqueId } from "./ids.ts";
 import type { AssetKind } from "./limits.ts";
 import type { AssetGroup } from "./ops.ts";
 
-/** Where an asset came from. Kept in the project (not in story.json), keyed `group:key`. */
+/** Where an asset came from, for AI disclosure. Kept in the project (not in story.json), keyed `group:key`. */
 export interface AssetMeta {
-  source: "upload" | "generated";
+  source: "upload" | "generated" | "gemini" | "fal" | "fake";
   prompt?: string;
   model?: string;
+  /** ISO date of generation. */
+  createdAt?: string;
 }
+
+export const isAiMeta = (m: AssetMeta | undefined): boolean => !!m && m.source !== "upload";
 
 export const groupOf = (kind: AssetKind): AssetGroup => (kind === "music" ? "music" : kind === "sfx" ? "sfx" : "images");
 

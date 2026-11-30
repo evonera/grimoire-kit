@@ -1,4 +1,4 @@
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Sparkles, Trash2 } from "lucide-react";
 import type { Story } from "@grimoire/engine";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -9,7 +9,7 @@ import { LIMITS } from "../lib/limits";
 import { uniqueId } from "../lib/ids";
 import { deleteSpeaker, renameSpeaker } from "../lib/ops";
 
-export function CastTab({ story, update, confirm }: { story: Story; update: Update; confirm: (c: ConfirmState) => void }) {
+export function CastTab({ story, update, confirm, onGenerateSprite }: { story: Story; update: Update; confirm: (c: ConfirmState) => void; onGenerateSprite?: (speakerId: string) => void }) {
   const speakers = Object.entries(story.speakers ?? {});
   const images = story.assets?.images ?? {};
   const sprites = Object.entries(images).filter(([k]) => k.startsWith("sprite_"));
@@ -71,8 +71,9 @@ export function CastTab({ story, update, confirm }: { story: Story; update: Upda
                 </div>
               )}
             </Field>
-            <Field label="Sprite" hint={sprites.length === 0 ? "Upload one in Assets." : undefined}>
+            <Field label="Sprite" hint={sprites.length === 0 ? (onGenerateSprite ? "Upload one in Assets, or generate one." : "Upload one in Assets.") : undefined}>
               {(fid) => (
+                <div className="flex min-w-0 gap-1 [&>button:first-child]:min-w-0 [&>button:first-child]:flex-1">
                 <Pick
                   id={fid}
                   value={sp.sprite ?? ""}
@@ -91,6 +92,12 @@ export function CastTab({ story, update, confirm }: { story: Story; update: Upda
                   ))}
                   {sp.sprite && !sprites.some(([, u]) => u === sp.sprite) && <option value={sp.sprite}>(custom URL)</option>}
                 </Pick>
+                {onGenerateSprite && (
+                  <Button variant="outline" size="icon" onClick={() => onGenerateSprite(id)} aria-label={`Generate a sprite for ${sp.name} with AI`} title="Generate a sprite with AI">
+                    <Sparkles />
+                  </Button>
+                )}
+                </div>
               )}
             </Field>
             <Button

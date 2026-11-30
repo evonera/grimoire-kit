@@ -8,6 +8,8 @@ export interface Project {
   updatedAt: number;
   /** Where each asset came from, keyed `group:key`. Not part of story.json. */
   assetMeta?: Record<string, AssetMeta>;
+  /** Set when the story was drafted with AI, e.g. "Drafted with AI (gemini-3.8-flash)". */
+  aiDrafted?: string;
 }
 
 const DB_NAME = "grimoire-studio";

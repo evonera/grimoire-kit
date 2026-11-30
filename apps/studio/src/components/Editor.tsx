@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, BookOpen, ChevronDown, Download, FileUp, Film, Layers, Map as MapIcon, Maximize2, Minimize2, Plus, Redo2, RotateCcw, Search, Undo2, Users, Variable } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronDown, Download, FileUp, Film, Layers, Map as MapIcon, Maximize2, Minimize2, Plus, Redo2, RotateCcw, Search, Sparkles, Undo2, Users, Variable } from "lucide-react";
 import { toast } from "sonner";
 import { stats as engineStats, validate } from "@grimoire/engine";
 import type { Diagnostic, Id, Story } from "@grimoire/engine";
@@ -9,6 +9,10 @@ import { ButtonGroup } from "./ui/button-group";
 import { Card, CardContent } from "./ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "./ui/dialog";
 import { JumpPalette } from "./JumpPalette";
+import { withCredits } from "../lib/ai/disclosure";
+import { GenerateDialog } from "./ai/GenerateDialog";
+import { ImproveDialog } from "./ai/ImproveDialog";
+import { useAi } from "./ai/AiContext";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
 import { Input } from "./ui/input";
@@ -97,16 +101,16 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
   const pendingMeta = useRef(new Map<number, { key: string; meta: AssetMeta }>());
   const metaSeq = useRef(0);
   const addAssetFile = useCallback(
-    (kind: AssetKind, name: string, dataUrl: string) => {
+    (kind: AssetKind, name: string, dataUrl: string, meta: AssetMeta = { source: "upload" }, assign?: (s: Story, key: string) => Story) => {
       const id = ++metaSeq.current;
       update(
         (s) => {
           const r = addAsset(s, kind, name, dataUrl);
-          pendingMeta.current.set(id, { key: metaKey(r.group, r.key), meta: { source: "upload" } });
-          return r.story;
+          pendingMeta.current.set(id, { key: metaKey(r.group, r.key), meta });
+          return assign ? assign(r.story, r.key) : r.story;
         },
         undefined,
-        "add asset",
+        meta.source === "upload" ? "add asset" : "add AI asset",
       );
     },
     [update],
@@ -133,6 +137,9 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
   const [confirmState, setConfirm] = useState<ConfirmState | null>(null);
   const [jumpOpen, setJumpOpen] = useState(false);
   const [fullOpen, setFullOpen] = useState(false);
+  const [gen, setGen] = useState<{ kind: "backdrop" | "sprite"; forScene?: Id; forSpeaker?: string } | null>(null);
+  const [improveOpen, setImproveOpen] = useState(false);
+  const { openSettings, client: ai } = useAi();
   const [saved, setSaved] = useState<"saved" | "saving">("saved");
   const width = useWidth();
 
@@ -161,7 +168,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
   latest.current = { story, assetMeta };
   const saveNow = useCallback(() => {
     lastSaved.current = { story: latest.current.story, assetMeta: latest.current.assetMeta };
-    return putProject({ id: project.id, story: latest.current.story, updatedAt: Date.now(), assetMeta: latest.current.assetMeta });
+    return putProject({ id: project.id, story: latest.current.story, updatedAt: Date.now(), assetMeta: latest.current.assetMeta, ...(project.aiDrafted ? { aiDrafted: project.aiDrafted } : {}) });
   }, [project.id]);
   useEffect(() => {
     if (first.current) {
@@ -180,7 +187,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
   useEffect(() => {
     const flush = () => {
       if (latest.current.story === lastSaved.current.story && latest.current.assetMeta === lastSaved.current.assetMeta) return;
-      stashProject({ id: project.id, story: latest.current.story, updatedAt: Date.now(), assetMeta: latest.current.assetMeta });
+      stashProject({ id: project.id, story: latest.current.story, updatedAt: Date.now(), assetMeta: latest.current.assetMeta, ...(project.aiDrafted ? { aiDrafted: project.aiDrafted } : {}) });
       void saveNow();
     };
     const onVisibility = () => document.visibilityState === "hidden" && flush();
@@ -227,7 +234,8 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
   // ── import / export ──
   const fileInput = useRef<HTMLInputElement>(null);
   const doExport = () => {
-    const url = URL.createObjectURL(new Blob([exportStory(story)], { type: "application/json" }));
+    // AI disclosure travels with the file: see lib/ai/disclosure.ts.
+    const url = URL.createObjectURL(new Blob([exportStory(withCredits(story, assetMeta))], { type: "application/json" }));
     const a = document.createElement("a");
     a.href = url;
     a.download = "story.json";
@@ -339,21 +347,31 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
       <TabsContent value="scene" className="min-h-0">
         <ScrollArea className="h-full">
           <div className="p-4">
-            <SceneEditor story={story} id={current} update={update} onSelect={select} onPlayFrom={playFrom} confirm={setConfirm} deleteScene={deleteScene} />
+            <SceneEditor
+              story={story}
+              id={current}
+              update={update}
+              onSelect={select}
+              onPlayFrom={playFrom}
+              confirm={setConfirm}
+              deleteScene={deleteScene}
+              onGenerateBackdrop={() => setGen({ kind: "backdrop", forScene: current })}
+              onImprove={() => setImproveOpen(true)}
+            />
           </div>
         </ScrollArea>
       </TabsContent>
       <TabsContent value="cast" className="min-h-0">
         <ScrollArea className="h-full">
           <div className="p-4">
-            <CastTab story={story} update={update} confirm={setConfirm} />
+            <CastTab story={story} update={update} confirm={setConfirm} onGenerateSprite={(sid) => setGen({ kind: "sprite", forSpeaker: sid })} />
           </div>
         </ScrollArea>
       </TabsContent>
       <TabsContent value="assets" className="min-h-0">
         <ScrollArea className="h-full">
           <div className="p-4">
-            <AssetsTab story={story} update={update} projectBytes={bytes} confirm={setConfirm} onAdd={addAssetFile} />
+            <AssetsTab story={story} update={update} projectBytes={bytes} confirm={setConfirm} onAdd={addAssetFile} assetMeta={assetMeta} onGenerate={(kind) => setGen({ kind })} />
           </div>
         </ScrollArea>
       </TabsContent>
@@ -411,6 +429,10 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
             <Search /> Jump <Kbd>Ctrl K</Kbd>
           </Button>
           <input ref={fileInput} type="file" tabIndex={-1} accept=".json,application/json" className="sr-only" aria-label="Import story.json" onChange={(e) => { void doImport(e.target.files?.[0]); e.target.value = ""; }} />
+          <Button variant="outline" size="sm" onClick={openSettings} aria-label={`AI settings${ai.status.fake ? " (fake AI on)" : ""}`}>
+            <Sparkles /> AI
+            {ai.status.fake ? <Badge variant="secondary">fake</Badge> : ai.status.gemini || ai.status.fal ? <span className="size-1.5 rounded-full bg-emerald-400" aria-hidden /> : null}
+          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm">
@@ -486,6 +508,35 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
         ))}
       </datalist>
 
+      <GenerateDialog
+        open={gen !== null}
+        onOpenChange={(o) => !o && setGen(null)}
+        kind={gen?.kind ?? "backdrop"}
+        onAdd={(a) => {
+          const target = gen;
+          addAssetFile(a.kind, a.name, a.dataUrl, a.meta, (s, key) => {
+            if (target?.forScene && s.nodes[target.forScene]) {
+              const n = s.nodes[target.forScene]!;
+              return { ...s, nodes: { ...s.nodes, [target.forScene]: { ...n, scene: { ...(n.scene ?? {}), image: key } } } };
+            }
+            if (target?.forSpeaker && s.speakers?.[target.forSpeaker]) {
+              return { ...s, speakers: { ...s.speakers, [target.forSpeaker]: { ...s.speakers[target.forSpeaker]!, sprite: a.dataUrl } } };
+            }
+            return s;
+          });
+          toast.success(`Added ${a.name} (AI-made).`);
+        }}
+      />
+      <ImproveDialog
+        open={improveOpen}
+        onOpenChange={setImproveOpen}
+        story={story}
+        id={current}
+        onAccept={(node) => {
+          update((s) => ({ ...s, nodes: { ...s.nodes, [current]: node } }), undefined, `AI rewrite of ${current}`);
+          toast.success(`Updated ${current}. Ctrl+Z undoes it.`);
+        }}
+      />
       <JumpPalette
         open={jumpOpen}
         onOpenChange={setJumpOpen}
