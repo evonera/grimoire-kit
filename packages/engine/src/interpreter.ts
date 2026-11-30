@@ -10,6 +10,7 @@
 import type {
   Story,
   Snapshot,
+  HistoryEntry,
   Event,
   VarMap,
   Adapters,
@@ -17,8 +18,11 @@ import type {
   Choice,
 } from "./types.ts";
 import { evaluate } from "./conditions.ts";
-import { applyEffects, initialVars, cloneSnapshot } from "./effects.ts";
+import { applyEffects, initialVars, cloneEntry } from "./effects.ts";
 import { interpolate } from "./interpolate.ts";
+
+/** Most past entries kept; the oldest are dropped first. */
+export const MAX_HISTORY = 200;
 
 // ─── Internal state ───────────────────────────────────────────────────────────
 
@@ -28,29 +32,18 @@ interface InternalState {
   lineIndex: number;
   vars: VarMap;
   /** Past snapshots, oldest first; one entry per state-changing call. */
-  history: Snapshot[];
+  history: HistoryEntry[];
   /** True once an ending event has been emitted. */
   ended: boolean;
 }
 
 function snap(s: InternalState): Snapshot {
-  return {
-    nodeId: s.nodeId,
-    lineIndex: s.lineIndex,
-    vars: { ...s.vars },
-    history: s.history.map(cloneSnapshot),
-    ended: s.ended,
-  };
+  return { ...cloneEntry(s), history: s.history.map(cloneEntry) };
 }
 
+/** Restore from a snapshot; an over-long saved history is trimmed to the cap. */
 function fromSnap(sn: Snapshot): InternalState {
-  return {
-    nodeId: sn.nodeId,
-    lineIndex: sn.lineIndex,
-    vars: { ...sn.vars },
-    history: sn.history.map(cloneSnapshot),
-    ended: sn.ended,
-  };
+  return { ...cloneEntry(sn), history: sn.history.slice(-MAX_HISTORY).map(cloneEntry) };
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -142,8 +135,8 @@ export function create(story: Story, _adapters?: Adapters): Engine {
 
   /** Push the current state onto history, then apply the mutation. */
   function commit(mutation: (s: InternalState) => InternalState): void {
-    const before = snap(st);
-    st = mutation({ ...st, history: [...st.history, before] });
+    const history = [...st.history, cloneEntry(st)].slice(-MAX_HISTORY);
+    st = mutation({ ...st, history });
   }
 
   function doStep(): Event[] {
@@ -287,7 +280,7 @@ export function create(story: Story, _adapters?: Adapters): Engine {
         if (cur.history.length === 0) break;
         const prev = cur.history[cur.history.length - 1];
         if (!prev) break;
-        cur = fromSnap(prev);
+        cur = { ...cloneEntry(prev), history: cur.history.slice(0, -1) };
       }
       st = cur;
     },
