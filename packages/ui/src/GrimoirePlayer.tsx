@@ -20,7 +20,9 @@ import { SaveSlots } from "./SaveSlots.tsx";
 import { StoryMap } from "./StoryMap.tsx";
 import { TitleScreen } from "./TitleScreen.tsx";
 import type { IntroConfig } from "./TitleScreen.tsx";
-import { SLOT_COUNT, lastKey, pickContinue, slotKey, storyIdOf } from "./saves.ts";
+import { SLOT_COUNT, choicesReady, lastKey, pickContinue, slotKey, storyIdOf } from "./saves.ts";
+import { sfxTrigger } from "./sfx.ts";
+import type { LineView } from "./useEngine.ts";
 import { createLocalStorageAdapter } from "@grimoire/engine";
 
 /** Mapping from CSS variable name to value. e.g. { "--gk-bg": "#0d0d1a" } */
@@ -108,7 +110,7 @@ export function GrimoirePlayer({
   intro,
 }: GrimoirePlayerProps) {
   const [started, setStarted] = useState(false);
-  const { engine, line, scene, choices, ending, vars, nodeId, history, canRollback, step, choose, warp, rollback, restart, load } =
+  const { engine, line, scene, sceneEntry, choices, ending, vars, nodeId, history, canRollback, step, choose, warp, rollback, restart, load } =
     useEngine(story, autoStart && (!intro || started));
 
   const showIntro = !!intro && !started;
@@ -126,6 +128,8 @@ export function GrimoirePlayer({
   const [charsPerSec, setCharsPerSec] = usePersisted<number>("speed", DEFAULT_CHARS_PER_SEC);
   const reducedMotion = usePrefersReducedMotion();
   const dialogueApi = useRef<DialogueApi | null>(null);
+  const [revealed, setRevealed] = useState<LineView | null>(null);
+  const ready = choicesReady(line, revealed, reducedMotion || skip);
 
   const togglePanel = (p: Panel) => setPanel((cur) => (cur === p ? "none" : p));
 
@@ -151,6 +155,14 @@ export function GrimoirePlayer({
       const el = e.target instanceof HTMLElement ? e.target : null;
       if (el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName))) return;
       if (choices) {
+        if (!ready) {
+          // Choices still hidden: Space/Enter finish the line, number keys do nothing.
+          if ((e.key === " " || e.key === "Enter") && el?.tagName !== "BUTTON") {
+            e.preventDefault();
+            advance();
+          }
+          return;
+        }
         const i = /^[1-9]$/.test(e.key) ? Number(e.key) - 1 : -1;
         const c = choices[i];
         if (c) {
@@ -186,7 +198,7 @@ export function GrimoirePlayer({
     <div className="gk-player" style={theme as CSSProperties | undefined}>
       <AudioManager
         musicSrc={musicSrc ? `${assetBase}${musicSrc}` : undefined}
-        sfxKey={scene}
+        sfxKey={sfxTrigger(sceneEntry, scene?.sfx)}
         sfxSrc={sfxSrc ? `${assetBase}${sfxSrc}` : undefined}
         muted={muted}
       />
@@ -209,9 +221,6 @@ export function GrimoirePlayer({
               <button type="button" className="gk-btn gk-btn--primary" autoFocus onClick={restart}>
                 Play again
               </button>
-              <button type="button" className="gk-btn" onClick={rollback} disabled={!canRollback}>
-                Back
-              </button>
             </div>
           </div>
         )}
@@ -223,11 +232,12 @@ export function GrimoirePlayer({
             charsPerSec={charsPerSec}
             instant={reducedMotion || skip}
             onNext={step}
+            onRevealed={setRevealed}
             apiRef={dialogueApi}
           />
         )}
 
-        {!ending && <ChoiceMenu choices={choices} onChoose={choose} />}
+        {!ending && <ChoiceMenu choices={choices} onChoose={choose} visible={ready} />}
 
         {panel === "history" && <HistoryPanel history={history} />}
         {panel === "map" && showMap && (
@@ -244,10 +254,7 @@ export function GrimoirePlayer({
           <SaveSlots
             engine={engine}
             storyId={storyId}
-            onLoad={(snap) => {
-              load(snap);
-              setPanel("none");
-            }}
+            onLoad={(snap) => load(snap)}
           />
         )}
         {panel === "settings" && (

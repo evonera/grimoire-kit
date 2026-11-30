@@ -24,6 +24,8 @@ export interface DerivedView {
   /** The line on screen, or null when none is shown yet (needs a step). */
   line: LogLine | null;
   scene: Scene | null;
+  /** Identifies the entry (node + position on the path) that set `scene`; null without a scene. */
+  sceneEntry: string | null;
   ending: Ending | null;
   vars: VarMap;
   /** Every line shown on the current path, oldest first. */
@@ -60,9 +62,18 @@ export function deriveView(story: Story, snap: Snapshot): DerivedView {
   }
 
   let scene: Scene | null = null;
+  let sceneEntry: string | null = null;
   for (let i = entries.length - 1; i >= 0; i--) {
-    const s = story.nodes[(entries[i] as HistoryEntry).nodeId]?.scene;
-    if (s) { scene = s; break; }
+    const id = (entries[i] as HistoryEntry).nodeId;
+    const s = story.nodes[id]?.scene;
+    if (s) {
+      // Entry = start of the run of consecutive entries in this node (one per line shown).
+      let first = i;
+      while (first > 0 && (entries[first - 1] as HistoryEntry).nodeId === id) first--;
+      scene = s;
+      sceneEntry = `${id}#${first}`;
+      break;
+    }
   }
 
   const node = story.nodes[snap.nodeId];
@@ -73,6 +84,7 @@ export function deriveView(story: Story, snap: Snapshot): DerivedView {
   return {
     line: shown,
     scene,
+    sceneEntry,
     ending,
     vars: snap.vars,
     log,

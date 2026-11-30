@@ -6,11 +6,12 @@
  * small "Tap to enable sound" button is shown.
  */
 import { useEffect, useRef, useState } from "react";
+import { shouldPlaySfx } from "./sfx.ts";
 
 interface AudioManagerProps {
   musicSrc: string | undefined;
-  /** Identity of the sfx trigger: a new value plays `sfxSrc` again. */
-  sfxKey: unknown;
+  /** Trigger from `sfxTrigger`: `sfxSrc` plays once each time it changes to a new non-null value. */
+  sfxKey: string | null;
   sfxSrc: string | undefined;
   muted: boolean;
 }
@@ -57,8 +58,11 @@ export function AudioManager({ musicSrc, sfxKey, sfxSrc, muted }: AudioManagerPr
 
   const mutedRef = useRef(muted);
   mutedRef.current = muted;
+  const lastSfx = useRef<string | null>(null);
   useEffect(() => {
-    if (!sfxSrc || mutedRef.current) return;
+    const play = shouldPlaySfx(lastSfx.current, sfxKey);
+    lastSfx.current = sfxKey;
+    if (!play || !sfxSrc || mutedRef.current) return;
     const el = new Audio(resolve(sfxSrc));
     el.play().catch(() => { /* locked or missing: sfx are optional */ });
   }, [sfxKey, sfxSrc]);

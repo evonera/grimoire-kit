@@ -24,6 +24,8 @@ export interface EngineView {
   engine: Engine;
   line: LineView | null;
   scene: Scene | null;
+  /** Changes once per entry into a node that sets a scene (not on re-render). */
+  sceneEntry: string | null;
   choices: ChoiceView[] | null;
   ending: Ending | null;
   vars: VarMap;
@@ -148,6 +150,7 @@ export function useEngine(story: Story, autoStart: boolean): EngineView {
     engine,
     line: view.line,
     scene: view.scene,
+    sceneEntry: view.sceneEntry,
     choices,
     ending: view.ending,
     vars: view.vars,
