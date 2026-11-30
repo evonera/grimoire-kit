@@ -61,15 +61,15 @@
       "bg_mirror": "assets/img/bg_mirror.svg"
     },
     "music": {
-      "ambient_low": "assets/audio/ambient_low.mp3",
-      "ambient_dread": "assets/audio/ambient_dread.mp3"
+      "ambient_low": "assets/audio/ambient_low.wav",
+      "ambient_dread": "assets/audio/ambient_dread.wav"
     },
     "sfx": {
-      "wind": "assets/audio/wind.mp3",
-      "creak": "assets/audio/creak.mp3",
-      "whisper": "assets/audio/whisper.mp3",
-      "kettle": "assets/audio/kettle.mp3",
-      "music_box": "assets/audio/music_box.mp3"
+      "wind": "assets/audio/wind.wav",
+      "creak": "assets/audio/creak.wav",
+      "whisper": "assets/audio/whisper.wav",
+      "kettle": "assets/audio/kettle.wav",
+      "music_box": "assets/audio/music_box.wav"
     }
   },
   "nodes": {
