@@ -50,15 +50,15 @@
   },
   "assets": {
     "images": {
-      "bg_porch": "assets/img/bg_porch.webp",
-      "bg_garden": "assets/img/bg_garden.webp",
-      "bg_hallway": "assets/img/bg_hallway.webp",
-      "bg_kitchen": "assets/img/bg_kitchen.webp",
-      "bg_cellar": "assets/img/bg_cellar.webp",
-      "bg_attic": "assets/img/bg_attic.webp",
-      "bg_nursery": "assets/img/bg_nursery.webp",
-      "bg_closet": "assets/img/bg_closet.webp",
-      "bg_mirror": "assets/img/bg_mirror.webp"
+      "bg_porch": "assets/img/bg_porch.svg",
+      "bg_garden": "assets/img/bg_garden.svg",
+      "bg_hallway": "assets/img/bg_hallway.svg",
+      "bg_kitchen": "assets/img/bg_kitchen.svg",
+      "bg_cellar": "assets/img/bg_cellar.svg",
+      "bg_attic": "assets/img/bg_attic.svg",
+      "bg_nursery": "assets/img/bg_nursery.svg",
+      "bg_closet": "assets/img/bg_closet.svg",
+      "bg_mirror": "assets/img/bg_mirror.svg"
     },
     "music": {
       "ambient_low": "assets/audio/ambient_low.mp3",

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img">
+<title>Hallway</title>
+<desc>A long hallway in one-point perspective with an open door at the end spilling amber light onto a wet floor.</desc>
+<defs>
+<filter id="b3" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3"/></filter>
+<filter id="b8" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="8"/></filter>
+<filter id="b20" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="20"/></filter>
+<filter id="b50" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="50"/></filter>
+<linearGradient id="low" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#03060b" stop-opacity="0"/><stop offset="0.55" stop-color="#03060b" stop-opacity="0.63"/><stop offset="1" stop-color="#03060b" stop-opacity="0.9"/></linearGradient>
+<radialGradient id="vig" cx="0.5" cy="0.4" r="0.75"><stop offset="0.5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.65"/></radialGradient>
+<linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1d14"/><stop offset=".25" stop-color="#101c28"/><stop offset="1" stop-color="#05080e"/></linearGradient>
+<linearGradient id="wl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#050913"/><stop offset="1" stop-color="#1c3448"/></linearGradient>
+<linearGradient id="wr" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#050913"/><stop offset="1" stop-color="#1c3448"/></linearGradient>
+</defs>
+<rect width="1600" height="900" fill="#08101c"/>
+<path d="M0 0L560 300H1040L1600 0Z" fill="#070d18"/><path d="M0 900L560 560H1040L1600 900Z" fill="url(#fl)"/>
+<path d="M0 0L560 300V560L0 900Z" fill="url(#wl)"/><path d="M1600 0L1040 300V560L1600 900Z" fill="url(#wr)"/>
+<path d="M40 154L150 192L150 794L40 857Z" fill="#0a1626" stroke="#2a5060" stroke-width="3"/><path d="M1450 192L1560 154L1560 857L1450 794Z" fill="#0a1626" stroke="#2a5060" stroke-width="3"/><path d="M230 219L320 250L320 697L230 749Z" fill="#0a1626" stroke="#2a5060" stroke-width="3"/><path d="M1280 250L1370 219L1370 749L1280 697Z" fill="#0a1626" stroke="#2a5060" stroke-width="3"/><path d="M400 277L460 297L460 617L400 651Z" fill="#0a1626" stroke="#2a5060" stroke-width="3"/><path d="M1140 297L1200 277L1200 651L1140 617Z" fill="#0a1626" stroke="#2a5060" stroke-width="3"/>
+<rect x="560" y="300" width="480" height="260" fill="#0b1522"/>
+<circle cx="800" cy="430" r="260" fill="#ff9d3c" opacity="0.5" filter="url(#b50)"/>
+<path d="M690 330H910V560H690Z" fill="#ffb55a"/><path d="M690 330H910V560H690Z" fill="#fff0c8" opacity=".35"/><path d="M690 330H910V560H690Z" fill="none" stroke="#3a2a1a" stroke-width="10"/><rect x="760" y="380" width="80" height="180" fill="#fff6dc" opacity=".35" filter="url(#b8)"/><path d="M720 560L700 900M880 560L900 900" stroke="#ffd89a" stroke-width="3" opacity=".25"/>
+<path d="M690 330L640 300V560L690 560Z" fill="#1a1410"/>
+<path d="M760 560L500 900H1100L840 560Z" fill="#ffb55a" opacity=".22" filter="url(#b8)"/>
+<path d="M790 560L700 900H900L810 560Z" fill="#ffd89a" opacity=".3" filter="url(#b20)"/>
+<g stroke="#2d5666" stroke-width="2" opacity=".35"><path d="M0 900L560 560M300 900L640 560M600 900L720 560M1000 900L880 560M1300 900L960 560M1600 900L1040 560"/></g>
+<rect width="1600" height="900" fill="#0a3a40" opacity=".12"/>
+<rect x="0" y="480" width="1600" height="420" fill="url(#low)"/>
+<rect width="1600" height="900" fill="url(#vig)"/>
+</svg>
