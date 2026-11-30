@@ -105,6 +105,8 @@ describe("spend guard", () => {
     expect(g.caps.image).toBe(20);
     g.setCap("image", 3);
     expect(g.caps.image).toBe(3);
+    g.setCap("image", 10);
+    expect(g.caps.image).toBe(3);
   });
 });
 
@@ -338,7 +340,7 @@ describe("fix round: fences inside the worker", () => {
     expect(!over.ok && over.error).toMatch(/limit of 2 images/);
     // A page script cannot raise the cap past the default.
     const raised = await core.handle({ id: 7, op: "setCaps", caps: { image: 999, story: 1 } });
-    expect(raised.ok && raised.value).toMatchObject({ caps: { image: 20, story: 1 } });
+    expect(raised.ok && raised.value).toMatchObject({ caps: { image: 2, story: 1 } });
     expect((await core.handle({ id: 8, op: "text", req: { prompt: "x", schema: {}, attempt: 1, purpose: "draft" } })).ok).toBe(true);
     const storyOver = await core.handle({ id: 9, op: "text", req: { prompt: "x", schema: {}, attempt: 1, purpose: "draft" } });
     expect(!storyOver.ok && storyOver.error).toMatch(/limit of 1 story request\./);

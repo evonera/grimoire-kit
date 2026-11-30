@@ -81,7 +81,8 @@ export class AiCore {
         case "setCaps":
           for (const k of ["image", "story"] as const) {
             const n = Math.floor(Number(msg.caps?.[k]));
-            if (Number.isFinite(n)) this.caps[k] = Math.max(0, Math.min(DEFAULT_CAPS[k], n));
+            // One way: a cap can only go down this session, so a script cannot undo the user's lower limit.
+            if (Number.isFinite(n)) this.caps[k] = Math.max(0, Math.min(this.caps[k], n));
           }
           return { id, ok: true, value: { caps: { ...this.caps }, used: { ...this.used } } };
         case "cancel":

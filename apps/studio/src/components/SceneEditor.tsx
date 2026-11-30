@@ -286,7 +286,7 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
         <div className="grid grid-cols-3 gap-3">
           <Field label="Backdrop">
             {(fid) => (
-              <div className="flex min-w-0 gap-1 [&>button:first-child]:min-w-0 [&>button:first-child]:flex-1">
+              <div className="grid gap-1">
                 <Pick id={fid} value={node.scene?.image ?? ""} onChange={(e) => setScene({ image: e.target.value })}>
                   <option value="">None</option>
                   {imageKeys(story).map((k) => (
@@ -295,8 +295,8 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
                   {node.scene?.image && !imageKeys(story).includes(node.scene.image) && <option value={node.scene.image}>{node.scene.image} (missing)</option>}
                 </Pick>
                 {onGenerateBackdrop && (
-                  <Button variant="outline" onClick={onGenerateBackdrop} aria-label="Generate a backdrop with AI" title="Generate a backdrop with AI">
-                    <Sparkles /> Generate
+                  <Button variant="ghost" size="sm" className="w-fit" onClick={onGenerateBackdrop} aria-label="Generate a backdrop with AI" title="Generate a backdrop with AI">
+                    <Sparkles /> Generate with AI
                   </Button>
                 )}
               </div>

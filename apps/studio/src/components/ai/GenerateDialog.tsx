@@ -177,7 +177,7 @@ export function GenerateDialog({ open, onOpenChange, kind: initialKind, onAdd }:
                     <a className="underline" href={pricing} target="_blank" rel="noreferrer noopener">
                       price page
                     </a>
-                    ; your provider bills the real amount. {left} of {client.spend.caps.image} images left this session.{client.status.fake ? " Fake AI is on: nothing is sent and nothing is charged." : ""}
+                    ; your provider bills the real amount. {left} of {client.spend.caps.image} {capNoun("image", client.spend.caps.image)} left this session.{client.status.fake ? " Fake AI is on: nothing is sent and nothing is charged." : ""}
                   </p>
                   <div className="mt-2 flex gap-2">
                     <Button size="sm" onClick={() => void run()} autoFocus>

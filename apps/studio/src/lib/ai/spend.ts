@@ -22,9 +22,9 @@ export class SpendGuard {
     this.caps = { ...DEFAULT_CAPS, ...caps };
   }
 
-  /** Settings may only lower a cap, never raise it past the default. */
+  /** Settings may only lower a cap during a session (the worker holds the same rule). */
   setCap(kind: SpendKind, n: number): void {
-    this.caps[kind] = Math.max(0, Math.min(DEFAULT_CAPS[kind], Math.floor(n)));
+    this.caps[kind] = Math.max(0, Math.min(this.caps[kind], Math.floor(n)));
     this.emit();
   }
 
