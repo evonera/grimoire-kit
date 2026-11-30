@@ -4,6 +4,14 @@ Kiroween 2026, Skeleton Crew category.
 
 Grimoire Kit is a skeleton for story games. A story is one JSON file. A small typed engine with no runtime dependencies plays it, a React shell draws it, and an app is a thin folder that supplies a story and a theme. Two apps share the same foundation with no engine changes between them: **The Hollow**, a hand-written horror story, and **Exam Dungeon**, a study game compiled from a list of questions.
 
+## Live demo
+
+- Landing page: [evonera.github.io/grimoire-kit](https://evonera.github.io/grimoire-kit/)
+- The Hollow: [evonera.github.io/grimoire-kit/the-hollow](https://evonera.github.io/grimoire-kit/the-hollow/)
+- Exam Dungeon: [evonera.github.io/grimoire-kit/exam-dungeon](https://evonera.github.io/grimoire-kit/exam-dungeon/)
+
+Published with `pnpm deploy:pages`: both apps are built locally with a per-app `--base` and pushed to the `gh-pages` branch (no CI). To take it down, delete the `gh-pages` branch or disable Pages in the repo settings.
+
 ## What the skeleton is
 
 ```

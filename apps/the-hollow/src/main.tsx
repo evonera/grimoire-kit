@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { GrimoirePlayer } from "@grimoire/ui";
@@ -29,7 +30,7 @@ createRoot(root).render(
       story={story as Story}
       theme={hollowTheme}
       autoStart
-      assetBase="/"
+      assetBase={import.meta.env.BASE_URL}
       renderHud={Hud}
       intro={{ title: "The Hollow", tagline: "Your grandmother's house remembers you. It wants you to stay.", credit: "Built on Grimoire Kit" }}
     />
