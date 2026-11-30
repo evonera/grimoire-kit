@@ -24,7 +24,7 @@ export function AudioManager({ musicSrc, sfxKey, sfxSrc, muted }: AudioManagerPr
   const tryPlay = () => {
     const el = musicEl.current;
     if (!el || !el.src || muted) return;
-    el.play().then(() => setBlocked(false), () => setBlocked(true));
+    el.play().then(() => setBlocked(false), (e: unknown) => setBlocked(e instanceof DOMException && e.name === "NotAllowedError"));
   };
 
   useEffect(() => {
@@ -39,7 +39,7 @@ export function AudioManager({ musicSrc, sfxKey, sfxSrc, muted }: AudioManagerPr
     const url = resolve(musicSrc);
     if (el.src !== url) el.src = url;
     if (muted) el.pause();
-    else el.play().then(() => setBlocked(false), () => setBlocked(true));
+    else el.play().then(() => setBlocked(false), (e: unknown) => setBlocked(e instanceof DOMException && e.name === "NotAllowedError"));
   }, [musicSrc, muted]);
 
   // Autoplay was refused: the first gesture of any kind unlocks it.

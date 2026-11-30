@@ -20,6 +20,11 @@
   --gk-content-width: 760px;
 }
 
+/* The player fills the viewport, so drop the browser's default page margin. */
+body {
+  margin: 0;
+}
+
 /* ── Player shell ──────────────────────────────────────────────────── */
 
 .gk-player {

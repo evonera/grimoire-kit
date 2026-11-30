@@ -66,11 +66,18 @@ export function useEngine(story: Story, autoStart: boolean): EngineView {
   /** Step until a line, the choices or an ending is visible. */
   const runUntilVisible = useCallback(() => {
     let found: ChoiceView[] | null = null;
+    const pos = () => {
+      const s = engine.state;
+      return `${s.nodeId}:${s.lineIndex}:${s.ended}`;
+    };
     for (let i = 0; i < MAX_STEPS_PER_DISPATCH; i++) {
+      const before = pos();
       const batch: Event[] = engine.step();
       const ch = batch.find((e) => e.type === "choices");
       if (ch && ch.type === "choices") found = ch.choices.map((c) => ({ text: c.text, index: c.index }));
-      if (found || batch.some((e) => e.type === "line" || e.type === "ending") || batch.length === 0) break;
+      if (found || batch.some((e) => e.type === "line" || e.type === "ending")) break;
+      // A `next` into a node can emit no events at all; keep going while the state moves.
+      if (batch.length === 0 && pos() === before) break;
     }
     sync(found);
   }, [engine, sync]);
