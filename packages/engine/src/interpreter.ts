@@ -124,6 +124,10 @@ export interface Engine {
 
 // ─── Factory ─────────────────────────────────────────────────────────────────
 
+/**
+ * Programmer error: `story` must have passed validate() without errors.
+ * A malformed story may throw TypeError here; create() does not re-check shape.
+ */
 export function create(story: Story, _adapters?: Adapters): Engine {
   let st: InternalState = enterNode(story, {
     nodeId: story.meta.start,

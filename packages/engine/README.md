@@ -47,7 +47,7 @@ const engine = create(story);
 
 Returns `Diagnostic[]` with `code`, `severity`, optional `nodeId`, `message`.
 
-Codes: E001–E011 (errors), W001–W003 (warnings). See `src/validate.ts` for the full rule table.
+Codes: E000–E011 (errors), W001–W003 (warnings). See `src/validate.ts` for the full rule table.
 
 ### stats(story)
 

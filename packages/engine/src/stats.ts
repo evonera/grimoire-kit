@@ -1,3 +1,4 @@
+import { shapeProblems } from "./shape.ts";
 import type { Story, Stats } from "./types.ts";
 
 /**
@@ -5,7 +6,11 @@ import type { Story, Stats } from "./types.ts";
  * word count, node count, ending count, average branch factor,
  * estimated reading minutes (at 200 words per minute).
  */
-export function stats(story: Story): Stats {
+export function stats(input: unknown): Stats {
+  if (shapeProblems(input).length > 0) {
+    return { wordCount: 0, nodeCount: 0, endingCount: 0, avgBranchFactor: 0, estimatedMinutes: 0 };
+  }
+  const story = input as Story;
   const nodes = Object.values(story.nodes);
 
   let wordCount = 0;

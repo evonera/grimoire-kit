@@ -2,8 +2,9 @@
  * Semantic validation of a story document.
  * Returns an array of Diagnostic objects; never throws for story-data errors.
  *
- * Rules implemented: E001-E011, W001-W003.
+ * Rules implemented: E000-E011, W001-W003.
  */
+import { own, shapeProblems } from "./shape.ts";
 import type {
   Story,
   Node,
@@ -98,7 +99,7 @@ function bfsFrom(start: Id, nodes: Record<Id, Node>): Set<Id> {
     const node = nodes[id];
     if (!node) continue;
     for (const s of successors(node)) {
-      if (!visited.has(s) && s in nodes) {
+      if (!visited.has(s) && own(nodes, s)) {
         visited.add(s);
         queue.push(s);
       }
@@ -114,7 +115,7 @@ function canReachEnding(nodes: Record<Id, Node>): Set<Id> {
   for (const id of Object.keys(nodes)) reverseEdges[id] = [];
   for (const [id, node] of Object.entries(nodes)) {
     for (const s of successors(node)) {
-      if (s in nodes) {
+      if (own(nodes, s)) {
         (reverseEdges[s] ??= []).push(id);
       }
     }
@@ -142,7 +143,11 @@ function canReachEnding(nodes: Record<Id, Node>): Set<Id> {
 
 // ─── Main validator ────────────────────────────────────────────────────────────
 
-export function validate(story: Story): Diagnostic[] {
+/** Accepts any JSON value. Malformed shapes yield E000 diagnostics, never exceptions. */
+export function validate(input: unknown): Diagnostic[] {
+  const shape = shapeProblems(input);
+  if (shape.length > 0) return shape;
+  const story = input as Story;
   const diags: Diag[] = [];
   const nodes = story.nodes;
   const vars = story.variables;
@@ -151,7 +156,7 @@ export function validate(story: Story): Diagnostic[] {
 
   // ── E011: meta.start must exist and be a node ──────────────────────────────
   const startId = story.meta?.start;
-  if (!startId || !(startId in nodes)) {
+  if (!startId || !own(nodes, startId)) {
     diags.push(err("E011", `meta.start "${startId}" is missing or not a node`));
   }
 
@@ -178,12 +183,12 @@ export function validate(story: Story): Diagnostic[] {
     }
 
     // E001: go/next targets exist
-    if (node.next !== undefined && !(node.next in nodes)) {
+    if (node.next !== undefined && !own(nodes, node.next)) {
       diags.push(err("E001", `next target "${node.next}" does not exist`, nodeId));
     }
     if (node.choices) {
       for (const choice of node.choices) {
-        if (!(choice.go in nodes)) {
+        if (!own(nodes, choice.go)) {
           diags.push(err("E001", `choice target "${choice.go}" does not exist`, nodeId));
         }
       }
@@ -209,7 +214,7 @@ export function validate(story: Story): Diagnostic[] {
     }
 
     for (const { effect, label } of allEffects) {
-      const def = vars[effect.var];
+      const def = own(vars, effect.var) ? vars[effect.var] : undefined;
       if (!def) {
         diags.push(err("E004", `${label}: undeclared variable "${effect.var}"`, nodeId));
         continue;
@@ -253,7 +258,7 @@ export function validate(story: Story): Diagnostic[] {
       } else if ("any" in cond) {
         cond.any.forEach((c) => checkCondVars(c, context));
       } else {
-        if (!(cond.var in vars)) {
+        if (!own(vars, cond.var)) {
           diags.push(err("E004", `${context}: undeclared variable "${cond.var}"`, nodeId));
         }
       }
@@ -267,13 +272,13 @@ export function validate(story: Story): Diagnostic[] {
 
     // E004: speaker references in lines
     for (const line of node.lines) {
-      if (line.speaker && !(line.speaker in speakers)) {
+      if (line.speaker && !own(speakers, line.speaker)) {
         diags.push(err("E004", `line: undeclared speaker "${line.speaker}"`, nodeId));
       }
       // E004: text interpolation vars
       for (const match of line.text.matchAll(TEXT_VAR_RE)) {
         const v = match[1];
-        if (v && !(v in vars)) {
+        if (v && !own(vars, v)) {
           diags.push(err("E004", `line text: undeclared variable "{${v}}"`, nodeId));
         }
       }
@@ -295,7 +300,7 @@ export function validate(story: Story): Diagnostic[] {
   }
 
   // ── Graph checks (need startId to exist) ──────────────────────────────────
-  if (startId && startId in nodes) {
+  if (startId && own(nodes, startId)) {
     // E001: meta.start edge (covered above implicitly; recheck here for clarity)
     // E003: unreachable nodes
     const reachable = bfsFrom(startId, nodes);

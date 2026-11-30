@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import * as fc from "fast-check";
 import { create, MAX_HISTORY } from "../src/interpreter.ts";
 import { validate } from "../src/validate.ts";
+import { stats } from "../src/stats.ts";
 import type { Story, Node, Event, Snapshot } from "../src/types.ts";
 import Ajv2020 from "ajv/dist/2020";
 import { readFileSync } from "node:fs";
@@ -297,4 +298,73 @@ describe("Property 7 — generator sanity", () => {
       { numRuns: 100 },
     );
   });
+});
+
+// ─── Property 8: validator never throws ──────────────────────────────────────
+
+const hollow = JSON.parse(
+  readFileSync(join(__dirname, "../../../apps/the-hollow/story.json"), "utf-8"),
+) as unknown;
+
+/** Every path (array of keys) inside a JSON value, excluding the root. */
+function allPaths(v: unknown, prefix: string[] = []): string[][] {
+  if (typeof v !== "object" || v === null) return [];
+  return Object.entries(v).flatMap(([k, child]) => [
+    [...prefix, k],
+    ...allPaths(child, [...prefix, k]),
+  ]);
+}
+const hollowPaths = allPaths(hollow);
+
+type Mutation = { at: number; kind: "delete" | "null" | "replace"; value: unknown };
+const mutationArb: fc.Arbitrary<Mutation> = fc.record({
+  at: fc.nat({ max: hollowPaths.length - 1 }),
+  kind: fc.constantFrom("delete" as const, "null" as const, "replace" as const),
+  value: fc.jsonValue(),
+});
+
+function mutate(story: unknown, muts: Mutation[]): unknown {
+  const copy = JSON.parse(JSON.stringify(story)) as unknown;
+  for (const m of muts) {
+    const path = hollowPaths[m.at]!;
+    let parent = copy as Record<string, unknown> | undefined;
+    for (const k of path.slice(0, -1)) {
+      const next = parent?.[k];
+      parent = typeof next === "object" && next !== null ? (next as Record<string, unknown>) : undefined;
+    }
+    if (!parent) continue;
+    const last = path[path.length - 1]!;
+    if (m.kind === "delete") delete parent[last];
+    else parent[last] = m.kind === "null" ? null : m.value;
+  }
+  return copy;
+}
+
+function expectSafe(input: unknown): void {
+  const d = validate(input);
+  expect(Array.isArray(d)).toBe(true);
+  for (const x of d) {
+    expect(typeof x.code).toBe("string");
+    expect(["error", "warning"]).toContain(x.severity);
+    expect(typeof x.message).toBe("string");
+  }
+  const st = stats(input);
+  for (const n of [st.wordCount, st.nodeCount, st.endingCount, st.avgBranchFactor, st.estimatedMinutes]) {
+    expect(Number.isFinite(n)).toBe(true);
+  }
+}
+
+describe("Property 8 — validator never throws", () => {
+  it("any JSON value", () => {
+    fc.assert(fc.property(fc.jsonValue(), expectSafe), { numRuns: 200 });
+  });
+
+  it("the Hollow story with random keys deleted, nulled or replaced", () => {
+    fc.assert(
+      fc.property(fc.array(mutationArb, { minLength: 1, maxLength: 4 }), (muts) => {
+        expectSafe(mutate(hollow, muts));
+      }),
+      { numRuns: 200 },
+    );
+  }, 30_000);
 });

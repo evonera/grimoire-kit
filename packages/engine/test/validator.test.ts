@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { validate } from "../src/validate.ts";
+import { stats } from "../src/stats.ts";
 import type { Story } from "../src/types.ts";
 
 /**
@@ -246,5 +247,36 @@ describe("warning vs error severity", () => {
     const diags = validate(story);
     expect(diags.every((d) => d.severity === "warning")).toBe(true);
     expect(diags.length).toBeGreaterThan(0);
+  });
+});
+
+describe("validate/stats never throw on malformed input", () => {
+  const meta = { title: "T", start: "a" };
+  const inputs: Array<[string, unknown]> = [
+    ["no variables", { meta, nodes: {} }],
+    ["no nodes", { meta, variables: {} }],
+    ["empty object", {}],
+    ["null", null],
+    ["array", []],
+    ["string", "story"],
+    ["number", 42],
+    ["lines not array", { meta, variables: {}, nodes: { a: { lines: "x", next: "a" } } }],
+    ["choices not array", { meta, variables: {}, nodes: { a: { lines: [], choices: 5 } } }],
+    // Found by Property 8: `delete` on an array element leaves a hole.
+    ["choices with a hole", { meta, variables: {}, nodes: { a: { lines: [], choices: [,] } } }],
+    ["node not object", { meta, variables: {}, nodes: { a: null } }],
+    ["start is a prototype key", { meta: { title: "T", start: "toString" }, variables: {}, nodes: {} }],
+  ];
+  for (const [name, input] of inputs) {
+    it(name, () => {
+      const d = validate(input);
+      expect(Array.isArray(d)).toBe(true);
+      expect(d.some((x) => x.severity === "error")).toBe(true);
+      expect(stats(input).nodeCount).toBe(0);
+    });
+  }
+  it("reports E000 with the location", () => {
+    expect(validate({})[0]?.code).toBe("E000");
+    expect(validate({})[0]?.message).toContain("structurally malformed");
   });
 });
