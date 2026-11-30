@@ -439,15 +439,15 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
           <div className="h-full">{centre}</div>
         ) : (
           <ResizablePanelGroup orientation="horizontal">
-            <ResizablePanel id="scenes" defaultSize="21%" minSize="15%" maxSize="32%">
+            <ResizablePanel id="scenes" defaultSize="20%" minSize={200} maxSize="32%">
               <SceneList story={story} selected={current} onSelect={selectAndShow} onAdd={addScene} diagnostics={diagnostics} />
             </ResizablePanel>
             <ResizableHandle withHandle />
-            <ResizablePanel id="editor" defaultSize="47%" minSize="30%">
+            <ResizablePanel id="editor" defaultSize="46%" minSize={420}>
               {centre}
             </ResizablePanel>
             <ResizableHandle withHandle />
-            <ResizablePanel id="preview" defaultSize="32%" minSize="24%" maxSize="46%">
+            <ResizablePanel id="preview" defaultSize="34%" minSize={412} maxSize="50%">
               <aside className="flex h-full min-h-0 flex-col gap-3 p-3">
                 <div className="flex items-center justify-between">
                   <h2 className="text-sm font-semibold">Live preview</h2>
