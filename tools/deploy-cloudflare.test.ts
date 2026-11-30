@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 // @ts-expect-error plain .mjs tool, no type declarations
-import { checkStaging, headersFile, metaCsp, parseArgs, scrub, writeHeaders, OLD_HOST } from "./deploy-cloudflare.mjs";
+import { checkStaging, GAME_CSP, headersFile, metaCsp, parseArgs, scrub, writeHeaders, OLD_HOST } from "./deploy-cloudflare.mjs";
 // @ts-expect-error plain .mjs tool, no type declarations
 import { APPS, redirectFiles, redirectHtml } from "./deploy-pages.mjs";
 // @ts-expect-error plain .mjs tool, no type declarations
@@ -59,6 +59,18 @@ describe("deploy-cloudflare", () => {
     expect(checkStaging(d)).toEqual([]);
   });
 
+  it("the landing page and both games get a CSP that forbids framing and network access", () => {
+    const h = headersFile({ studioCsp: "default-src 'self'", previewCsp: "default-src 'self'" });
+    for (const path of ["/", "/the-hollow/*", "/exam-dungeon/*"]) {
+      const block = h.split("\n\n").find((b) => b.startsWith(`${path}\n`));
+      expect(block, path).toContain(`Content-Security-Policy: ${GAME_CSP}`);
+      expect(block, path).toContain("X-Frame-Options: DENY");
+    }
+    expect(GAME_CSP).toContain("frame-ancestors 'none'");
+    expect(GAME_CSP).toContain("connect-src 'self'");
+    expect(GAME_CSP).not.toMatch(/script-src[^;]*unsafe/);
+  });
+
   it("refuses a staging folder that still names the old host or lacks headers", () => {
     const d = fakeStaging({ "studio/assets/x.js": `fetch("https://${OLD_HOST}/grimoire-kit/the-hollow/a.svg")` });
     expect(checkStaging(d)).toEqual(expect.arrayContaining(["_headers is missing", `studio/assets/x.js still names ${OLD_HOST}`]));
@@ -71,7 +83,7 @@ describe("deploy-cloudflare", () => {
 
   it("a header rule set never puts frame-ancestors twice", () => {
     const h = headersFile({ studioCsp: "default-src 'self'; frame-ancestors 'self'", previewCsp: "default-src 'self';" });
-    expect(h.match(/frame-ancestors/g)).toHaveLength(3);
+    expect(h.match(/frame-ancestors/g)).toHaveLength(6); // landing + two games + Studio + two preview paths
     expect(h).toContain("default-src 'self'; frame-ancestors 'none'");
     expect(h).toContain("default-src 'self'; frame-ancestors 'self'");
   });

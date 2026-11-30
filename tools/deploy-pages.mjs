@@ -83,8 +83,8 @@ export function landingHtml(apps = APPS) {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Grimoire Kit: two stories, one engine</title>
-    <meta name="description" content="Two playable apps built on Grimoire Kit, a zero-dependency story engine skeleton." />
+    <title>Grimoire Kit: three apps, one engine</title>
+    <meta name="description" content="Kiroween 2026, Skeleton Crew: one engine, three apps. The Studio, The Hollow and Exam Dungeon are built on Grimoire Kit, a zero-dependency story engine skeleton." />
     <meta name="theme-color" content="#0d0f1a" />
     <style>
       :root { color-scheme: dark; }
@@ -93,6 +93,7 @@ export function landingHtml(apps = APPS) {
       main { max-width: 60rem; margin: 0 auto; padding: 2.5rem 1.25rem; }
       h1 { font: 2rem/1.2 Baskerville, Garamond, Georgia, serif; margin: 0 0 .5rem; }
       p { margin: 0 0 2rem; color: #b9b6c9; }
+      p.tag { margin: 0 0 .75rem; color: #c9a6ff; font-weight: 600; }
       ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
       .card { display: block; color: inherit; text-decoration: none; background: #171a2b; border: 1px solid #2a2e48; border-radius: .5rem; overflow: hidden; }
       .card:hover, .card:focus-visible { border-color: #c9a6ff; }
@@ -107,7 +108,8 @@ export function landingHtml(apps = APPS) {
   <body>
     <main>
       <h1>Grimoire Kit</h1>
-      <p>A zero-dependency story engine skeleton, shown with two apps and an editor built on it. Pick one to play, or make your own.</p>
+      <p class="tag">Kiroween 2026, Skeleton Crew: one engine, three apps</p>
+      <p>A zero-dependency story engine skeleton, shown with an editor (the Studio) and two games built on it, The Hollow and Exam Dungeon. Pick one to play, or make your own.</p>
       <ul>
 ${cards}
       </ul>
