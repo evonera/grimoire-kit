@@ -12,7 +12,7 @@
  * plain choose/next, so the log keeps its older lines; upgrade by having
  * the engine tag history entries with the call that made them.
  */
-import { interpolate } from "@grimoire/engine";
+import { evaluate, initialVars, interpolate } from "@grimoire/engine";
 import type { Ending, HistoryEntry, Scene, Snapshot, Story, VarMap } from "@grimoire/engine";
 
 export interface LogLine {
@@ -90,4 +90,21 @@ export function deriveView(story: Story, snap: Snapshot): DerivedView {
     log,
     needsStep: !snap.ended && snap.lineIndex === 0,
   };
+}
+
+/**
+ * Choices to mark "Unlocked by something you did": visible now, with an `if` that is FALSE at the
+ * story's starting variables. A condition already true at the start (such as `lives > 0` on a
+ * retry) unlocked nothing, so it gets no mark. Choices are matched to their definitions by text,
+ * the first match winning, as before.
+ */
+export function unlockedChoices(story: Story, nodeId: string, choices: ReadonlyArray<{ text: string; index: number }>): Set<number> {
+  const set = new Set<number>();
+  const defs = story.nodes[nodeId]?.choices ?? [];
+  const start = initialVars(story.variables ?? {});
+  for (const c of choices) {
+    const cond = defs.find((d) => d.text === c.text)?.if;
+    if (cond && !evaluate(cond, start)) set.add(c.index);
+  }
+  return set;
 }

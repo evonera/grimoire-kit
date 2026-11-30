@@ -142,7 +142,7 @@ const mystery: Template = {
   id: "mystery",
   title: "Mystery",
   genre: "Mystery",
-  description: "A locked-room case. Clues are flags; the accusation needs proof.",
+  description: "A locked-room case. Find clues, question suspects, then name who did it.",
   cover: "covers/mystery.svg",
   scenes: 13,
   load: async () => absolutizeAssets(story(), siblingAppUrl("the-hollow")),

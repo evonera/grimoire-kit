@@ -32,7 +32,7 @@ export function SnippetMenu({ at, onEmpty, onSnippet, label = "Add", size = "sm"
             <DropdownMenuSeparator />
           </>
         )}
-        <DropdownMenuLabel className="text-xs text-muted-foreground">Insert after "{at}"</DropdownMenuLabel>
+        <DropdownMenuLabel className="text-xs text-muted-foreground">New scenes go after "{at}"; Dialogue exchange adds lines to it</DropdownMenuLabel>
         {SNIPPETS.map((s) => (
           <DropdownMenuItem key={s.id} onSelect={() => onSnippet(s.id)} className="items-start">
             {ICONS[s.id]}

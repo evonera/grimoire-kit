@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
 import { AlertCircle, FileUp, GraduationCap, Plus, Trash2 } from "lucide-react";
 import type { Story } from "@grimoire/engine";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
@@ -26,7 +27,7 @@ const blankQuestion = (): QuizQuestion => ({ prompt: "", answers: ["", "", "", "
 const ANSWER_HINTS = ["e.g. Rome", "e.g. Paris", "e.g. Madrid", "e.g. Berlin"];
 
 /** A form for teachers: questions in, a playable quiz story out (as a new project). */
-export function QuizBuilderDialog({ open, onOpenChange, onCreate }: { open: boolean; onOpenChange: (o: boolean) => void; onCreate: (s: Story) => void }) {
+export function QuizBuilderDialog({ open, onOpenChange, onCreate, returnFocus }: { open: boolean; onOpenChange: (o: boolean) => void; onCreate: (s: Story) => void; returnFocus?: RefObject<HTMLElement | null> }) {
   const [title, setTitle] = useState("");
   const [questions, setQuestions] = useState<QuizQuestion[]>(() => [blankQuestion()]);
   const [lives, setLives] = useState(3);
@@ -66,7 +67,15 @@ export function QuizBuilderDialog({ open, onOpenChange, onCreate }: { open: bool
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-3xl">
+      <DialogContent
+        className="max-h-[92vh] overflow-y-auto sm:max-w-3xl"
+        // Opened from a card, not a Radix trigger: give focus back to the card on close.
+        onCloseAutoFocus={(e) => {
+          if (!returnFocus?.current) return;
+          e.preventDefault();
+          returnFocus.current.focus();
+        }}
+      >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <GraduationCap className="size-4 text-primary" /> Quiz builder

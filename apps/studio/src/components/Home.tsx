@@ -45,6 +45,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
 
   const [draftOpen, setDraftOpen] = useState(false);
   const [quizOpen, setQuizOpen] = useState(false);
+  const quizCard = useRef<HTMLDivElement>(null);
   const { openSettings, client: ai } = useAi();
 
   const create = async (story: Story, aiDrafted?: string) => {
@@ -97,18 +98,20 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
           </Alert>
         )}
 
-        <Card size="sm" className="flex-row items-center gap-4 px-4 ring-primary/30">
-          <Sparkles className="size-6 shrink-0 text-primary" aria-hidden />
+        <Card size="sm" className="flex-col items-start gap-3 px-4 ring-primary/30 sm:flex-row sm:items-center sm:gap-4">
+          <Sparkles className="hidden size-6 shrink-0 text-primary sm:block" aria-hidden />
           <div className="grid min-w-0 flex-1 gap-0.5">
             <h2 className="text-sm font-semibold">Draft with AI</h2>
             <p className="text-sm text-muted-foreground">Describe an idea and get a playable first draft, checked by the validator. Uses your own Gemini key{ai.status.fake ? " (fake AI is on: no key, no cost)" : ""}.</p>
           </div>
-          <Button variant="outline" size="sm" onClick={openSettings}>
-            AI settings
-          </Button>
-          <Button size="sm" onClick={() => setDraftOpen(true)}>
-            <Sparkles /> Draft with AI
-          </Button>
+          <div className="flex shrink-0 gap-2">
+            <Button variant="outline" size="sm" onClick={openSettings}>
+              AI settings
+            </Button>
+            <Button size="sm" onClick={() => setDraftOpen(true)}>
+              <Sparkles /> Draft with AI
+            </Button>
+          </div>
         </Card>
 
         <section aria-labelledby="start-h" className="grid gap-3">
@@ -117,10 +120,11 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
           </h2>
           <p className="-mt-1 text-sm text-muted-foreground">Starters are short stories full of <span className="font-mono text-xs text-primary">[bracketed]</span> guidance: replace it with your own words and the game is yours.</p>
           <div className="grid grid-cols-1 items-start gap-3 min-[480px]:grid-cols-2 lg:grid-cols-4">
-            {TEMPLATES.filter((t) => (STARTER_IDS as readonly string[]).includes(t.id)).map((t) => (
+            {TEMPLATES.filter((t) => (STARTER_IDS as readonly string[]).includes(t.id) && t.id !== "quiz").map((t) => (
               <TemplateCard key={t.id} t={t} onPick={() => void fromTemplate(t)} />
             ))}
-            <Card size="sm" className="cursor-pointer gap-2 border border-dashed bg-transparent shadow-none ring-0 transition hover:border-primary/60" data-testid="quiz-builder" role="button" tabIndex={0} aria-label="Open the quiz builder" onClick={() => setQuizOpen(true)} onKeyDown={(e) => {
+            {/* The quiz entries sit together: the builder first, then the Study quiz starter. */}
+            <Card ref={quizCard} size="sm" className="cursor-pointer gap-2 border border-dashed bg-transparent shadow-none ring-0 transition hover:border-primary/60" data-testid="quiz-builder" role="button" tabIndex={0} aria-label="Open the quiz builder" onClick={() => setQuizOpen(true)} onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
                   setQuizOpen(true);
@@ -132,6 +136,9 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
                 <CardDescription>For teachers: type or paste questions, set lives and a pass mark, get a playable quiz.</CardDescription>
               </CardHeader>
             </Card>
+            {TEMPLATES.filter((t) => t.id === "quiz").map((t) => (
+              <TemplateCard key={t.id} t={t} onPick={() => void fromTemplate(t)} />
+            ))}
           </div>
           <h3 className="mt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Full examples to learn from</h3>
           <div className="grid grid-cols-1 items-start gap-3 min-[480px]:grid-cols-2 lg:grid-cols-4">
@@ -177,8 +184,9 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
               </EmptyHeader>
             </Empty>
           )}
+          {!!projects?.length && (
           <ItemGroup className="gap-2">
-            {projects?.map((p) => (
+            {projects.map((p) => (
               <Item key={p.id} variant="outline" size="sm">
                 <ItemContent>
                   <ItemTitle>
@@ -236,6 +244,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
               </Item>
             ))}
           </ItemGroup>
+          )}
         </section>
 
         <footer className="pb-4 text-xs text-muted-foreground">
@@ -266,7 +275,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
         </DialogContent>
       </Dialog>
       <Confirm state={confirm} onClose={() => setConfirm(null)} />
-      <QuizBuilderDialog open={quizOpen} onOpenChange={setQuizOpen} onCreate={(story) => void create(story)} />
+      <QuizBuilderDialog open={quizOpen} onOpenChange={setQuizOpen} returnFocus={quizCard} onCreate={(story) => void create(story)} />
       <DraftDialog open={draftOpen} onOpenChange={setDraftOpen} onCreate={(story, by) => void create(story, by)} />
     </div>
   );

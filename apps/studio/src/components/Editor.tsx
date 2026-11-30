@@ -51,7 +51,8 @@ import type { Update } from "./kit";
 
 /** Errors that would stop the player from running at all; the preview keeps the last good story past these. */
 const BLOCKING = new Set(["E000", "E001", "E002", "E011"]);
-const MIN_WIDTH = 1100;
+/** iPad landscape (1024 px) can edit: teachers use tablets. */
+const MIN_WIDTH = 1024;
 
 const fmtMb = (n: number) => `${(n / 1024 / 1024).toFixed(2)} MB`;
 
@@ -229,7 +230,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
     if (!r.ok) return void toast.error(r.message);
     update(() => r.story, undefined, `insert ${SNIPPETS.find((x) => x.id === sid)?.label.toLowerCase() ?? "snippet"}`);
     selectAndShow(r.focus);
-    toast.success(r.note);
+    toast.success(r.note, { action: { label: "Play from here", onClick: () => playFrom(r.focus) } });
   };
   const deleteScene = (id: Id) => {
     const r = deleteNode(story, id);

@@ -30,6 +30,7 @@ export function CastTab({ story, update, confirm, onGenerateSprite }: { story: S
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-72">
+                <p className="px-2 py-1.5 text-xs text-muted-foreground">Narration needs no speaker: leave a line's speaker on "Narrator".</p>
                 {CAST_PRESETS.map((p) => (
                   <DropdownMenuItem
                     key={p.id}

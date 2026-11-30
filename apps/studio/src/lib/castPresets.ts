@@ -11,7 +11,6 @@ export interface CastPreset {
 
 /** Archetypes with a placeholder name and a colour; no sprite (upload or generate one). */
 export const CAST_PRESETS: CastPreset[] = [
-  { id: "narrator", label: "Narrator", hint: "A voice that tells the story", speaker: { name: "[Narrator]", color: "#b9b6c9" } },
   { id: "detective", label: "Detective", hint: "Asks questions, finds clues", speaker: { name: "[Detective name]", color: "#c9a227" } },
   { id: "rival", label: "Rival", hint: "Wants the same thing as the hero", speaker: { name: "[Rival name]", color: "#e0704a" } },
   { id: "mentor", label: "Mentor", hint: "Teaches and warns", speaker: { name: "[Mentor name]", color: "#7fb38f" } },

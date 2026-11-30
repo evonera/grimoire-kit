@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import type { Story, VarMap } from "@grimoire/engine";
 import { useEngine } from "./useEngine.ts";
+import { unlockedChoices } from "./deriveView.ts";
 import { usePersisted } from "./usePersisted.ts";
 import { AudioManager } from "./AudioManager.tsx";
 import { SceneLayer } from "./SceneLayer.tsx";
@@ -215,14 +216,8 @@ export function GrimoirePlayer({
   }, [story]);
   const speakerColor = line?.speaker ? speakerColors[line.speaker] : undefined;
 
-  // Choices that only exist because their `if` holds get a small marker.
-  const unlocked = useMemo(() => {
-    const set = new Set<number>();
-    if (!choices) return set;
-    const defs = story.nodes[nodeId]?.choices ?? [];
-    for (const c of choices) if (defs.find((d) => d.text === c.text)?.if) set.add(c.index);
-    return set;
-  }, [choices, story, nodeId]);
+  // Choices that only exist because of something the player did get a small marker.
+  const unlocked = useMemo(() => (choices ? unlockedChoices(story, nodeId, choices) : new Set<number>()), [choices, story, nodeId]);
 
   const backdrop = useMemo(() => {
     const src = titleBackdrop(story);

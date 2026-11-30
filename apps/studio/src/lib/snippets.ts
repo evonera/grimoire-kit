@@ -22,12 +22,12 @@ export interface SnippetInfo {
 }
 
 export const SNIPPETS: SnippetInfo[] = [
-  { id: "dialogue", label: "Dialogue exchange", hint: "Three lines between two speakers, added to this scene." },
+  { id: "dialogue", label: "Dialogue exchange", hint: "Adds three lines between two speakers to this scene." },
   { id: "fork", label: "Choice fork", hint: "Two choices to two new scenes that meet again." },
-  { id: "gated", label: "Gated choice", hint: "A choice that needs a flag, plus a fallback that is always there." },
+  { id: "gated", label: "Gated choice", hint: "A choice that shows only after the player finds something, plus a way that is always open." },
   { id: "quiz", label: "Quiz question", hint: "A question, four answers, a retry scene and a score." },
-  { id: "stat_ending", label: "Stat check ending", hint: "Two endings split by a number variable." },
-  { id: "hub", label: "Loop-back hub", hint: "A place to explore two rooms and come back, then move on." },
+  { id: "stat_ending", label: "Score check ending", hint: "Two endings: a good one if the player scored enough, else the other." },
+  { id: "hub", label: "Explore and return", hint: "A place with two rooms to look around and come back from, then move on." },
 ];
 
 export type SnippetResult = { ok: true; story: Story; focus: Id; added: Id[]; note: string } | { ok: false; message: string };
@@ -75,8 +75,21 @@ function twoSpeakers(story: Story): { story: Story; a: Id; b: Id } {
 
 const put = (story: Story, nodes: Record<Id, Node>): Story => ({ ...story, nodes: { ...story.nodes, ...nodes } });
 
-/** Insert snippet `id` after scene `at`. */
+/** Insert snippet `id` after scene `at`. Its new scenes are listed right after `at`. */
 export function insertSnippet(story: Story, at: Id, id: SnippetId): SnippetResult {
+  const r = insertRaw(story, at, id);
+  if (!r.ok || !r.added.length) return r;
+  const fresh = new Set(r.added);
+  const nodes: Story["nodes"] = {};
+  for (const [k, n] of Object.entries(r.story.nodes)) {
+    if (fresh.has(k)) continue;
+    nodes[k] = n;
+    if (k === at) for (const a of r.added) nodes[a] = r.story.nodes[a] as Node;
+  }
+  return { ...r, story: { ...r.story, nodes } };
+}
+
+function insertRaw(story: Story, at: Id, id: SnippetId): SnippetResult {
   const host = story.nodes[at];
   if (!host) return { ok: false, message: `Scene "${at}" does not exist.` };
   const room = LIMITS.scenes - Object.keys(story.nodes).length;

@@ -106,7 +106,7 @@ describe("snippets", () => {
 describe("cast presets", () => {
   it("adds every preset with a placeholder name, a colour, no sprite, and a free id", async () => {
     const { CAST_PRESETS, addPreset } = await import("../src/lib/castPresets.ts");
-    expect(CAST_PRESETS.map((p) => p.label)).toEqual(["Narrator", "Detective", "Rival", "Mentor", "Companion", "Antagonist", "Ship AI"]);
+    expect(CAST_PRESETS.map((p) => p.label)).toEqual(["Detective", "Rival", "Mentor", "Companion", "Antagonist", "Ship AI"]);
     let s = blankStory("Cast");
     for (const p of CAST_PRESETS) {
       const r = addPreset(s, p.id)!;
@@ -121,5 +121,18 @@ describe("cast presets", () => {
     expect(Object.keys(again.story.speakers!)).toHaveLength(Object.keys(s.speakers!).length + 1);
     expect(addPreset(s, "nope")).toBeNull();
     expect(validate(again.story).filter((p) => p.severity === "error")).toEqual([]);
+  });
+});
+
+describe("snippet order", () => {
+  it("lists new scenes right after the host scene", () => {
+    const s = blankStory("Order");
+    const keys = Object.keys(s.nodes);
+    const at = keys[0]!;
+    const r = insertSnippet(s, at, "fork");
+    if (!r.ok) throw new Error(r.message);
+    const after = Object.keys(r.story.nodes);
+    expect(after.slice(0, 1 + r.added.length)).toEqual([at, ...r.added]);
+    expect(after.slice(1 + r.added.length)).toEqual(keys.slice(1));
   });
 });
