@@ -1,5 +1,6 @@
-/* Grimoire Kit — default CSS custom properties.
-   Override all of these by passing a ThemeConfig to GrimoirePlayer.      */
+/* Grimoire Kit: all UI styling, plain CSS, no build-time dependencies.
+   Every colour comes from a --gk-* custom property. Override any of them
+   by passing a ThemeConfig to GrimoirePlayer (or in your own stylesheet). */
 
 :root {
   --gk-bg: #1a1a2e;
@@ -9,15 +10,320 @@
   --gk-choice-bg: rgba(255, 255, 255, 0.07);
   --gk-choice-text: #e8e8e8;
   --gk-font: system-ui, sans-serif;
+
+  /* Added in the UI fixes; every one has a default, so old themes keep working. */
+  --gk-choice-hover-bg: rgba(255, 255, 255, 0.16);
+  --gk-muted: rgba(232, 232, 232, 0.65);
+  --gk-focus: #ffffff;
+  --gk-radius: 8px;
+  --gk-gap: 12px;
+  --gk-content-width: 760px;
 }
 
-/* Typewriter caret animation */
+/* ── Player shell ──────────────────────────────────────────────────── */
+
+.gk-player {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  font-family: var(--gk-font);
+  background: var(--gk-bg);
+  color: var(--gk-text);
+}
+.gk-player *,
+.gk-player *::before,
+.gk-player *::after {
+  box-sizing: border-box;
+}
+
+.gk-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.gk-hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  padding: 10px 12px;
+  pointer-events: none;
+}
+.gk-hud > * {
+  pointer-events: auto;
+}
+
+/* Content column pinned to the bottom of the viewport. */
+.gk-ui {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gk-gap);
+  width: 100%;
+  max-width: var(--gk-content-width);
+  max-height: 100dvh;
+  margin: 0 auto;
+  padding: 12px;
+  overflow-y: auto;
+}
+
+/* ── Panels ────────────────────────────────────────────────────────── */
+
+.gk-panel {
+  background: var(--gk-panel);
+  color: var(--gk-text);
+  border: 1px solid var(--gk-accent);
+  border-radius: var(--gk-radius);
+  padding: 12px;
+}
+.gk-muted {
+  color: var(--gk-muted);
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.gk-dialogue {
+  background: var(--gk-panel);
+  color: var(--gk-text);
+  border: 1px solid var(--gk-accent);
+  border-radius: var(--gk-radius);
+  padding: 14px 16px;
+  cursor: pointer;
+}
+.gk-dialogue__speaker {
+  margin-bottom: 6px;
+  font-weight: 700;
+  color: var(--gk-accent);
+}
+.gk-dialogue__text {
+  margin: 0;
+  min-height: 3em;
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+.gk-caret {
+  display: inline-block;
+  width: 0.5em;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: var(--gk-accent);
+  animation: gk-blink 0.7s step-end infinite;
+}
+
+/* ── Choices ───────────────────────────────────────────────────────── */
+
+.gk-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gk-choice {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 16px;
+  text-align: left;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.4;
+  color: var(--gk-choice-text);
+  background: var(--gk-choice-bg);
+  border: 1px solid var(--gk-accent);
+  border-radius: var(--gk-radius);
+  cursor: pointer;
+  transition: background 0.12s, transform 0.12s;
+}
+.gk-choice__key {
+  flex: none;
+  min-width: 1.4em;
+  color: var(--gk-accent);
+  font-weight: 700;
+}
+.gk-choice:hover {
+  background: var(--gk-choice-hover-bg);
+  transform: translateX(3px);
+}
+
+/* ── Buttons and toolbar ───────────────────────────────────────────── */
+
+.gk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--gk-choice-text);
+  background: var(--gk-panel);
+  border: 1px solid var(--gk-accent);
+  border-radius: var(--gk-radius);
+  cursor: pointer;
+}
+.gk-btn:hover:not(:disabled) {
+  background: var(--gk-choice-hover-bg);
+}
+.gk-btn[aria-pressed="true"] {
+  background: var(--gk-accent);
+  color: var(--gk-bg);
+}
+.gk-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.gk-btn--primary {
+  background: var(--gk-accent);
+  color: var(--gk-bg);
+  font-weight: 700;
+}
+
+.gk-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.gk-tool {
+  flex: 1 1 auto;
+  min-height: 38px;
+  padding: 6px 8px;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+/* Visible focus ring everywhere. */
+.gk-player button:focus-visible,
+.gk-player input:focus-visible,
+.gk-player [tabindex]:focus-visible {
+  outline: 3px solid var(--gk-focus);
+  outline-offset: 2px;
+}
+
+/* ── Ending ────────────────────────────────────────────────────────── */
+
+.gk-ending {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 24px 16px;
+  text-align: center;
+}
+.gk-ending__label {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--gk-accent);
+}
+.gk-ending__title {
+  font-size: 1.25rem;
+}
+.gk-ending__kind {
+  font-size: 0.9rem;
+  text-transform: capitalize;
+  color: var(--gk-muted);
+}
+.gk-ending__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* ── Log, settings, saves, map ─────────────────────────────────────── */
+
+.gk-history {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 40vh;
+  max-height: 40dvh;
+  overflow-y: auto;
+}
+.gk-history__line {
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+.gk-history__speaker {
+  font-weight: 700;
+  color: var(--gk-accent);
+}
+
+.gk-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.gk-settings__speed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+.gk-settings__speed input {
+  accent-color: var(--gk-accent);
+}
+.gk-settings__value {
+  min-width: 4.5em;
+  font-variant-numeric: tabular-nums;
+}
+
+.gk-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.gk-slots__slot {
+  display: flex;
+  gap: 4px;
+}
+
+.gk-map {
+  max-height: 40vh;
+  max-height: 40dvh;
+  overflow: auto;
+  padding: 8px;
+}
+
+/* ── Audio prompt ──────────────────────────────────────────────────── */
+
+.gk-sound-prompt {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--gk-choice-text);
+  background: var(--gk-panel);
+  border: 1px solid var(--gk-accent);
+  border-radius: var(--gk-radius);
+  cursor: pointer;
+}
+
+/* ── Motion ────────────────────────────────────────────────────────── */
+
 @keyframes gk-blink {
   0%, 100% { opacity: 1; }
-  50%       { opacity: 0; }
+  50%      { opacity: 0; }
 }
 
-/* fx classes — apps decide the look */
+/* fx classes: apps decide the look */
 .gk-fx-glitch {
   animation: gk-glitch 0.4s steps(2) infinite;
 }
@@ -51,7 +357,32 @@
 @media (prefers-reduced-motion: reduce) {
   .gk-fx-glitch,
   .gk-fx-flicker,
-  .gk-fx-shake {
+  .gk-fx-shake,
+  .gk-caret {
     animation: none;
+  }
+  .gk-choice {
+    transition: none;
+  }
+  .gk-choice:hover {
+    transform: none;
+  }
+}
+
+/* ── Wider screens ─────────────────────────────────────────────────── */
+
+@media (min-width: 640px) {
+  .gk-ui {
+    padding: 20px;
+  }
+  .gk-dialogue {
+    padding: 18px 22px;
+  }
+  .gk-dialogue__text {
+    font-size: 1.15rem;
+  }
+  .gk-tool {
+    flex: 0 1 auto;
+    padding: 6px 14px;
   }
 }

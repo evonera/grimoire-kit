@@ -1,93 +1,68 @@
 /**
- * DialogueBox: renders the current line with speaker name and a
- * typewriter reveal. Clicking the box completes the text instantly.
+ * DialogueBox: the current line with speaker name and a typewriter reveal.
+ * `apiRef.advance()` finishes the reveal first, then calls `onNext`.
+ * With `instant` (reduced motion, skip) the full text shows at once.
+ * The text region is `aria-live="polite"` so screen readers hear new lines.
  */
 import { useEffect, useRef, useState } from "react";
+import type { MutableRefObject } from "react";
 import type { LineView } from "./useEngine.ts";
+
+export interface DialogueApi {
+  advance: () => void;
+}
 
 interface DialogueBoxProps {
   line: LineView | null;
   speakerColor?: string;
   charsPerSec: number;
-  onRevealDone: () => void;
+  instant: boolean;
+  onNext: () => void;
+  apiRef: MutableRefObject<DialogueApi | null>;
 }
 
-export function DialogueBox({ line, speakerColor, charsPerSec, onRevealDone }: DialogueBoxProps) {
-  const [shown, setShown] = useState(0);
+export function DialogueBox({ line, speakerColor, charsPerSec, instant, onNext, apiRef }: DialogueBoxProps) {
   const full = line?.text ?? "";
-  const doneRef = useRef(false);
+  const [shown, setShown] = useState(0);
+  const complete = instant || shown >= full.length;
+  const completeRef = useRef(complete);
+  completeRef.current = complete;
 
-  // Reset the reveal whenever a new line arrives.
-  useEffect(() => {
-    setShown(full.length > 0 ? 1 : 0);
-    doneRef.current = false;
-  }, [full]);
+  // Restart the reveal whenever a new line arrives (reset during render, no stale frame).
+  const [prevLine, setPrevLine] = useState(line);
+  if (prevLine !== line) {
+    setPrevLine(line);
+    setShown(0);
+  }
 
-  // Advance the reveal with an interval sized to the speed (chars/sec).
   useEffect(() => {
-    if (!line || full.length === 0) return;
+    if (instant || !line || full.length === 0) return;
     const ms = Math.max(10, 1000 / Math.max(1, charsPerSec));
     const t = window.setInterval(() => {
       setShown((s) => {
-        if (s >= full.length) {
-          window.clearInterval(t);
-          return s;
-        }
+        if (s >= full.length) { window.clearInterval(t); return s; }
         return s + 1;
       });
     }, ms);
     return () => window.clearInterval(t);
-  }, [line, full, charsPerSec]);
+  }, [line, full, charsPerSec, instant]);
 
-  useEffect(() => {
-    if (line && shown >= full.length && full.length > 0 && !doneRef.current) {
-      doneRef.current = true;
-      onRevealDone();
-    }
-  }, [shown, full, line, onRevealDone]);
+  apiRef.current = {
+    advance: () => (completeRef.current ? onNext() : setShown(full.length)),
+  };
+  useEffect(() => () => { apiRef.current = null; }, [apiRef]);
 
   if (!line) return null;
-  const revealed = full.slice(0, Math.max(1, shown));
-  const complete = shown >= full.length;
-
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      aria-label="Dialogue. Click to reveal full text."
-      onClick={() => setShown(full.length)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") setShown(full.length);
-      }}
-      className="gk-dialogue mx-auto w-full max-w-3xl cursor-pointer rounded-lg border p-4 md:p-6"
-      style={{
-        background: "var(--gk-panel)",
-        borderColor: "var(--gk-accent)",
-        color: "var(--gk-text)",
-      }}
-    >
+    <div className="gk-dialogue" onClick={() => apiRef.current?.advance()}>
       {line.speaker && (
-        <div
-          className="mb-2 font-bold"
-          style={{ color: speakerColor ?? "var(--gk-accent)" }}
-        >
+        <div className="gk-dialogue__speaker" style={speakerColor ? { color: speakerColor } : undefined}>
           {line.speaker}
         </div>
       )}
-      <p className="text-base leading-relaxed md:text-lg" style={{ minHeight: "3em" }}>
-        {revealed}
-        {!complete && (
-          <span
-            aria-hidden
-            className="ml-0.5 inline-block"
-            style={{
-              width: "0.5em",
-              height: "1em",
-              background: "var(--gk-accent)",
-              animation: "gk-blink 0.7s step-end infinite",
-            }}
-          />
-        )}
+      <p className="gk-dialogue__text" aria-live="polite">
+        {complete ? full : full.slice(0, Math.max(1, shown))}
+        {!complete && <span aria-hidden className="gk-caret" />}
       </p>
     </div>
   );

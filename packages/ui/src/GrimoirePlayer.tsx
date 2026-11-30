@@ -1,15 +1,18 @@
 /**
  * GrimoirePlayer: top-level component.
  * Accepts a Story, an optional ThemeConfig, and optional autoStart.
- * Applies theme custom properties inline so apps never need to touch theme.css.
+ * The theme is applied as inline CSS custom properties (`--gk-*`), so apps
+ * never need to touch theme.css. All styling lives in theme.css.
  */
-import { useCallback, useRef, useState } from "react";
-import type { CSSProperties } from "react";
-import type { Story } from "@grimoire/engine";
+import { useEffect, useRef, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import type { Story, VarMap } from "@grimoire/engine";
 import { useEngine } from "./useEngine.ts";
+import { usePersisted } from "./usePersisted.ts";
 import { AudioManager } from "./AudioManager.tsx";
 import { SceneLayer } from "./SceneLayer.tsx";
 import { DialogueBox } from "./DialogueBox.tsx";
+import type { DialogueApi } from "./DialogueBox.tsx";
 import { ChoiceMenu } from "./ChoiceMenu.tsx";
 import { HistoryPanel } from "./HistoryPanel.tsx";
 import { SettingsPanel } from "./SettingsPanel.tsx";
@@ -19,209 +22,201 @@ import { StoryMap } from "./StoryMap.tsx";
 /** Mapping from CSS variable name to value. e.g. { "--gk-bg": "#0d0d1a" } */
 export type ThemeConfig = Record<string, string>;
 
+/** What an app's HUD renderer receives: current variables and node id. */
+export interface HudContext {
+  vars: VarMap;
+  nodeId: string;
+}
+
 interface GrimoirePlayerProps {
   story: Story;
   theme?: ThemeConfig;
   autoStart?: boolean;
   /** Base URL for asset paths (default ""). Applied as prefix to img/audio src. */
   assetBase?: string;
+  /**
+   * Slot for app-specific heads-up display (torch bar, score, ...).
+   * Called on every state change; the result is drawn in a top overlay.
+   * The UI package knows nothing about what the variables mean.
+   */
+  renderHud?: (ctx: HudContext) => ReactNode;
+  /** Show the story-map button (default true). Hide it to avoid spoilers. */
+  showMap?: boolean;
 }
 
-type Panel = "none" | "history" | "map" | "settings";
+type Panel = "none" | "history" | "map" | "saves" | "settings";
 
 const DEFAULT_CHARS_PER_SEC = 40;
+const SKIP_DELAY_MS = 60;
 
-export function GrimoirePlayer({ story, theme, autoStart = true, assetBase = "" }: GrimoirePlayerProps) {
-  const {
-    engine,
-    line,
-    scene,
-    choices,
-    ending,
-    history,
-    canRollback,
-    step,
-    choose,
-    warp,
-    rollback,
-    skipAhead,
-  } = useEngine(story, autoStart);
+function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(
+    () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true,
+  );
+  useEffect(() => {
+    const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    if (!mq) return;
+    const on = () => setReduced(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return reduced;
+}
+
+interface ToolButtonProps {
+  icon: string;
+  label: string;
+  onClick: () => void;
+  pressed?: boolean;
+  disabled?: boolean;
+  title?: string;
+}
+
+function ToolButton({ icon, label, onClick, pressed, disabled, title }: ToolButtonProps) {
+  return (
+    <button
+      type="button"
+      className="gk-btn gk-tool"
+      onClick={onClick}
+      aria-pressed={pressed}
+      disabled={disabled}
+      title={title}
+    >
+      <span aria-hidden>{icon}</span>
+      <span>{label}</span>
+    </button>
+  );
+}
+
+export function GrimoirePlayer({
+  story,
+  theme,
+  autoStart = true,
+  assetBase = "",
+  renderHud,
+  showMap = true,
+}: GrimoirePlayerProps) {
+  const { engine, line, scene, choices, ending, vars, nodeId, history, canRollback, step, choose, warp, rollback, restart, load } =
+    useEngine(story, autoStart);
 
   const [panel, setPanel] = useState<Panel>("none");
-  const [muted, setMuted] = useState(false);
-  const [skip, setSkip] = useState(false);
-  const [charsPerSec, setCharsPerSec] = useState(DEFAULT_CHARS_PER_SEC);
-  const revealDoneRef = useRef(false);
+  const [muted, setMuted] = usePersisted<boolean>("muted", false);
+  const [skip, setSkip] = usePersisted<boolean>("skip", false);
+  const [charsPerSec, setCharsPerSec] = usePersisted<number>("speed", DEFAULT_CHARS_PER_SEC);
+  const reducedMotion = usePrefersReducedMotion();
+  const dialogueApi = useRef<DialogueApi | null>(null);
 
   const togglePanel = (p: Panel) => setPanel((cur) => (cur === p ? "none" : p));
 
-  // When skip is on and the dialogue finishes revealing, advance.
-  const onRevealDone = useCallback(() => {
-    if (skip && !revealDoneRef.current && choices === null && ending === null) {
-      revealDoneRef.current = true;
-      setTimeout(() => { revealDoneRef.current = false; step(); }, 300);
+  /** Finish the typewriter first; a second press goes to the next line. */
+  const advance = () => (dialogueApi.current ? dialogueApi.current.advance() : step());
+
+  // Skip: fast-forward through lines, stop at the first choice or ending.
+  // The timer is cleared whenever skip turns off, the line changes or the player unmounts.
+  useEffect(() => {
+    if (!skip) return;
+    if (choices !== null || ending !== null) {
+      setSkip(false);
+      return;
     }
-  }, [skip, choices, ending, step]);
+    const t = window.setTimeout(step, SKIP_DELAY_MS);
+    return () => window.clearTimeout(t);
+  }, [skip, line, choices, ending, step, setSkip]);
+
+  // Keyboard: Space/Enter advance, 1-9 pick a choice.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || ending) return;
+      const el = e.target instanceof HTMLElement ? e.target : null;
+      if (el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName))) return;
+      if (choices) {
+        const i = /^[1-9]$/.test(e.key) ? Number(e.key) - 1 : -1;
+        const c = choices[i];
+        if (c) {
+          e.preventDefault();
+          choose(c.index);
+        }
+        return;
+      }
+      if ((e.key === " " || e.key === "Enter") && el?.tagName !== "BUTTON") {
+        e.preventDefault();
+        advance();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   // Map current scene's music/sfx to asset paths
   const musicSrc = scene?.music ? story.assets?.music?.[scene.music] : undefined;
   const sfxSrc = scene?.sfx ? story.assets?.sfx?.[scene.sfx] : undefined;
-  const musicFullSrc = musicSrc ? `${assetBase}${musicSrc}` : undefined;
-  const sfxFullSrc = sfxSrc ? `${assetBase}${sfxSrc}` : undefined;
 
-  // Speaker color lookup for the current line
-  const speakerColorMap = story.speakers ?? {};
-  const currentSpeakerColor = line?.speaker
-    ? Object.entries(speakerColorMap).find(([, sp]) => sp.name === line.speaker)?.[1]?.color
+  const speakerColor = line?.speaker
+    ? Object.values(story.speakers ?? {}).find((sp) => sp.name === line.speaker)?.color
     : undefined;
 
-  const themeStyle = theme as CSSProperties | undefined;
-
   return (
-    <div
-      className="gk-player relative flex flex-col"
-      style={{
-        fontFamily: "var(--gk-font)",
-        background: "var(--gk-bg)",
-        color: "var(--gk-text)",
-        minHeight: "100dvh",
-        ...themeStyle,
-      }}
-    >
-      <AudioManager musicSrc={musicFullSrc} sfxSrc={sfxFullSrc} muted={muted} />
+    <div className="gk-player" style={theme as CSSProperties | undefined}>
+      <AudioManager
+        musicSrc={musicSrc ? `${assetBase}${musicSrc}` : undefined}
+        sfxKey={scene}
+        sfxSrc={sfxSrc ? `${assetBase}${sfxSrc}` : undefined}
+        muted={muted}
+      />
 
-      {/* Scene background */}
       <SceneLayer scene={scene} assets={story.assets} baseUrl={assetBase} />
 
-      {/* Main content overlay */}
-      <div className="relative z-10 flex flex-1 flex-col justify-end gap-4 p-4 md:p-6">
+      {renderHud && <div className="gk-hud">{renderHud({ vars, nodeId })}</div>}
 
-        {/* Ending screen */}
+      <div className="gk-ui">
         {ending && (
-          <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-4 rounded-lg border p-8 text-center"
-            style={{ background: "var(--gk-panel)", borderColor: "var(--gk-accent)" }}>
-            <div className="text-2xl font-bold" style={{ color: "var(--gk-accent)" }}>
-              The End
+          <div className="gk-panel gk-ending" role="status">
+            <div className="gk-ending__label">The End</div>
+            <div className="gk-ending__title">{ending.title}</div>
+            {ending.kind && <div className="gk-ending__kind">{ending.kind} ending</div>}
+            <div className="gk-ending__actions">
+              <button type="button" className="gk-btn gk-btn--primary" autoFocus onClick={restart}>
+                Play again
+              </button>
+              <button type="button" className="gk-btn" onClick={rollback} disabled={!canRollback}>
+                Back
+              </button>
             </div>
-            <div className="text-xl">{ending.title}</div>
-            {ending.kind && (
-              <div className="text-sm capitalize opacity-70">{ending.kind} ending</div>
-            )}
           </div>
         )}
 
-        {/* Dialogue */}
         {!ending && (
           <DialogueBox
             line={line}
-            speakerColor={currentSpeakerColor}
+            speakerColor={speakerColor}
             charsPerSec={charsPerSec}
-            onRevealDone={onRevealDone}
+            instant={reducedMotion || skip}
+            onNext={step}
+            apiRef={dialogueApi}
           />
         )}
 
-        {/* Choices */}
-        {!ending && choices && (
-          <ChoiceMenu choices={choices} onChoose={choose} />
-        )}
+        {!ending && <ChoiceMenu choices={choices} onChoose={choose} />}
 
-        {/* Controls toolbar */}
-        {!ending && (
-          <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-2">
-            <div className="flex gap-2">
-              {/* Step / advance */}
-              {!choices && !ending && (
-                <button
-                  type="button"
-                  onClick={step}
-                  className="rounded-md border px-3 py-1 text-sm"
-                  style={{
-                    background: "var(--gk-choice-bg)",
-                    color: "var(--gk-choice-text)",
-                    borderColor: "var(--gk-accent)",
-                  }}
-                  aria-label="Advance to next line"
-                >
-                  ▶ Next
-                </button>
-              )}
-              {/* Rollback */}
-              <button
-                type="button"
-                onClick={rollback}
-                disabled={!canRollback}
-                className="rounded-md border px-3 py-1 text-sm disabled:opacity-40"
-                style={{
-                  background: "var(--gk-choice-bg)",
-                  color: "var(--gk-choice-text)",
-                  borderColor: "var(--gk-accent)",
-                }}
-                aria-label="Go back one step"
-              >
-                ← Back
-              </button>
-              {/* Skip ahead */}
-              <button
-                type="button"
-                onClick={skipAhead}
-                className="rounded-md border px-3 py-1 text-sm"
-                style={{
-                  background: "var(--gk-choice-bg)",
-                  color: "var(--gk-choice-text)",
-                  borderColor: "var(--gk-accent)",
-                }}
-                aria-label="Fast-forward to next choice"
-              >
-                ⏭ Skip
-              </button>
-            </div>
-            <div className="flex gap-2">
-              <button type="button" onClick={() => togglePanel("history")}
-                className="rounded-md border px-2 py-1 text-xs"
-                aria-pressed={panel === "history"}
-                style={{
-                  background: panel === "history" ? "var(--gk-accent)" : "var(--gk-choice-bg)",
-                  color: panel === "history" ? "var(--gk-bg)" : "var(--gk-choice-text)",
-                  borderColor: "var(--gk-accent)",
-                }}>
-                📜 Log
-              </button>
-              <button type="button" onClick={() => togglePanel("map")}
-                className="rounded-md border px-2 py-1 text-xs"
-                aria-pressed={panel === "map"}
-                style={{
-                  background: panel === "map" ? "var(--gk-accent)" : "var(--gk-choice-bg)",
-                  color: panel === "map" ? "var(--gk-bg)" : "var(--gk-choice-text)",
-                  borderColor: "var(--gk-accent)",
-                }}>
-                🗺 Map
-              </button>
-              <button type="button" onClick={() => togglePanel("settings")}
-                className="rounded-md border px-2 py-1 text-xs"
-                aria-pressed={panel === "settings"}
-                style={{
-                  background: panel === "settings" ? "var(--gk-accent)" : "var(--gk-choice-bg)",
-                  color: panel === "settings" ? "var(--gk-bg)" : "var(--gk-choice-text)",
-                  borderColor: "var(--gk-accent)",
-                }}>
-                ⚙ Settings
-              </button>
-              <SaveSlots
-                engine={engine}
-                storyId={story.meta.title.toLowerCase().replace(/\s+/g, "-")}
-                onLoad={() => step()}
-              />
-            </div>
-          </div>
-        )}
-
-        {/* Slide-in panels */}
         {panel === "history" && <HistoryPanel history={history} />}
-        {panel === "map" && (
+        {panel === "map" && showMap && (
           <StoryMap
             story={story}
-            currentNodeId={engine.state.nodeId}
-            onWarp={(nodeId) => { warp(nodeId); setPanel("none"); }}
+            currentNodeId={nodeId}
+            onWarp={(id) => {
+              warp(id);
+              setPanel("none");
+            }}
+          />
+        )}
+        {panel === "saves" && (
+          <SaveSlots
+            engine={engine}
+            storyId={story.meta.title.toLowerCase().replace(/\s+/g, "-")}
+            onLoad={(snap) => {
+              load(snap);
+              setPanel("none");
+            }}
           />
         )}
         {panel === "settings" && (
@@ -234,6 +229,23 @@ export function GrimoirePlayer({ story, theme, autoStart = true, assetBase = "" 
             onSkip={setSkip}
           />
         )}
+
+        <div className="gk-toolbar" role="toolbar" aria-label="Player controls">
+          {!ending && !choices && <ToolButton icon="▶" label="Next" onClick={advance} title="Next (Space)" />}
+          <ToolButton icon="←" label="Back" onClick={rollback} disabled={!canRollback} />
+          <ToolButton
+            icon="⏩"
+            label="Skip"
+            onClick={() => setSkip(!skip)}
+            pressed={skip}
+            disabled={!!ending}
+            title="Fast-forward until a choice or ending"
+          />
+          <ToolButton icon="📜" label="Log" onClick={() => togglePanel("history")} pressed={panel === "history"} />
+          {showMap && <ToolButton icon="🗺" label="Map" onClick={() => togglePanel("map")} pressed={panel === "map"} />}
+          <ToolButton icon="💾" label="Saves" onClick={() => togglePanel("saves")} pressed={panel === "saves"} />
+          <ToolButton icon="⚙" label="Settings" onClick={() => togglePanel("settings")} pressed={panel === "settings"} />
+        </div>
       </div>
     </div>
   );

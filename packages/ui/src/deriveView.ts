@@ -1,0 +1,81 @@
+/**
+ * deriveView: a pure function from (story, engine snapshot) to what the
+ * player should show. The on-screen line, scene, ending, vars and the
+ * line log are all computed from engine state, so Load, Back and Play
+ * again can never leave the log out of step with the screen.
+ *
+ * Reading the snapshot: a step that emits line k goes from an entry with
+ * lineIndex k to the next entry (or the current state) with lineIndex k+1
+ * in the same node. That pair is the only way a line enters the log.
+ *
+ * shortcut: a warp from a node whose lines are all shown looks like a
+ * plain choose/next, so the log keeps its older lines; upgrade by having
+ * the engine tag history entries with the call that made them.
+ */
+import { interpolate } from "@grimoire/engine";
+import type { Ending, HistoryEntry, Scene, Snapshot, Story, VarMap } from "@grimoire/engine";
+
+export interface LogLine {
+  speaker?: string;
+  text: string;
+}
+
+export interface DerivedView {
+  /** The line on screen, or null when none is shown yet (needs a step). */
+  line: LogLine | null;
+  scene: Scene | null;
+  ending: Ending | null;
+  vars: VarMap;
+  /** Every line shown on the current path, oldest first. */
+  log: LogLine[];
+  /** True when the node was entered but nothing was shown: call step(). */
+  needsStep: boolean;
+}
+
+function lineAt(story: Story, e: HistoryEntry): LogLine | null {
+  const l = story.nodes[e.nodeId]?.lines[e.lineIndex];
+  if (!l) return null;
+  const speaker = l.speaker ? (story.speakers?.[l.speaker]?.name ?? l.speaker) : undefined;
+  return { speaker, text: interpolate(l.text, e.vars) };
+}
+
+export function deriveView(story: Story, snap: Snapshot): DerivedView {
+  const entries: HistoryEntry[] = [...snap.history, snap];
+  let log: LogLine[] = [];
+  for (let i = 0; i + 1 < entries.length; i++) {
+    const h = entries[i] as HistoryEntry;
+    const n = entries[i + 1] as HistoryEntry;
+    if (h.ended) {
+      log = []; // a restart after an ending begins a fresh log
+      continue;
+    }
+    const node = story.nodes[h.nodeId];
+    if (!node || h.lineIndex >= node.lines.length) continue; // choose / next / ending
+    if (n.nodeId === h.nodeId && n.lineIndex === h.lineIndex + 1) {
+      const l = lineAt(story, h);
+      if (l) log.push(l);
+    } else {
+      log = []; // a warp: the old path is gone
+    }
+  }
+
+  let scene: Scene | null = null;
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const s = story.nodes[(entries[i] as HistoryEntry).nodeId]?.scene;
+    if (s) { scene = s; break; }
+  }
+
+  const node = story.nodes[snap.nodeId];
+  const ending = snap.ended ? (node?.ending ?? null) : null;
+  // Shown directly from the state, so a save with no history still redisplays its line.
+  const shown =
+    !snap.ended && snap.lineIndex > 0 ? lineAt(story, { ...snap, lineIndex: snap.lineIndex - 1 }) : null;
+  return {
+    line: shown,
+    scene,
+    ending,
+    vars: snap.vars,
+    log,
+    needsStep: !snap.ended && snap.lineIndex === 0,
+  };
+}

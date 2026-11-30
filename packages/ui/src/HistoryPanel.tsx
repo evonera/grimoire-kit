@@ -1,5 +1,5 @@
 /**
- * HistoryPanel: scrollable list of past lines (for skip-back review).
+ * HistoryPanel: scrollable list of the lines on the current path.
  */
 import { useEffect, useRef } from "react";
 import type { HistoryEntry } from "./useEngine.ts";
@@ -12,29 +12,15 @@ export function HistoryPanel({ history }: HistoryPanelProps) {
   const endRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    endRef.current?.scrollIntoView({ block: "end" });
   }, [history.length]);
 
   return (
-    <div
-      aria-label="Line history"
-      className="gk-history flex max-h-64 flex-col gap-2 overflow-y-auto rounded-lg border p-3"
-      style={{
-        background: "var(--gk-panel)",
-        borderColor: "var(--gk-accent)",
-        color: "var(--gk-text)",
-      }}
-    >
-      {history.length === 0 && (
-        <p className="text-sm opacity-60">No lines yet.</p>
-      )}
+    <div aria-label="Line history" className="gk-panel gk-history">
+      {history.length === 0 && <p className="gk-muted">No lines yet.</p>}
       {history.map((h) => (
-        <div key={h.key} className="text-sm leading-snug">
-          {h.speaker && (
-            <span className="mr-1 font-bold" style={{ color: "var(--gk-accent)" }}>
-              {h.speaker}:
-            </span>
-          )}
+        <div key={h.key} className="gk-history__line">
+          {h.speaker && <span className="gk-history__speaker">{h.speaker}: </span>}
           {h.text}
         </div>
       ))}
