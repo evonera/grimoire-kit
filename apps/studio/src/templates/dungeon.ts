@@ -1,6 +1,6 @@
 import type { Story } from "@grimoire/engine";
 import { absolutizeAssets } from "../lib/assetUrls.ts";
-import { DEPLOYED } from "../lib/urls.ts";
+import { siblingAppUrl } from "../lib/urls.ts";
 import type { Template } from "./types.ts";
 
 const dungeon: Template = {
@@ -10,7 +10,7 @@ const dungeon: Template = {
   cover: "covers/dungeon.svg",
   load: async () => {
     const mod = await import("../../../exam-dungeon/story.json");
-    return absolutizeAssets(structuredClone(mod.default) as unknown as Story, DEPLOYED.dungeon);
+    return absolutizeAssets(structuredClone(mod.default) as unknown as Story, siblingAppUrl("exam-dungeon"));
   },
 };
 

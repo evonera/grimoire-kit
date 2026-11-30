@@ -104,9 +104,9 @@ export function checkEngineDeps(root) {
 }
 
 export const LIVE_URLS = [
-  "https://evonera.github.io/grimoire-kit/",
-  "https://evonera.github.io/grimoire-kit/the-hollow/",
-  "https://evonera.github.io/grimoire-kit/exam-dungeon/",
+  "https://grimoire-kit.pages.dev/",
+  "https://grimoire-kit.pages.dev/the-hollow/",
+  "https://grimoire-kit.pages.dev/exam-dungeon/",
 ];
 
 export function checkReadmeUrls(root, urls = LIVE_URLS) {

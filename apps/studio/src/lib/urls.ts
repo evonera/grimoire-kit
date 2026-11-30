@@ -1,16 +1,19 @@
 import type { Story } from "@grimoire/engine";
 
-/** The two deployed demo apps. Their asset URLs are allowed in imported stories. */
-export const DEPLOYED = {
-  hollow: "https://evonera.github.io/grimoire-kit/the-hollow/",
-  dungeon: "https://evonera.github.io/grimoire-kit/exam-dungeon/",
-} as const;
+/**
+ * Where a sibling demo app lives: next to the Studio on the same site
+ * ("/studio/" -> "/the-hollow/"), so template art is same-origin and needs
+ * no extra CSP host. Computed from the Studio's own base, never hardcoded.
+ */
+export function siblingAppUrl(dir: "the-hollow" | "exam-dungeon", here: string = globalThis.location?.href ?? "http://localhost/studio/", base: string = import.meta.env?.BASE_URL ?? "./"): string {
+  return new URL(`../${dir}/`, new URL(base, here)).href;
+}
 
 const DATA_RE = /^data:(image\/(?:png|jpeg|webp)|audio\/(?:mpeg|ogg));base64,[A-Za-z0-9+/]+={0,2}$/;
 
 /**
  * True when an asset URL may appear in a story. Allowed: base64 data URLs for
- * PNG/JPEG/WebP/MP3/OGG, blob:, same-origin paths and the two deployed apps.
+ * PNG/JPEG/WebP/MP3/OGG, blob: and same-origin URLs (which include the sibling demo apps).
  * Everything else (javascript:, other http(s), SVG data URLs) is refused.
  */
 export function isAllowedAssetUrl(url: string, origin: string = globalThis.location?.origin ?? "http://localhost"): boolean {
@@ -24,8 +27,7 @@ export function isAllowedAssetUrl(url: string, origin: string = globalThis.locat
     return false;
   }
   if (u.protocol !== "http:" && u.protocol !== "https:") return false;
-  if (u.origin === origin) return true;
-  return Object.values(DEPLOYED).some((base) => u.href.startsWith(base));
+  return u.origin === origin;
 }
 
 /** Every asset URL in a story that fails the allowlist, as readable locations. */

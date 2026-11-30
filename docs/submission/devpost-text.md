@@ -111,9 +111,9 @@ TypeScript, React 19, Vite 6, `@vitejs/plugin-react`, Vitest 3, fast-check 4, Aj
 
 ## Try it out
 
-- Landing page: https://evonera.github.io/grimoire-kit/
-- The Hollow: https://evonera.github.io/grimoire-kit/the-hollow/
-- Exam Dungeon: https://evonera.github.io/grimoire-kit/exam-dungeon/
+- Landing page: https://grimoire-kit.pages.dev/
+- The Hollow: https://grimoire-kit.pages.dev/the-hollow/
+- Exam Dungeon: https://grimoire-kit.pages.dev/exam-dungeon/
 - Source: https://github.com/evonera/grimoire-kit
 
 Video: **[Owner to do: paste the public YouTube URL]**

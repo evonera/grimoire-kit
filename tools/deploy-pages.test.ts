@@ -14,7 +14,9 @@ describe("deploy-pages", () => {
   });
 
   it("parses flags and rejects unknown ones", () => {
-    expect(parseArgs([])).toEqual({ dryRun: false, allowDirty: false, keep: false, repoBase: "/grimoire-kit" });
+    expect(parseArgs([])).toEqual({ dryRun: false, allowDirty: false, keep: false, repoBase: "/grimoire-kit", to: "https://grimoire-kit.pages.dev" });
+    expect(parseArgs(["--to", "https://grimoire.example"]).to).toBe("https://grimoire.example");
+    expect(() => parseArgs(["--to", "http://x"])).toThrow();
     expect(parseArgs(["--dry-run", "--allow-dirty", "--repo-base", "/x"])).toMatchObject({ dryRun: true, allowDirty: true, repoBase: "/x" });
     expect(() => parseArgs(["--force"])).toThrow();
     expect(() => parseArgs(["--repo-base"])).toThrow();

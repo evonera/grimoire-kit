@@ -22,7 +22,8 @@
     "preflight": "node tools/preflight.mjs",
     "gen:audio": "node tools/gen-audio.mjs",
     "deploy:pages": "node tools/deploy-pages.mjs",
-    "check": "pnpm typecheck && pnpm test && pnpm validate && pnpm build:apps"
+    "check": "pnpm typecheck && pnpm test && pnpm validate && pnpm build:apps",
+    "deploy:cloudflare": "node tools/deploy-cloudflare.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

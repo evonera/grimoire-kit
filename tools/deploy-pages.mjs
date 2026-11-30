@@ -1,7 +1,11 @@
 #!/usr/bin/env node
-// Build both apps and publish them to the gh-pages branch (no CI, no force push).
-//   node tools/deploy-pages.mjs [--dry-run] [--allow-dirty] [--repo-base /grimoire-kit] [--keep]
-// Zero npm dependencies: node built-ins plus git and pnpm on PATH.
+// The site now lives on Cloudflare Pages (tools/deploy-cloudflare.mjs). This
+// script publishes only small redirect pages to the gh-pages branch, so the old
+// GitHub Pages links (/grimoire-kit/, /grimoire-kit/the-hollow/, ...) send
+// people to the new host. No CI, no force push.
+//   node tools/deploy-pages.mjs [--dry-run] [--allow-dirty] [--repo-base /grimoire-kit] [--to https://...] [--keep]
+// It also exports the shared site assembly (APPS, buildSite, landing page) used
+// by deploy-cloudflare.mjs. Zero npm dependencies: node built-ins plus git and pnpm.
 import { execFileSync } from "node:child_process";
 import {
   cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync,
@@ -9,6 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { SITE_URL } from "./site-url.mjs";
 
 // Order is the order of the cards on the landing page. `alt` describes the card image (default: "Title screen of <name>").
 export const APPS = [
@@ -24,7 +29,7 @@ export function appBase(repoBase, dir) {
 }
 
 export function parseArgs(argv) {
-  const opts = { dryRun: false, allowDirty: false, keep: false, repoBase: "/grimoire-kit" };
+  const opts = { dryRun: false, allowDirty: false, keep: false, repoBase: "/grimoire-kit", to: SITE_URL };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--dry-run") opts.dryRun = true;
@@ -34,6 +39,10 @@ export function parseArgs(argv) {
       const v = argv[++i];
       if (v === undefined) throw new Error("--repo-base needs a value");
       opts.repoBase = v;
+    } else if (a === "--to") {
+      const v = argv[++i];
+      if (!v || !/^https:\/\/[^\s"'<>]+$/.test(v)) throw new Error("--to needs an https URL");
+      opts.to = v;
     } else throw new Error(`Unknown argument: ${a}`);
   }
   return opts;
@@ -134,10 +143,29 @@ export function listFiles(root) {
   return out.sort((a, b) => a.path.localeCompare(b.path));
 }
 
-const run = (cmd, args, opts = {}) =>
+/** One page that sends a visitor from an old GitHub Pages path to the same path on the new host. */
+export function redirectHtml(target) {
+  return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta http-equiv="refresh" content="0; url=${esc(target)}" /><link rel="canonical" href="${esc(target)}" /><title>Grimoire Kit has moved</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0d0f1a;color:#e8e6f0;font:1rem/1.5 system-ui,sans-serif}a{color:#c9a6ff}</style></head>
+<body><p>Grimoire Kit has moved. <a href="${esc(target)}">Continue to ${esc(target)}</a>.</p></body></html>
+`;
+}
+
+/** Map of staged file path to HTML: the root, one page per app, and a 404 that goes to the new root. */
+export function redirectFiles(siteUrl = SITE_URL, apps = APPS) {
+  const base = String(siteUrl).replace(/\/+$/, "");
+  const files = { "index.html": redirectHtml(`${base}/`), "404.html": redirectHtml(`${base}/`), ".nojekyll": "" };
+  for (const a of apps) files[`${a.dir}/index.html`] = redirectHtml(`${base}/${a.dir}/`);
+  return files;
+}
+
+export const run = (cmd, args, opts = {}) =>
   execFileSync(cmd, args, { encoding: "utf-8", stdio: ["ignore", "pipe", "inherit"], ...opts });
 
-function build(root, staging, repoBase) {
+/** Build every app with its base path, plus the landing page and 404, into `staging`. */
+export function buildSite(root, staging, repoBase) {
   for (const a of APPS) {
     const base = appBase(repoBase, a.dir);
     console.log(`Building ${a.dir} with base ${base}`);
@@ -203,9 +231,13 @@ export function main(argv) {
       process.exit(1);
     }
   }
-  const staging = mkdtempSync(join(process.env.KIROCREW_SCRATCH || tmpdir(), "pages-staging-"));
+  const staging = mkdtempSync(join(process.env.KIROCREW_SCRATCH || tmpdir(), "pages-redirect-"));
   try {
-    build(root, staging, opts.repoBase);
+    console.log(`Redirecting ${opts.repoBase}/ to ${opts.to}`);
+    for (const [rel, text] of Object.entries(redirectFiles(opts.to))) {
+      mkdirSync(dirname(join(staging, rel)), { recursive: true });
+      writeFileSync(join(staging, rel), text);
+    }
     const files = listFiles(staging);
     for (const f of files) console.log(`${formatSize(f.size).padStart(10)}  ${f.path}`);
     console.log(`${files.length} files, ${formatSize(files.reduce((n, f) => n + f.size, 0))} total`);
