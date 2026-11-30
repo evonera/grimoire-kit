@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Engine tests on save",
+      "description": "Runs the engine tests when a file under packages/engine/src is saved. A shell command, not an agent call, so it costs no credits.",
+      "trigger": "PostFileSave",
+      "matcher": "packages/engine/src/.+\\.ts$",
+      "action": { "type": "command", "command": "npx vitest run packages/engine" },
+      "timeout": 120
+    }
+  ]
+}

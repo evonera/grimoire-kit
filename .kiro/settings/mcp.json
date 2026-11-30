@@ -7,11 +7,9 @@
     },
     "grimoire-validator": {
       "command": "node",
-      "args": [
-        "tools/mcp-validator.mjs"
-      ],
-      "disabled": true,
-      "autoApprove": []
+      "args": ["tools/mcp-validator.mjs"],
+      "disabled": false,
+      "autoApprove": ["validate_story", "story_stats"]
     }
   }
 }

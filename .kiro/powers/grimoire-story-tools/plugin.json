@@ -1,0 +1,11 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "grimoire-story-tools",
+  "version": "0.1.0",
+  "description": "Write and validate Grimoire story JSON: a validator MCP server plus a story-writing skill with the project's story rules.",
+  "author": { "name": "evonera", "url": "https://github.com/evonera/grimoire-kit" },
+  "keywords": ["grimoire", "story", "story.json", "visual novel", "story validator"],
+  "homepage": "https://github.com/evonera/grimoire-kit",
+  "repository": "https://github.com/evonera/grimoire-kit",
+  "license": "MIT"
+}
