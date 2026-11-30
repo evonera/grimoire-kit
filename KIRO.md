@@ -20,7 +20,7 @@ Each line says what exists and where. "Owner to do" means it can only be proven 
 - [x] Hooks: two hooks, three files. `.kiro/hooks/validate-story.json` and `.kiro/hooks/engine-tests-on-save.json` are the documented standalone format (kiro.dev/docs/hooks). `validate-story.kiro.hook` is the scaffold's original format for the first hook; it is kept because we could not confirm which of the two formats the installed IDE reads. Owner to do: save a story in the IDE and screenshot the hook firing. Not proven to have fired.
 - [x] Spec-driven development: `.kiro/specs/story-format/` (task 9.3, the validator MCP, was the last open one and is now ticked) drove the engine (PR #1); `.kiro/specs/asset-pipeline/` was written before any asset code. It was not built: art and sound ended up as hand-authored SVG and synthesised audio (see the 2026-11-30 art and audio entries), and its licence research is the reason.
 - [x] Steering: `.kiro/steering/` (5 files). `skeleton-boundary.md` is enforced by `tools/boundary.test.ts`. Not measured: which file changed output most.
-- [x] MCP: `tools/mcp-validator.mjs` works (6 tests in `tools/mcp-validator.test.ts`). Context7 is configured in `.kiro/settings/mcp.json` and was not used. Owner to do: confirm Kiro connects to `grimoire-validator`.
+- [x] MCP: `tools/mcp-validator.mjs` works (6 tests in `tools/mcp-validator.test.ts`). Context7 is configured in `.kiro/settings/mcp.json`; it and Mobbin were switched off in the Crew environment, so neither was used. Owner to do: confirm Kiro connects to `grimoire-validator`.
 - [x] Property-based testing: `packages/engine/test/pbt.test.ts`, 8 properties in 9 test cases (property 8 has two). Bugs caught: see the 2026-11-29 engine-core entry, PR #3 (`{a}` in generated text), PR #8 (array hole in `choices`, deleted `meta`).
 - [x] Powers: `.kiro/powers/grimoire-story-tools/` authored to the docs format. Owner to do: install and use it in Kiro IDE. Not installed.
 
@@ -142,7 +142,7 @@ Fix: add `ended: s.ended` to `cloneSnapshot`.
 
 **Surface used:** Crew (separate reviewer session, report only; then a worker)
 **What happened:** The second reviewer played the live apps in headless Chromium (playwright-core) at 1280x800, 390x844 and reduced motion, and made a fresh clone with a third app. It found no blockers and 3 high items: no art or sound (98 failed asset requests in one Hollow run), a video script too dense for 2:44, and Kiro depth that was mostly claims. It also listed medium items: no save feedback, choices shown before the line finished, a clipped story map, sfx re-requested on every scene entry, stale numbers in the texts, and a preflight WARN that read like a PASS. PR #15 fixed save feedback, choices after the reveal, the fitted story map and sfx once per scene. Art and audio came in PRs #16 to #18. This docs pass fixed the stale numbers, the script and the preflight wording.
-**Evidence:** PR #15; the review notes are kept outside the repo.
+**Evidence:** PR #15; the review reports are in `docs/reviews/` (`review-1.md`, `review-2.md`).
 
 ## 2026-11-30 (Monday) - Scene art (PRs #16 and #17)
 
@@ -160,4 +160,23 @@ Fix: add `ended: s.ended` to `cloneSnapshot`.
 
 **Surface used:** Crew (kirocrew-worker)
 **What I did:** Recomputed every number from the repo and fixed the stale ones (Dungeon 46 nodes, 8 properties in 9 test cases, 18 merged PRs, test counts). Wrote the true art and audio disclosure. Rewrote the video script to fit 2:40 with 256 words of narration. Changed the preflight assets check to count declared files on disk and FAIL when one is missing. Set `engines` from what the repo needs. Edited no file under `packages/`, `apps/` or `.kiro/`.
+**Not done:** nothing here was run inside Kiro IDE or CLI. The Owner to do lines above still stand.
+
+## 2026-11-30 (Monday) - Player UX overhaul (PR #20)
+
+**Surface used:** Crew (kirocrew-worker)
+**What changed:** `packages/ui/src/theme.css` was rewritten into design tokens and components, and the per-app CSS was trimmed to a theme per app. Before and after screenshots are in `docs/screenshots/ux-*`.
+**Evidence:** PR #20.
+
+## 2026-11-30 to 2026-12-01 - Grimoire Studio and the review gates (PRs #21 to #25)
+
+**Surface used:** Crew (one worker per PR; separate review and audit workers, report only)
+**What happened:** Studio core (#21), the Studio on the site (#22), bring-your-own-key AI (#23), the move to Cloudflare Pages (#24) and genre templates, snippets, cast presets and a quiz builder (#25). For #21, #23 and #25 the owner set two gates before merge: a code-review worker (Addy Osmani's code-review-and-quality plus the Anthropic code-review filter) and a UX and security audit worker (Opus 5.5, real browser through ego-browser), each followed by a fix round (three for #23). Before #21, a spec-first reviewer judged the Studio plan too big for three days and the Studio shipped with no backend. Catches: Jump crashed the editor, an upload race lost edits, text-field undo removed an asset, a remembered AI key was readable from the shared GitHub Pages origin, spend caps could be bypassed from page script, CSV cells with line breaks broke, choice menus were clipped. The key finding and the lack of response headers on GitHub Pages led to PR #24.
+**Evidence:** `docs/reviews/` (nine reports and a table), PRs #21 to #25, fix commits `f57cf75`, `4c3d6d5`, `6c316d2`, `a0ffbf4`, `805aa66`, `6ff5084`, `aa58cd2`, `ab3c80a`, `e2c5a6d`.
+**Not done:** no real Gemini or fal call was made. `?ai=fake` is the only AI path that was exercised end to end.
+
+## 2026-12-01 (Tuesday) - Docs pass 3 (`docs-pass-3`)
+
+**Surface used:** Crew (kirocrew-worker)
+**What I did:** Recomputed the facts (368 tests: 126 engine, 36 UI, 150 Studio, 11 in the two games, 45 in the tools run; 25 merged PRs; both stories validate with 0 errors and 0 warnings). Moved the nine review and audit reports into `docs/reviews/` unchanged and added a table. Rewrote the README around the Studio, extended `docs/KIRO-WRITEUP.md` with the review gates, and rewrote the Devpost text, checklist, notes and the video script (Studio as the hero). In `tools/preflight.mjs` only the list of live URLs changed (the Studio and its preview page), plus a check that the old GitHub Pages URL points to the new site. Edited nothing under `apps/` or `packages/`.
 **Not done:** nothing here was run inside Kiro IDE or CLI. The Owner to do lines above still stand.

@@ -79,6 +79,13 @@ describe("preflight checks", () => {
     expect((await pf.checkLiveUrls(["u"], async () => ({ status: 200 }))).status).toBe("PASS");
   });
 
+  it("old URL: needs 200 and a link to the new home (stubbed fetch)", async () => {
+    const res = (status: number, body: string) => async () => ({ status, text: async () => body });
+    expect((await pf.checkOldUrlRedirects("u", res(200, `<a href="${pf.NEW_HOME}">x</a>`))).status).toBe("PASS");
+    expect((await pf.checkOldUrlRedirects("u", res(200, "no link"))).status).toBe("FAIL");
+    expect((await pf.checkOldUrlRedirects("u", res(404, ""))).status).toBe("FAIL");
+  });
+
   it("offline run on this repo exits 0 or prints only expected WARNs", () => {
     let out = "";
     try {

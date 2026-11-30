@@ -13,7 +13,7 @@ This is a fact sheet, an outline and a rough draft. It is **not** a finished pos
 
 Every item is from the repo or `git log`. Times are as printed by `git log` (IST on the owner's machine). The conductor and worker setup is from `KIRO.md`.
 
-**How the work was split.** One Crew conductor session and one worker session per item. 18 pull requests merged on `evonera/grimoire-kit`. The conductor reviewed each worker's report and decided on the next item. CI was waived, so each merge was gated on `pnpm check` run on the owner's machine.
+**How the work was split.** One Crew conductor session and one worker session per item. 25 pull requests merged on `evonera/grimoire-kit` (the docs pass is the 26th). The conductor reviewed each worker's report and decided on the next item. CI was waived, so each merge was gated on `pnpm check` run on the owner's machine.
 
 **How long things took (git log).**
 
@@ -38,6 +38,13 @@ Every item is from the repo or `git log`. Times are as printed by `git log` (IST
 | SVG scene art PR #16 | 13:34 |
 | Art touch-ups PR #17 | 13:50 |
 | Synthesised audio PR #18 | 15:59 |
+| Docs pass PR #19 | 16:10 |
+| Player UX overhaul PR #20 | 17:43 |
+| Studio core PR #21 | 19:16 |
+| Studio on the site PR #22 | 19:24 |
+| Bring-your-own-key AI PR #23 | 23:25 |
+| Cloudflare Pages PR #24 | 23:44 |
+| Templates, snippets, quiz builder PR #25 | 2026-12-01 01:34 |
 
 Between PR #1 and PR #2 there is a gap of about 30 hours. It was not 30 hours of work. The first model hit a monthly usage limit while writing the UI shell, and the UI was finished on another model. Say that plainly if you use the numbers. From the UI merge at 10:24 to the live deploy at 12:32 on 2026-11-30, 11 PRs merged in 2 hours 8 minutes.
 
@@ -53,9 +60,14 @@ Between PR #1 and PR #2 there is a gap of about 30 hours. It was not 30 hours of
 8. **Docs had moved on.** When the Kiro worker read the current Kiro docs, hooks had changed to `.kiro/hooks/*.json` with `"version": "v1"`, and powers to `plugin.json` plus `mcp.json`. The scaffold used the older formats. The old hook file was kept next to the new one because the installed version was not confirmed.
 9. **Pushback on the plan itself.** Plan v1 used inkjs, xyflow and howler. After cloning and reading Tuesday JS, inkjs and Vangard, the plan v2 (`docs/PLAN-v2.md`) dropped them and wrote a small own format. The reason in `KIRO.md`: Tuesday JS's engine is one 66 KB file, so a typed JSON interpreter is about a day of work, and inkjs is about 25,000 lines for features this project does not need.
 10. **A second reviewer.** The second reviewer played the live apps and found no blockers but 3 high items: no art or sound (98 failed requests in one run), a script too dense for the time, and Kiro depth that was mostly claims. Source: `KIRO.md` (Independent review 2 entry).
-11. **Not everything was run.** Nothing was run inside Kiro IDE or CLI. The hooks have never been seen firing. That is a real part of the story; say it.
+11. **Reviewers with a browser found what readers could not.** On the Studio PRs, a code-review worker and a UX and security audit worker (Opus 5.5, real browser) ran before each merge. Jump crashed the editor to a blank page three times out of three. An upload that finished late overwrote edits made in the meantime. Source: `docs/reviews/audit-pr21-ux-security.md`.
+12. **An AI key readable by other projects.** `localStorage` is shared across every page of one origin, and on GitHub Pages that origin is `evonera.github.io`. The audit of the AI PR showed a remembered key could be read by The Hollow or any other project page. Keys became memory-only inside a Web Worker, and the site moved to Cloudflare Pages for its own origin and real headers. Source: `docs/reviews/audit-pr23-ux-security.md`, PR #24.
+13. **The spend caps were on the wrong side.** A page script could talk to the worker directly and skip the caps. They moved into the worker. Source: the same audit.
+14. **A plan that was cut by a reviewer.** A spec-first reviewer said the three-PR Studio plan (editor, backend, hosted AI) was not realistic in three days. The Studio shipped as an editor with no backend and AI as bring-your-own-key. Source: `docs/reviews/review-studio-plan.md`.
+15. **Nobody has made a real AI call.** The AI paths were tested with a fake provider and mocks. No Gemini or fal key was used while building. Say so if you write about the AI features.
+16. **Not everything was run.** Nothing was run inside Kiro IDE or CLI. The hooks have never been seen firing. That is a real part of the story; say it.
 
-**Numbers you can quote.** 12 engine source files; 12 error codes (E000 to E011) and 3 warnings; 8 properties in 9 test cases; 196 tests (160 in the root run, 36 in the tools run); The Hollow 27 nodes, 7 endings, 706 words, 9 SVG backdrops and 7 synthesised sounds; Exam Dungeon 46 nodes, 4 endings, 20 questions, 1,189 words, 4 SVG backdrops; 18 merged PRs; 53 commits on `main` before the docs pass (`git log --oneline | wc -l`).
+**Numbers you can quote.** 12 engine source files; 12 error codes (E000 to E011) and 3 warnings; 8 properties in 9 test cases, plus one for the Studio quiz compiler; 368 tests (323 in the root run: 126 engine, 36 UI, 150 Studio, 11 games; 45 in the tools run); The Hollow 27 nodes, 7 endings, 706 words, 9 SVG backdrops and 7 synthesised sounds; Exam Dungeon 46 nodes, 4 endings, 20 questions, 1,189 words, 4 SVG backdrops; 25 merged PRs; 91 commits on `main` before the docs pass (`git log --oneline | wc -l`); 9 review and audit reports in `docs/reviews/`; Studio with 6 starters (4 to 13 scenes) plus The Hollow and Exam Dungeon as templates, 6 snippets, 6 cast presets; AI spend caps 20 images and 10 story requests per session; site on Cloudflare Pages.
 
 ## Suggested outline (6 headings)
 

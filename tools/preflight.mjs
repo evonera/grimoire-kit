@@ -107,9 +107,16 @@ export const LIVE_URLS = [
   "https://grimoire-kit.pages.dev/",
   "https://grimoire-kit.pages.dev/the-hollow/",
   "https://grimoire-kit.pages.dev/exam-dungeon/",
+  "https://grimoire-kit.pages.dev/studio/",
+  "https://grimoire-kit.pages.dev/studio/preview.html",
 ];
 
-export function checkReadmeUrls(root, urls = LIVE_URLS) {
+/** The old GitHub Pages address. It now serves a "moved" page that points at the Cloudflare site. */
+export const OLD_URL = "https://evonera.github.io/grimoire-kit/";
+export const NEW_HOME = "https://grimoire-kit.pages.dev/";
+
+// The README lists the four pages; preview.html is the Studio's internal sandbox page.
+export function checkReadmeUrls(root, urls = LIVE_URLS.filter((u) => !u.endsWith("/preview.html"))) {
   const name = "README mentions the live URLs";
   const f = join(root, "README.md");
   if (!existsSync(f)) return fail(name, "README.md missing");
@@ -131,6 +138,19 @@ export async function checkLiveUrls(urls = LIVE_URLS, fetchFn = globalThis.fetch
     }
   }
   return bad.length ? fail(name, bad.join("; ")) : ok(name);
+}
+
+/** The old URL must tell visitors where the site went (meta refresh and a link to the new home). */
+export async function checkOldUrlRedirects(url = OLD_URL, fetchFn = globalThis.fetch) {
+  const name = "old GitHub Pages URL points to the new site";
+  try {
+    const r = await fetchFn(url, { redirect: "follow", signal: AbortSignal.timeout(15000) });
+    if (r.status !== 200) return fail(name, `${url} -> ${r.status}`);
+    const body = await r.text();
+    return body.includes(NEW_HOME) ? ok(name) : fail(name, `${url} does not mention ${NEW_HOME}`);
+  } catch (e) {
+    return fail(name, `${url} -> ${e.message}`);
+  }
 }
 
 // Same words as tools/boundary.test.ts.
@@ -223,6 +243,7 @@ export async function runAll(root, { offline = false, validate } = {}) {
     checkSecrets(root),
   ];
   results.push(offline ? warn("live URLs return 200", "skipped (--offline)") : await checkLiveUrls());
+  results.push(offline ? warn("old GitHub Pages URL points to the new site", "skipped (--offline)") : await checkOldUrlRedirects());
   return results;
 }
 
