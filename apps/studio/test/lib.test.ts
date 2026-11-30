@@ -257,3 +257,18 @@ describe("story map layout", () => {
     expect(g.edges.some((e) => e.to === "nowhere")).toBe(false);
   });
 });
+
+describe("undo labels", () => {
+  it("names the edit that undo and redo step over", () => {
+    let h = commit(initHistory(0), 1, 30, false, "add asset");
+    h = commit(h, 2, 30, false, "add scene");
+    expect(h.presentLabel).toBe("add scene");
+    h = undo(h);
+    expect(h.presentLabel).toBe("add asset");
+    expect(h.futureLabels).toEqual(["add scene"]);
+    h = redo(h);
+    expect(h.presentLabel).toBe("add scene");
+    h = commit(h, 3, 30, true, "ignored");
+    expect(h.presentLabel).toBe("add scene");
+  });
+});

@@ -3,30 +3,33 @@ import { ArrowLeft, BookOpen, ChevronDown, Download, FileUp, Film, Layers, Map a
 import { toast } from "sonner";
 import { stats as engineStats, validate } from "@grimoire/engine";
 import type { Diagnostic, Id, Story } from "@grimoire/engine";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
-import { Card, CardContent } from "@/components/ui/card";
-import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
-import { Input } from "@/components/ui/input";
-import { Kbd } from "@/components/ui/kbd";
-import { Progress } from "@/components/ui/progress";
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
-import { putProject } from "@/lib/db";
-import type { Project } from "@/lib/db";
-import { commit, initHistory, redo, undo } from "@/lib/history";
-import type { History } from "@/lib/history";
-import { exportStory, importStory, storyBytes } from "@/lib/io";
-import { LIMITS } from "@/lib/limits";
-import type { AssetMeta } from "@/lib/addAsset";
-import { addNode, deleteNode } from "@/lib/ops";
+import { Badge } from "./ui/badge";
+import { Button } from "./ui/button";
+import { ButtonGroup } from "./ui/button-group";
+import { Card, CardContent } from "./ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "./ui/dialog";
+import { JumpPalette } from "./JumpPalette";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
+import { Input } from "./ui/input";
+import { Kbd } from "./ui/kbd";
+import { Progress } from "./ui/progress";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "./ui/resizable";
+import { ScrollArea } from "./ui/scroll-area";
+import { Separator } from "./ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
+import { cn } from "../lib/utils";
+import { putProject } from "../lib/db";
+import type { Project } from "../lib/db";
+import { commit, initHistory, redo, undo } from "../lib/history";
+import type { History } from "../lib/history";
+import { exportStory, importStory, storyBytes } from "../lib/io";
+import { LIMITS } from "../lib/limits";
+import { addAsset, metaKey } from "../lib/addAsset";
+import type { AssetMeta } from "../lib/addAsset";
+import type { AssetKind } from "../lib/limits";
+import { addNode, deleteNode } from "../lib/ops";
 import { Confirm } from "./Confirm";
 import type { ConfirmState } from "./Confirm";
 import { CastTab } from "./CastTab";
@@ -70,14 +73,46 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
   const [h, setH] = useState<History<Story>>(() => initHistory(project.story));
   const [assetMeta, setAssetMeta] = useState<Record<string, AssetMeta>>(project.assetMeta ?? {});
   const story = h.present;
+  const hRef = useRef(h);
+  hRef.current = h;
   const lastEdit = useRef({ key: "", t: 0 });
-  const update: Update = useCallback((f, key) => {
+  const update: Update = useCallback((f, key, label) => {
     const now = Date.now();
     const co = !!key && lastEdit.current.key === key && now - lastEdit.current.t < 1000;
     lastEdit.current = { key: key ?? "", t: now };
-    setH((prev) => commit(prev, f(prev.present), LIMITS.undoSteps, co));
+    setH((prev) => commit(prev, f(prev.present), LIMITS.undoSteps, co, label));
   }, []);
-  const onMeta = useCallback((key: string, meta: AssetMeta) => setAssetMeta((m) => ({ ...m, [key]: meta })), []);
+  // Uploaded files enter through here: the key is picked from the story as it is at that moment.
+  const pendingMeta = useRef(new Map<number, { key: string; meta: AssetMeta }>());
+  const metaSeq = useRef(0);
+  const addAssetFile = useCallback(
+    (kind: AssetKind, name: string, dataUrl: string) => {
+      const id = ++metaSeq.current;
+      update(
+        (s) => {
+          const r = addAsset(s, kind, name, dataUrl);
+          pendingMeta.current.set(id, { key: metaKey(r.group, r.key), meta: { source: "upload" } });
+          return r.story;
+        },
+        undefined,
+        "add asset",
+      );
+    },
+    [update],
+  );
+  useEffect(() => {
+    if (pendingMeta.current.size === 0) return;
+    const add = Object.fromEntries([...pendingMeta.current.values()].map((v) => [v.key, v.meta]));
+    pendingMeta.current.clear();
+    setAssetMeta((m) => ({ ...m, ...add }));
+  }, [h]);
+  const stepHistory = useCallback((dir: "undo" | "redo") => {
+    const cur = hRef.current;
+    const label = dir === "undo" ? cur.presentLabel : (cur.futureLabels[0] ?? "edit");
+    if (dir === "undo" ? cur.past.length === 0 : cur.future.length === 0) return;
+    setH((p) => (dir === "undo" ? undo(p) : redo(p)));
+    toast(`${dir === "undo" ? "Undid" : "Redid"}: ${label || "edit"}`, { duration: 2500 });
+  }, []);
 
   const [selected, setSelected] = useState<Id>(story.meta.start);
   const [tab, setTab] = useState("scene");
@@ -86,6 +121,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
   const [playKey, setPlayKey] = useState(0);
   const [confirmState, setConfirm] = useState<ConfirmState | null>(null);
   const [jumpOpen, setJumpOpen] = useState(false);
+  const [fullOpen, setFullOpen] = useState(false);
   const [saved, setSaved] = useState<"saved" | "saving">("saved");
   const width = useWidth();
 
@@ -106,22 +142,42 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
   const bytes = useMemo(() => storyBytes(story), [story]);
   const sizeState = bytes >= LIMITS.projectMax ? "over" : bytes >= LIMITS.projectWarn ? "warn" : "ok";
 
-  // ── autosave, 500 ms debounce ──
+  // ── autosave, 500 ms debounce, plus a flush when the tab is hidden or closed ──
   const first = useRef(true);
+  const dirty = useRef(false);
+  const latest = useRef({ story, assetMeta });
+  latest.current = { story, assetMeta };
+  const saveNow = useCallback(() => {
+    dirty.current = false;
+    return putProject({ id: project.id, story: latest.current.story, updatedAt: Date.now(), assetMeta: latest.current.assetMeta });
+  }, [project.id]);
   useEffect(() => {
     if (first.current) {
       first.current = false;
       return;
     }
     setSaved("saving");
+    dirty.current = true;
     const t = setTimeout(() => {
-      putProject({ id: project.id, story, updatedAt: Date.now(), assetMeta }).then(
+      saveNow().then(
         () => setSaved("saved"),
         () => toast.error("Could not save to this browser (storage may be full or blocked)."),
       );
     }, 500);
     return () => clearTimeout(t);
-  }, [story, assetMeta, project.id]);
+  }, [story, assetMeta, saveNow]);
+  useEffect(() => {
+    const flush = () => {
+      if (dirty.current) void saveNow();
+    };
+    const onVisibility = () => document.visibilityState === "hidden" && flush();
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [saveNow]);
 
   // ── preview story ──
   const blocking = diagnostics.some((d) => d.severity === "error" && BLOCKING.has(d.code));
@@ -140,13 +196,13 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
   const addScene = () => {
     const r = addNode(story);
     if (!r.ok) return void toast.error(r.message);
-    update(() => r.value.story);
+    update(() => r.value.story, undefined, "add scene");
     selectAndShow(r.value.id);
   };
   const deleteScene = (id: Id) => {
     const r = deleteNode(story, id);
     if (!r.ok) return void toast.error(r.message);
-    update(() => r.value);
+    update(() => r.value, undefined, `delete scene ${id}`);
     if (pinned === id) setPinned(null);
     setSelected(Object.keys(r.value.nodes)[0] as Id);
   };
@@ -175,7 +231,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
       action: "Replace",
       body: `"${r.story.meta.title}" will replace what is open now. You can undo it with Ctrl+Z.`,
       run: () => {
-        update(() => r.story);
+        update(() => r.story, undefined, "import");
         setSelected(r.story.meta.start);
         setPinned(null);
         setPlayKey((k) => k + 1);
@@ -196,11 +252,14 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
         e.preventDefault();
         setJumpOpen(true);
       } else if (mod && e.key.toLowerCase() === "z") {
+        // In a text field the browser's own undo handles the typing; story undo is for everything else.
+        if (typing) return;
         e.preventDefault();
-        setH((p) => (e.shiftKey ? redo(p) : undo(p)));
+        stepHistory(e.shiftKey ? "redo" : "undo");
       } else if (mod && e.key.toLowerCase() === "y") {
+        if (typing) return;
         e.preventDefault();
-        setH((p) => redo(p));
+        stepHistory("redo");
       } else if (e.key === "Delete" && !typing && !confirmState && !jumpOpen) {
         e.preventDefault();
         document.getElementById("delete-scene-button")?.click();
@@ -208,11 +267,11 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [confirmState, jumpOpen]);
+  }, [confirmState, jumpOpen, stepHistory]);
 
   const leave = () => {
     // Flush the debounce so nothing typed in the last half second is lost.
-    void putProject({ id: project.id, story, updatedAt: Date.now(), assetMeta }).finally(onHome);
+    void saveNow().finally(onHome);
   };
 
   if (width < MIN_WIDTH) {
@@ -281,7 +340,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
       <TabsContent value="assets" className="min-h-0">
         <ScrollArea className="h-full">
           <div className="p-4">
-            <AssetsTab story={story} update={update} projectBytes={bytes} confirm={setConfirm} onMeta={onMeta} />
+            <AssetsTab story={story} update={update} projectBytes={bytes} confirm={setConfirm} onAdd={addAssetFile} />
           </div>
         </ScrollArea>
       </TabsContent>
@@ -325,12 +384,12 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
         <div className="ml-auto flex items-center gap-2">
           <ButtonGroup>
             <IconTip label="Undo" shortcut="Ctrl Z">
-              <Button variant="outline" size="icon" aria-label="Undo" disabled={h.past.length === 0} onClick={() => setH(undo)}>
+              <Button variant="outline" size="icon" aria-label="Undo" disabled={h.past.length === 0} onClick={() => stepHistory("undo")}>
                 <Undo2 />
               </Button>
             </IconTip>
             <IconTip label="Redo" shortcut="Shift Ctrl Z">
-              <Button variant="outline" size="icon" aria-label="Redo" disabled={h.future.length === 0} onClick={() => setH(redo)}>
+              <Button variant="outline" size="icon" aria-label="Redo" disabled={h.future.length === 0} onClick={() => stepHistory("redo")}>
                 <Redo2 />
               </Button>
             </IconTip>
@@ -388,10 +447,13 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
                     <Button size="sm" variant="outline" onClick={() => setPlayKey((k) => k + 1)} aria-label="Restart preview">
                       <RotateCcw /> Restart
                     </Button>
+                    <Button size="sm" variant="outline" onClick={() => setFullOpen(true)} aria-label="Play full window">
+                      <Maximize2 /> Full window
+                    </Button>
                   </div>
                 </div>
                 <Card className="shrink-0 overflow-hidden py-0" data-testid="preview-box">
-                  <CardContent className="h-[300px] p-0">
+                  <CardContent className="aspect-video min-h-[360px] w-full p-0">
                     <PreviewFrame view="player" story={previewStory} playKey={playKey} title="Story preview" />
                   </CardContent>
                 </Card>
@@ -410,33 +472,26 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
         ))}
       </datalist>
 
-      <CommandDialog open={jumpOpen} onOpenChange={setJumpOpen} title="Jump to scene" description="Type to filter scenes and actions.">
-        <CommandInput placeholder="Jump to a scene or run an action…" aria-label="Scene name" />
-        <CommandList>
-          <CommandEmpty>No scene or action matches.</CommandEmpty>
-          <CommandGroup heading="Scenes">
-            {Object.keys(story.nodes).map((id) => (
-              <CommandItem key={id} value={`${id} ${story.nodes[id]?.lines[0]?.text ?? ""}`} onSelect={() => { selectAndShow(id); setJumpOpen(false); }}>
-                <Layers />
-                <span className="font-medium">{id}</span>
-                <span className="truncate text-muted-foreground">{story.nodes[id]?.lines[0]?.text}</span>
-              </CommandItem>
-            ))}
-          </CommandGroup>
-          <CommandGroup heading="Actions">
-            <CommandItem onSelect={() => { setJumpOpen(false); addScene(); }}>
-              <Plus /> Add a scene
-            </CommandItem>
-            <CommandItem onSelect={() => { setJumpOpen(false); setTab("map"); }}>
-              <MapIcon /> Open the map
-            </CommandItem>
-            <CommandItem onSelect={() => { setJumpOpen(false); doExport(); }}>
-              <Download /> Export story.json
-              <CommandShortcut>file</CommandShortcut>
-            </CommandItem>
-          </CommandGroup>
-        </CommandList>
-      </CommandDialog>
+      <JumpPalette
+        open={jumpOpen}
+        onOpenChange={setJumpOpen}
+        story={story}
+        onPick={selectAndShow}
+        onAdd={addScene}
+        onMap={() => setTab("map")}
+        onExport={doExport}
+      />
+      <Dialog open={fullOpen} onOpenChange={setFullOpen}>
+        <DialogContent className="h-[92vh] w-[96vw] max-w-none gap-2 p-3 sm:max-w-none">
+          <DialogHeader>
+            <DialogTitle>Play "{story.meta.title}"</DialogTitle>
+            <DialogDescription>The same player as the preview, at full size. Escape closes it.</DialogDescription>
+          </DialogHeader>
+          <div className="min-h-0 flex-1 overflow-hidden rounded-lg border">
+            <PreviewFrame view="player" story={previewStory} playKey={playKey} title="Story preview, full window" />
+          </div>
+        </DialogContent>
+      </Dialog>
       <Confirm state={confirmState} onClose={() => setConfirm(null)} />
     </div>
   );

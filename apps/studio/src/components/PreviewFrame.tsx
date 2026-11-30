@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { Story } from "@grimoire/engine";
-import { isFromPreview } from "@/lib/protocol";
-import type { ToPreview } from "@/lib/protocol";
+import { isFromPreview } from "../lib/protocol";
+import type { ToPreview } from "../lib/protocol";
 
 /**
  * Hosts preview.html in an iframe (own document, no Tailwind) and keeps it in

@@ -1,9 +1,9 @@
 import { AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
 import type { Diagnostic, Id, Stats } from "@grimoire/engine";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { cn } from "@/lib/utils";
+import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
+import { Badge } from "./ui/badge";
+import { ScrollArea } from "./ui/scroll-area";
+import { cn } from "../lib/utils";
 
 export function ValidatorPanel({ diagnostics, stats, onSelect }: { diagnostics: Diagnostic[]; stats: Stats; onSelect: (id: Id) => void }) {
   const errors = diagnostics.filter((d) => d.severity === "error");

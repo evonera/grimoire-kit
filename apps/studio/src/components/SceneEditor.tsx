@@ -1,18 +1,18 @@
 import { ArrowDown, ArrowUp, Play, Plus, Star, Trash2, X } from "lucide-react";
 import type { Choice, Condition, Effect, Id, Node, Scalar, Story } from "@grimoire/engine";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { Textarea } from "./ui/textarea";
+import { Badge } from "./ui/badge";
+import { Label } from "./ui/label";
+import { Switch } from "./ui/switch";
+import { ToggleGroup, ToggleGroupItem } from "./ui/toggle-group";
 import { Counter, CommitInput, Empty, Field, Pick, Section } from "./kit";
 import type { Update } from "./kit";
 import type { ConfirmState } from "./Confirm";
-import { LIMITS } from "@/lib/limits";
-import { addNode, declareMissing, defaultVar, exitTypeOf, incomingLinks, moveNodeStart, renameNode, setExit, updateNode } from "@/lib/ops";
-import type { ExitType } from "@/lib/ops";
+import { LIMITS } from "../lib/limits";
+import { addNode, declareMissing, defaultVar, exitTypeOf, incomingLinks, moveNodeStart, renameNode, setExit, updateNode } from "../lib/ops";
+import type { ExitType } from "../lib/ops";
 
 /** fx names the player ships with. Other names (used by templates) are kept as chips. */
 const BUILTIN_FX = ["glitch", "flicker", "shake"];

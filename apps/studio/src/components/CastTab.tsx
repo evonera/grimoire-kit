@@ -1,13 +1,13 @@
 import { Plus, Trash2 } from "lucide-react";
 import type { Story } from "@grimoire/engine";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
 import { CommitInput, Empty, Field, Pick, Section } from "./kit";
 import type { Update } from "./kit";
 import type { ConfirmState } from "./Confirm";
-import { LIMITS } from "@/lib/limits";
-import { uniqueId } from "@/lib/ids";
-import { deleteSpeaker, renameSpeaker } from "@/lib/ops";
+import { LIMITS } from "../lib/limits";
+import { uniqueId } from "../lib/ids";
+import { deleteSpeaker, renameSpeaker } from "../lib/ops";
 
 export function CastTab({ story, update, confirm }: { story: Story; update: Update; confirm: (c: ConfirmState) => void }) {
   const speakers = Object.entries(story.speakers ?? {});

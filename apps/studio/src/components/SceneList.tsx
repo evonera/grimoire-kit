@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
 import { Play, Plus, Search } from "lucide-react";
 import type { Diagnostic, Id, Story } from "@grimoire/engine";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { cn } from "@/lib/utils";
+import { Badge } from "./ui/badge";
+import { Button } from "./ui/button";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "./ui/input-group";
+import { ScrollArea } from "./ui/scroll-area";
+import { cn } from "../lib/utils";
 import { Empty } from "./kit";
 
 export function SceneList({ story, selected, onSelect, onAdd, diagnostics }: { story: Story; selected: Id; onSelect: (id: Id) => void; onAdd: () => void; diagnostics: Diagnostic[] }) {

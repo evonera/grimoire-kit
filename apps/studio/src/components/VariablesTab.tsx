@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import type { Story, VariableDef } from "@grimoire/engine";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import { CommitInput, Empty, Pick, Section } from "./kit";
 import type { Update } from "./kit";
-import { LIMITS } from "@/lib/limits";
-import { defaultVar, normalizeVar, undeclaredVars } from "@/lib/ops";
+import { LIMITS } from "../lib/limits";
+import { defaultVar, normalizeVar, undeclaredVars } from "../lib/ops";
 
 type T = VariableDef["type"];
 

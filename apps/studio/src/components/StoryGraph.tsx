@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Maximize2, Minus, Plus } from "lucide-react";
 import type { Diagnostic, Id, Story } from "@grimoire/engine";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
-import { NODE_H, NODE_W, edgePath, layoutGraph } from "@/lib/graph";
-import type { GNode, NodeKind } from "@/lib/graph";
+import { Badge } from "./ui/badge";
+import { Button } from "./ui/button";
+import { ButtonGroup } from "./ui/button-group";
+import { NODE_H, NODE_W, edgePath, layoutGraph } from "../lib/graph";
+import type { GNode, NodeKind } from "../lib/graph";
 
 const COLORS: Record<NodeKind, string> = {
   scene: "#7f8bb0",

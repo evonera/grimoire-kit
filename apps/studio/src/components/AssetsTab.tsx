@@ -1,19 +1,17 @@
 import { useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, Trash2, Upload } from "lucide-react";
 import type { Story } from "@grimoire/engine";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
+import { Alert, AlertDescription } from "./ui/alert";
+import { Button } from "./ui/button";
+import { Progress } from "./ui/progress";
 import { Empty, Section } from "./kit";
 import type { Update } from "./kit";
 import type { ConfirmState } from "./Confirm";
-import { LIMITS } from "@/lib/limits";
-import type { AssetKind } from "@/lib/limits";
-import { readAssetFile } from "@/lib/assetFiles";
-import { addAsset, metaKey } from "@/lib/addAsset";
-import type { AssetMeta } from "@/lib/addAsset";
-import { deleteAsset } from "@/lib/ops";
-import type { AssetGroup } from "@/lib/ops";
+import { LIMITS } from "../lib/limits";
+import type { AssetKind } from "../lib/limits";
+import { readAssetFile } from "../lib/assetFiles";
+import { deleteAsset } from "../lib/ops";
+import type { AssetGroup } from "../lib/ops";
 
 interface Kind {
   kind: AssetKind;
@@ -33,7 +31,7 @@ const KINDS: Kind[] = [
 const fmt = (n: number) => (n < 1024 * 1024 ? `${(n / 1024).toFixed(0)} KB` : `${(n / 1024 / 1024).toFixed(2)} MB`);
 const approxBytes = (url: string) => (url.startsWith("data:") ? Math.round(((url.length - url.indexOf(",") - 1) * 3) / 4) : 0);
 
-export function AssetsTab({ story, update, projectBytes, confirm, onMeta }: { story: Story; update: Update; projectBytes: number; confirm: (c: ConfirmState) => void; onMeta: (key: string, meta: AssetMeta) => void }) {
+export function AssetsTab({ story, update, projectBytes, confirm, onAdd }: { story: Story; update: Update; projectBytes: number; confirm: (c: ConfirmState) => void; onAdd: (kind: AssetKind, name: string, dataUrl: string) => void }) {
   const [notes, setNotes] = useState<Array<{ ok: boolean; text: string; n: number }>>([]);
   const counter = useRef(0);
   const say = (ok: boolean, text: string) => setNotes((x) => [{ ok, text, n: counter.current++ }, ...x].slice(0, 4));
@@ -41,7 +39,6 @@ export function AssetsTab({ story, update, projectBytes, confirm, onMeta }: { st
   const upload = async (k: Kind, files: FileList | null) => {
     if (!files) return;
     let running = projectBytes;
-    let working = story;
     for (const file of Array.from(files)) {
       const r = await readAssetFile(file, k.kind);
       if (!r.ok) {
@@ -53,10 +50,8 @@ export function AssetsTab({ story, update, projectBytes, confirm, onMeta }: { st
         continue;
       }
       running += r.dataUrl.length;
-      const added = addAsset(working, k.kind, file.name, r.dataUrl);
-      working = added.story;
-      update(() => added.story);
-      onMeta(metaKey(added.group, added.key), { source: "upload" });
+      // The key is chosen inside the update, from the story as it is then, so edits made while the file decoded are kept.
+      onAdd(k.kind, file.name, r.dataUrl);
       say(true, `${file.name}: added (${fmt(r.bytes)}).`);
     }
   };

@@ -1,16 +1,16 @@
 import { Children, isValidElement, useEffect, useId, useState } from "react";
 import type { ChangeEvent, ReactElement, ReactNode } from "react";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Empty as EmptyBox, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
-import { isId } from "@/lib/ids";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "./ui/card";
+import { Empty as EmptyBox, EmptyDescription, EmptyHeader } from "./ui/empty";
+import { Input } from "./ui/input";
+import { Label } from "./ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import { cn } from "../lib/utils";
+import { isId } from "../lib/ids";
 import type { Story } from "@grimoire/engine";
 
 /** Apply an edit to the story. Edits with the same `key` in quick succession form one undo step. */
-export type Update = (f: (s: Story) => Story, key?: string) => void;
+export type Update = (f: (s: Story) => Story, key?: string, label?: string) => void;
 
 export function Field({ label, hint, children, className }: { label: string; hint?: string; children: (id: string) => ReactNode; className?: string }) {
   const id = useId();
