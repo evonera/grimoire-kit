@@ -20,6 +20,21 @@ function roomImageKey(room) {
   return `bg_${slug || "room"}`;
 }
 
+/** Opaque fx name per room; the app CSS paints a backdrop for `gk-fx-room_<slug>`. */
+const sceneFor = (room, fx = []) => ({
+  image: roomImageKey(room),
+  fx: [...fx, roomImageKey(room).replace(/^bg_/, "room_")],
+});
+
+/** Warden reactions to a wrong answer. Picked by question id, never random. */
+const WRONG = [
+  "The stones groan. Wrong.",
+  "Your flame gutters. That was not it.",
+  "Nothing opens. Think again.",
+  "The Warden laughs, low and dry. No.",
+];
+const variant = (id) => [...id].reduce((a, c) => a + c.charCodeAt(0), 0) % WRONG.length;
+
 /**
  * The engine has no escape for "{name}" interpolation, so a question that
  * contains e.g. "{a}" would fail E004. A word joiner (U+2060, invisible)
@@ -58,11 +73,10 @@ export function compile(bank) {
 
   nodes.intro = {
     lines: [
-      { speaker: "guide", text: `Halt. ${n} rooms stand between you and the exit.` },
-      { speaker: "guide", text: "Answer right and your torch burns on. Answer wrong and it shrinks. Keep it lit." },
-      { text: "Torch: {torch}/5   Score: {score}   Keys: {keys}" },
+      { speaker: "guide", text: `Halt, delver. ${n} rooms stand between you and the exit.` },
+      { speaker: "guide", text: "Answer true and your torch burns on. Answer false and it shrinks. Keep it lit." },
     ],
-    scene: { image: roomImageKey(bank[0].room) },
+    scene: sceneFor(bank[0].room),
     next: qId(0),
   };
 
@@ -78,7 +92,7 @@ export function compile(bank) {
         { text: lit(`${q.room} (room ${i + 1} of ${n})`) },
         { speaker: "guide", text: lit(q.prompt) },
       ],
-      scene: { image: key },
+      scene: sceneFor(q.room),
       // All answers unconditional (E009).
       choices: q.choices.map((text, c) =>
         c === q.answer
@@ -89,10 +103,10 @@ export function compile(bank) {
 
     nodes[rId(i)] = {
       lines: [
-        { speaker: "guide", text: lit(`Wrong. ${q.explain}`) },
-        { text: "Your torch shrinks. Torch: {torch}/5" },
+        { speaker: "guide", text: WRONG[variant(q.id)] },
+        { speaker: "guide", text: lit(`The wall reads: ${q.explain}`) },
       ],
-      scene: { image: key, fx: ["torchflicker"] },
+      scene: sceneFor(q.room, ["torchflicker"]),
       choices: [
         { text: "Try again", go: qId(i) },
         { text: "The flame is dead. Sit in the dark.", go: "torch_out", if: { var: "torch", op: "<=", value: 0 } },
@@ -100,27 +114,50 @@ export function compile(bank) {
     };
   });
 
+  // Ranks follow the torch. Score cannot rank: a wrong answer repeats the room,
+  // so every finished run has score == number of rooms.
   nodes.finale = {
-    lines: [{ speaker: "guide", text: "The last door opens. Score: {score}. Keys: {keys}. Torch: {torch}/5." }],
-    scene: { image: roomImageKey(bank[n - 1].room) },
+    lines: [
+      { speaker: "guide", text: "The last door grinds open. Cold air, and a grey sky beyond." },
+      { text: "Score {score}. Keys {keys}." },
+    ],
+    scene: sceneFor(bank[n - 1].room),
     choices: [
-      { text: "Claim the Warden's crown", go: "ending_good", if: { var: "torch", op: ">=", value: 3 } },
-      { text: "Slip out into the dawn", go: "ending_neutral" },
+      { text: "Claim the Warden's crown", go: "ending_torchbearer", if: { var: "torch", op: ">=", value: 5 } },
+      { text: "Claim the Warden's crown", go: "ending_delver", if: { all: [{ var: "torch", op: ">=", value: 3 }, { var: "torch", op: "<", value: 5 }] } },
+      { text: "Slip out into the dawn", go: "ending_cartographer" },
     ],
   };
-  // Ending titles are not interpolated by the engine, so the room count is baked in.
-  nodes.ending_good = {
-    lines: [{ speaker: "guide", text: "Your torch still burns bright. The dungeon is yours. Score: {score}." }],
-    ending: { title: `Dungeon Master: all ${n} rooms cleared`, kind: "good" },
+  const done = `You cleared ${n} rooms. Score {score}. Keys {keys}.`;
+  nodes.ending_torchbearer = {
+    lines: [
+      { speaker: "guide", text: "Your torch burns at full. The dungeon bows to you." },
+      { text: done },
+      { text: "Rank: Torchbearer." },
+    ],
+    ending: { title: "The Warden's crown", kind: "good" },
   };
-  nodes.ending_neutral = {
-    lines: [{ speaker: "guide", text: "You walk free, flame low. Score: {score}. Come back and shine brighter." }],
-    ending: { title: `Escaped: all ${n} rooms cleared`, kind: "neutral" },
+  nodes.ending_delver = {
+    lines: [
+      { speaker: "guide", text: "A few scars, a steady flame. The crown fits." },
+      { text: done },
+      { text: "Rank: Delver." },
+    ],
+    ending: { title: "The Warden's crown", kind: "good" },
+  };
+  nodes.ending_cartographer = {
+    lines: [
+      { speaker: "guide", text: "You walk free, flame low. Come back and shine brighter." },
+      { text: done },
+      { text: "Rank: Cartographer." },
+    ],
+    ending: { title: "Out into the dawn", kind: "neutral" },
   };
   nodes.torch_out = {
     lines: [
       { text: "The last ember dies. The dark closes in." },
-      { speaker: "guide", text: "Score: {score}. The dungeon keeps you." },
+      { speaker: "guide", text: "Score {score}. The dungeon keeps you." },
+      { text: "Rank: Buried." },
     ],
     ending: { title: "Lost in the dark", kind: "bad" },
   };
