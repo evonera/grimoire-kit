@@ -2,8 +2,6 @@
 
 Every claim points at a file or PR in this repo. What the repo cannot show is listed under "Not used yet" at the end.
 
-Open owner tasks: 5 (IDE/CLI notes, run the custom agent, see a hook fire, confirm MCP connects, install the power). The marker phrase appears 6 times in this file: once in this notice and once per task.
-
 ## How the work was run
 
 We ran the project from Kiro Crew. One conductor session split the goal into work items and decided what came next after reading each report. One worker session took each item and opened a pull request (25 merged on `evonera/grimoire-kit`, #1 to #25, between the first commit on 2026-11-29 and the last merge on 2026-12-01 at 01:34 IST). The engine, the UI, the three apps (The Hollow, Exam Dungeon, Grimoire Studio), the art, the audio, the hosting scripts and these documents were built by Crew worker sessions, not in the IDE. The first model hit a usage limit during the UI build, and the work continued on another model. CI was waived by the owner because of GitHub issues, so every merge was gated on local checks (`pnpm check`: typecheck, tests, validate, build all apps). At the end of PR #25 that is 368 tests: 126 engine, 36 UI, 150 Studio, 11 in the two games and 45 in the tools run.

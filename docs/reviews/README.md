@@ -21,6 +21,8 @@ The model of the other sessions is not written in their reports, so it is not st
 | [review-pr25-code.md](review-pr25-code.md) | #25 templates, head 4dfc2a9 | Code review | not recorded | Approve with small fixes | 0 blocker, 0 high, 2 medium, 3 low | `aa58cd2` (one-pass CSV reader, escaped-length limits) and later fixes |
 | [audit-pr25-ux.md](audit-pr25-ux.md) | #25, head 4dfc2a9 | UX and security audit, real browser | Opus 5.5 | Ship after 3 small fixes | top 8 fixes | `6ff5084`, `ab3c80a`, `e2c5a6d` (clipped choice menus, `[guidance]` check on export, empty quiz builder, padlock rule, snippet order, focus return, 1024 px editing) |
 | [final-judge-audit.md](final-judge-audit.md) | whole repo, main at 9312f35 | Judge-style audit of the live site, real browser | Opus 5.5 | about 31/50, video missing | 7 broken items, top 10 moves | PR `judge-audit-fixes` (fake AI, Escape, header, torch gate, landing, headers, README, write-up, quiz backdrop) |
+| [review-pr27-code.md](review-pr27-code.md) | #27 judge-audit fixes, head 5bdf801 | Code review | not recorded | Approve with one small change | 1 major, 4 minor, 3 nit | Fix round on PR #27 (stale write-up line, line counts, diagram, KIRO.md entry, cap stated in the Draft dialog) |
+| [audit-pr27-ux-security.md](audit-pr27-ux-security.md) | #27, head 5bdf801 | UX and security audit, real browser | Opus 5.5 | Changes needed (small) | 2 major, 7 minor, 2 nit | Fix round on PR #27 (fake story body follows the idea, fake requests free, title backdrop above the art, focus returns, toolbar wraps at 320 px) |
 
 Findings that mattered most:
 

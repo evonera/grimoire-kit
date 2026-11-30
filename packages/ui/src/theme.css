@@ -362,10 +362,11 @@ body {
 }
 @media (max-width: 719px) {
   .gk-quick {
+    flex-wrap: wrap; /* at 320 px seven 44 px buttons do not fit on one row */
     justify-content: space-between;
   }
   .gk-quick__btn {
-    flex: 1 1 0;
+    flex: 1 1 44px;
     padding: 0;
   }
   .gk-quick__label {
@@ -978,6 +979,11 @@ body {
   background:
     radial-gradient(ellipse at 50% 46%, color-mix(in srgb, var(--gk-bg) 62%, transparent) 0%, color-mix(in srgb, var(--gk-bg) 30%, transparent) 55%, transparent 100%),
     linear-gradient(to bottom, color-mix(in srgb, var(--gk-bg) 20%, transparent), color-mix(in srgb, var(--gk-bg) 78%, black));
+}
+/* Title content sits above the backdrop (the settings button and the credit keep their own positions). */
+.gk-title > :not(.gk-title__bg):not(.gk-title__settings):not(.gk-title__credit) {
+  position: relative;
+  z-index: 1;
 }
 .gk-title__name {
   margin: 0;

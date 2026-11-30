@@ -48,14 +48,15 @@ Details and the gaps are in `docs/KIRO-WRITEUP.md`.
   +--------------------------------------+
         ^                ^                 ^                 ^
         |                |                 |                 |
-  apps/the-hollow  apps/exam-dungeon  apps/studio      apps/<yours>
-  (story + theme)  (compiler + story  (editor: uses     (pnpm create-app)
-  110 lines of src  + theme)           validate(), the
-                    103 lines of src   player and the
-                                       public exports only)
+  apps/the-hollow   apps/exam-dungeon   apps/studio        apps/<yours>
+  110 lines of src  103 lines of src    (editor: uses      (pnpm create-app)
+  (story + theme)   (compiler + story   validate(), the
+                     + theme)            player and the
+                                         public exports
+                                         only)
 ```
 
-Line counts are `.ts` and `.tsx` files under each `src/` folder, measured with `find <dir> -type f \( -name '*.ts' -o -name '*.tsx' \) | xargs cat | wc -l`. They leave out `packages/ui/src/theme.css` (1,041 lines), `apps/exam-dungeon/scripts/compile.mjs` and `apps/studio/src` (9,879 lines, the editor).
+Line counts are `.ts` and `.tsx` files under each `src/` folder, measured with `find <dir> -type f \( -name '*.ts' -o -name '*.tsx' \) | xargs cat | wc -l`. They leave out `packages/ui/src/theme.css` (1,047 lines), `apps/exam-dungeon/scripts/compile.mjs` and `apps/studio/src` (9,964 lines, the editor).
 
 The engine is a state machine: you call `step()` or `choose(i)` and get events back (line, scene, choices, ending, variables changed). It knows nothing about genre. The UI turns events into screens. Apps configure both with data, CSS variables and one optional HUD slot. The Studio imports only `@grimoire/engine` and `@grimoire/ui` (by package name, never by file path into `packages/`), and no Studio PR changed the engine. The genre-word test `tools/boundary.test.ts` still covers the engine and UI sources.
 

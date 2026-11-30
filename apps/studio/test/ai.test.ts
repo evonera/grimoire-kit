@@ -8,9 +8,9 @@ import type { WorkerLike } from "../src/lib/ai/client.ts";
 import { redact, looksLikeKey } from "../src/lib/ai/redact.ts";
 import { estimate, formatUsd, imageCost, textCost } from "../src/lib/ai/cost.ts";
 import { SpendGuard, DEFAULT_CAPS } from "../src/lib/ai/spend.ts";
-import { draftPrompt, draftStory, improveScene, problemsOf, sanitize, sceneDiff, MAX_ROUNDS } from "../src/lib/ai/agent.ts";
+import { draftPrompt, draftStory, plainProblem, improveScene, problemsOf, sanitize, sceneDiff, MAX_ROUNDS } from "../src/lib/ai/agent.ts";
 import type { Idea } from "../src/lib/ai/agent.ts";
-import { fakeStory, fakeTitle, parseDraftPrompt } from "../src/lib/ai/fake.ts";
+import { fakeHero, fakeStory, fakeTitle, parseDraftPrompt } from "../src/lib/ai/fake.ts";
 import { STORY_SCHEMA } from "../src/lib/ai/schema.ts";
 import { falImageCall, geminiImageCall, geminiTextCall, parseFalImage, parseGeminiImage, parseGeminiText } from "../src/lib/ai/providers.ts";
 import { isAllowedHost } from "../src/lib/ai/models.ts";
@@ -53,6 +53,7 @@ function wire(fetchImpl: typeof fetch = vi.fn() as unknown as typeof fetch, fake
 
 const json = (body: unknown, status = 200) => ({ ok: status < 400, status, json: async () => body, blob: async () => new Blob() }) as unknown as Response;
 
+const BOTH = () => json({ candidates: [{ content: { parts: [{ text: '{"a":1}' }, { inlineData: { mimeType: "image/png", data: "iVBORw0KGgo=" } }] } }] });
 const idea: Idea = { idea: "a lighthouse", genre: "mystery", setting: "coast", length: "short", scenes: 5, endings: 2, quizQuestions: 0 };
 
 describe("redaction", () => {
@@ -214,10 +215,10 @@ describe("the worker core keeps the key", () => {
   });
 
   it("one request at a time, and the session cap holds", async () => {
-    const { client } = wire(undefined, true, 1);
-    await new Promise((r) => setTimeout(r, 5));
+    const { client } = wire(vi.fn(async () => BOTH()) as unknown as typeof fetch, false, 1);
+    await client.setKey("gemini", FAKE_GEMINI);
     client.spend.setCap("image", 2);
-    const req = { provider: "fal" as const, kind: "backdrop" as const, prompt: "a crypt", style: "anime" as const };
+    const req = { provider: "gemini" as const, kind: "backdrop" as const, prompt: "a crypt", style: "anime" as const };
     const first = client.image(req);
     await expect(client.image(req)).rejects.toThrow(/Another AI request/);
     await first;
@@ -262,7 +263,7 @@ describe("story agent", () => {
 
   it("applies the import rules to generated stories (limits, colours)", () => {
     const s = fakeStory(3);
-    s.speakers!.wren!.color = "red";
+    s.speakers!.hero!.color = "red";
     expect(problemsOf(s).problems.join(" ")).toMatch(/#c9a227/);
     const long = fakeStory(3);
     long.nodes.dock!.lines[0]!.text = "x".repeat(700);
@@ -327,10 +328,10 @@ describe("export after a generation", () => {
 
 describe("fix round: fences inside the worker", () => {
   it("the worker enforces the session cap and one-at-a-time even without the page guard", async () => {
-    const core = new AiCore({ fetch: vi.fn() as unknown as typeof fetch, fakeImage: async () => PNG_DATA, fakeDelayMs: 1 });
-    await core.handle({ id: 1, op: "init", fake: true });
+    const core = new AiCore({ fetch: vi.fn(async () => BOTH()) as unknown as typeof fetch, fakeImage: async () => PNG_DATA, fakeDelayMs: 1 });
+    await core.handle({ id: 1, op: "setKey", provider: "gemini", key: FAKE_GEMINI });
     await core.handle({ id: 2, op: "setCaps", caps: { image: 2 } });
-    const req = { provider: "fal" as const, kind: "backdrop" as const, prompt: "a crypt", style: "anime" as const };
+    const req = { provider: "gemini" as const, kind: "backdrop" as const, prompt: "a crypt", style: "anime" as const };
     // Two at once: the second is refused while the first runs.
     const [a, b] = await Promise.all([core.handle({ id: 3, op: "image", req }), core.handle({ id: 4, op: "image", req })]);
     expect(a.ok).toBe(true);
@@ -483,7 +484,7 @@ describe("fake AI follows the form", () => {
 
   it("titles the story from the idea", () => {
     expect(parseDraftPrompt(prompt("a librarian finds a cursed index card", 8, 3)).idea).toBe("a librarian finds a cursed index card");
-    expect(fakeTitle("a librarian finds a cursed index card")).toBe("A Librarian Finds A Cursed");
+    expect(fakeTitle("a librarian finds a cursed index card")).toBe("The Librarian");
     expect(fakeTitle("")).toBe("The Lantern Keeper");
     expect(parseDraftPrompt(prompt("", 8, 3)).idea).toBeUndefined();
   });
@@ -502,5 +503,54 @@ describe("fake AI follows the form", () => {
   it("the Studio's own defaults (8 scenes, 3 endings) are honoured", () => {
     const s = fakeStory(3, parseDraftPrompt(prompt("x", 8, 3)));
     expect([Object.keys(s.nodes).length, endingsOf(s)]).toEqual([8, 3]);
+  });
+});
+
+describe("fake AI body follows the idea", () => {
+  const form: Idea = { idea: "", genre: "mystery", setting: "", length: "short", scenes: 8, endings: 3, quizQuestions: 0 };
+  const texts = (s: ReturnType<typeof fakeStory>) => Object.values(s.nodes).flatMap((n) => n.lines.map((l) => l.text));
+  const story = (idea: string, setting = "") => fakeStory(3, parseDraftPrompt(draftPrompt({ ...form, idea, setting })));
+
+  it("two different ideas give different scene text, the same idea gives the same text", () => {
+    const a = story("a clockmaker's daughter steals one hour from every clock in town", "a snowy town");
+    const b = story("two rival chefs are trapped in a snowed-in diner", "a roadside diner");
+    expect(texts(a)).not.toEqual(texts(b));
+    expect(texts(a)).toEqual(texts(story("a clockmaker's daughter steals one hour from every clock in town", "a snowy town")));
+    expect(texts(a)[0]).toContain("clockmaker's daughter steals one hour");
+    expect(texts(a).join(" ")).toContain("a snowy town");
+    for (const s of [a, b]) {
+      const all = texts(s).join(" ");
+      expect(all).not.toMatch(/lighthouse|harbour|Wren|island/i);
+      expect(problemsOf(s).problems).toEqual([]);
+    }
+    expect(a.meta.title).toBe("The Clockmaker's Daughter");
+    expect(b.meta.title).toBe("Two Rival Chefs");
+    expect(fakeHero("a librarian finds a book")).toBe("librarian");
+  });
+
+  it("braces and tags in an idea cannot break the story", () => {
+    const s = story("a {fear} <b>hunter</b> finds a door");
+    expect(problemsOf(s).problems).toEqual([]);
+  });
+
+  it("middle scenes vary", () => {
+    const s = fakeStory(3, { idea: "a ghost in the mill", scenes: 12, endings: 2 });
+    const mid = Object.entries(s.nodes).filter(([k]) => k.startsWith("scene_")).map(([, n]) => n.lines[0]!.text);
+    expect(new Set(mid).size).toBeGreaterThan(2);
+  });
+
+  it("plainProblem turns validator codes into words", () => {
+    expect(plainProblem('E001 in node "dock": choice target "harbour" does not exist')).toBe("a choice points to a scene that does not exist");
+    expect(plainProblem(undefined)).toBeUndefined();
+  });
+
+  it("fake requests do not use up the session cap", async () => {
+    const { client } = wire(undefined, true, 1);
+    await new Promise((r) => setTimeout(r, 5));
+    for (let i = 0; i < 4; i++) {
+      const res = await draftStory(idea, (req) => client.text(req));
+      expect(res.ok).toBe(true);
+    }
+    expect(client.spend.left("story")).toBe(client.spend.caps.story);
   });
 });

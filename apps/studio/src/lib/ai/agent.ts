@@ -25,7 +25,29 @@ export interface Idea {
 
 export type Ask = (req: TextRequest) => Promise<TextResult>;
 
-export type Progress = { round: number; problems: number; status: "asking" | "checking" | "fixing" | "done" | "failed" };
+/** `first` is the first problem in plain words (fixing and failed only). */
+export type Progress = { round: number; problems: number; status: "asking" | "checking" | "fixing" | "done" | "failed"; first?: string };
+
+/** One validator problem in plain words, for the progress log ("E001 in node ..." means nothing to a teacher). */
+export function plainProblem(p?: string): string | undefined {
+  if (!p) return undefined;
+  const says: Record<string, string> = {
+    E000: "the story is not shaped the way the Studio expects",
+    E001: "a choice points to a scene that does not exist",
+    E002: "a scene does not have exactly one way on",
+    E003: "a scene can never be reached",
+    E004: "a line uses a name that was never set up",
+    E005: "a scene uses a picture or sound that is missing",
+    E006: "a value is out of range",
+    E007: "a fixed value is being changed",
+    E008: "a scene leads nowhere, so the player could never finish",
+    E009: "a scene has no choice that is always open",
+    E010: "a number is changed on something that is not a number",
+    E011: "the story has no valid starting scene",
+  };
+  const code = /^(E\d{3})/.exec(p)?.[1];
+  return code ? (says[code] ?? "a story rule is broken") : p.slice(0, 80);
+}
 
 const RULES = `Write the story as JSON in the Grimoire format.
 Rules the engine checks:
@@ -124,7 +146,7 @@ export async function draftStory(idea: Idea, ask: Ask, onProgress: (p: Progress)
       onProgress({ round, problems: 0, status: "done" });
       return { ok: true, story: checked.story, rounds: round };
     }
-    onProgress({ round, problems: problems.length, status: round < MAX_ROUNDS ? "fixing" : "failed" });
+    onProgress({ round, problems: problems.length, status: round < MAX_ROUNDS ? "fixing" : "failed", first: plainProblem(problems[0]) });
   }
   return { ok: false, message: `After ${MAX_ROUNDS} drafts the story still had ${problems.length} problem(s).`, rounds: MAX_ROUNDS, problems };
 }

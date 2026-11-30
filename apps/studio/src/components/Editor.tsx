@@ -141,6 +141,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
   const [confirmState, setConfirm] = useState<ConfirmState | null>(null);
   const [jumpOpen, setJumpOpen] = useState(false);
   const [fullOpen, setFullOpen] = useState(false);
+  const fullBtn = useRef<HTMLButtonElement>(null);
   const [gen, setGen] = useState<{ kind: "backdrop" | "sprite"; forScene?: Id; forSpeaker?: string } | null>(null);
   const [improveOpen, setImproveOpen] = useState(false);
   const { openSettings, client: ai } = useAi();
@@ -506,7 +507,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
                     <Button size="sm" variant="outline" onClick={() => setPlayKey((k) => k + 1)} aria-label="Restart preview">
                       <RotateCcw /> Restart
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => setFullOpen(true)} aria-label="Play full window">
+                    <Button ref={fullBtn} size="sm" variant="outline" onClick={() => setFullOpen(true)} aria-label="Play full window">
                       <Maximize2 /> Full window
                     </Button>
                   </div>
@@ -571,7 +572,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
       />
       <Dialog open={fullOpen} onOpenChange={setFullOpen}>
         {/* Focus the dialog, not the first tabbable thing (the iframe): Escape then reaches Radix at once, and from inside the frame it arrives by postMessage. */}
-        <DialogContent className="flex h-[92vh] w-[96vw] max-w-none flex-col gap-2 p-3 sm:max-w-none" onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus(); }}>
+        <DialogContent className="flex h-[92vh] w-[96vw] max-w-none flex-col gap-2 p-3 sm:max-w-none" onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus(); }} onCloseAutoFocus={(e) => { e.preventDefault(); fullBtn.current?.focus(); }}>
           <DialogHeader>
             <DialogTitle>Play "{story.meta.title}"</DialogTitle>
             <DialogDescription>The same player as the preview, at full size. Escape closes it.</DialogDescription>
