@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { isEscapeFrom } from "../src/lib/protocol.ts";
 import { validate } from "@grimoire/engine";
 import type { Story } from "@grimoire/engine";
 import { starterStory } from "../../../tools/create-app.mjs";
@@ -341,5 +342,32 @@ describe("fix round: edge cases", () => {
     expect(!r.ok && r.message).not.toMatch(/structurally malformed/);
     const t = importStory("{nope", ORIGIN);
     expect(!t.ok && t.message).toMatch(/not valid JSON/);
+  });
+});
+
+describe("preview Escape message", () => {
+  const frame = {};
+  const ok = { source: frame, origin: "null", data: { type: "studio:escape" } };
+  it("accepts Escape only from the frame, with an opaque origin and the right shape", () => {
+    expect(isEscapeFrom(ok, frame)).toBe(true);
+    expect(isEscapeFrom({ ...ok, source: {} }, frame)).toBe(false);
+    expect(isEscapeFrom({ ...ok, origin: "https://evil.example" }, frame)).toBe(false);
+    expect(isEscapeFrom({ ...ok, data: { type: "studio:ready" } }, frame)).toBe(false);
+    expect(isEscapeFrom({ ...ok, data: "studio:escape" }, frame)).toBe(false);
+    expect(isEscapeFrom({ ...ok, data: null }, frame)).toBe(false);
+  });
+});
+
+describe("quiz backdrop", () => {
+  it("is the Studio's own art, not the dungeon's", async () => {
+    const { ownAppUrl } = await import("../src/lib/urls.ts");
+    expect(ownAppUrl("https://x.example/studio/", "/studio/")).toBe("https://x.example/studio/");
+    const story = await (TEMPLATES.find((t) => t.id === "quiz") as (typeof TEMPLATES)[number]).load();
+    const urls = Object.values(story.assets?.images ?? {});
+    expect(urls.length).toBeGreaterThan(0);
+    for (const u of urls) {
+      expect(u).toMatch(/quiz\/bg_study_hall\.svg$/);
+      expect(u).not.toContain("exam-dungeon");
+    }
   });
 });

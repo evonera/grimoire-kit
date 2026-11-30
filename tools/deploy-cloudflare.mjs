@@ -43,6 +43,12 @@ export const COMMON_HEADERS = {
 };
 
 /**
+ * CSP for the landing page and the two games: they make no network request and run only their own
+ * bundle. 'unsafe-inline' is for styles only (the landing page's <style> and React style attributes).
+ */
+export const GAME_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+
+/**
  * The `_headers` file. Cloudflare applies every matching rule, in order, so the
  * preview rule first detaches (`! Name`) the Studio-wide CSP before setting its
  * own: the editor may not be framed at all, the preview only by the Studio.
@@ -53,6 +59,8 @@ export function headersFile({ studioCsp, previewCsp }) {
   return [
     // Pages adds "Access-Control-Allow-Origin: *" to every asset by default; drop it site-wide.
     block("/*", [...Object.entries(COMMON_HEADERS).map(([k, v]) => `${k}: ${v}`), "! Access-Control-Allow-Origin"]),
+    // The landing page and the two games: no framing, a strict CSP. ("/" matches only the start page.)
+    ...["/", "/the-hollow/*", "/exam-dungeon/*"].map((path) => block(path, [`Content-Security-Policy: ${GAME_CSP}`, "X-Frame-Options: DENY"])),
     block("/studio/*", [`Content-Security-Policy: ${withFrameAncestors(studioCsp, "'none'")}`, "X-Frame-Options: DENY"]),
     // Pages serves preview.html at /studio/preview (it 308-redirects the .html form), so match both.
     block("/studio/preview", preview),

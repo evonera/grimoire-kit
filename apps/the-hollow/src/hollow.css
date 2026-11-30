@@ -248,7 +248,6 @@
   from { transform: translateX(-8%); }
   to   { transform: translateX(8%); }
 }
-.gk-title > :not(.gk-title__bg):not(.gk-title__settings):not(.gk-title__credit) { position: relative; z-index: 1; }
 .gk-title__credit { z-index: 1; }
 .gk-title__name {
   font-family: var(--hl-display);

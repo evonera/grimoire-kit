@@ -144,16 +144,16 @@
       "choices": [
         {
           "text": "Try again",
-          "go": "q1"
-        },
-        {
-          "text": "The flame is dead. Sit in the dark.",
-          "go": "torch_out",
+          "go": "q1",
           "if": {
             "var": "torch",
-            "op": "<=",
+            "op": ">",
             "value": 0
           }
+        },
+        {
+          "text": "Stop and sit in the dark",
+          "go": "torch_out"
         }
       ]
     },
@@ -241,16 +241,16 @@
       "choices": [
         {
           "text": "Try again",
-          "go": "q2"
-        },
-        {
-          "text": "The flame is dead. Sit in the dark.",
-          "go": "torch_out",
+          "go": "q2",
           "if": {
             "var": "torch",
-            "op": "<=",
+            "op": ">",
             "value": 0
           }
+        },
+        {
+          "text": "Stop and sit in the dark",
+          "go": "torch_out"
         }
       ]
     },
@@ -338,16 +338,16 @@
       "choices": [
         {
           "text": "Try again",
-          "go": "q3"
-        },
-        {
-          "text": "The flame is dead. Sit in the dark.",
-          "go": "torch_out",
+          "go": "q3",
           "if": {
             "var": "torch",
-            "op": "<=",
+            "op": ">",
             "value": 0
           }
+        },
+        {
+          "text": "Stop and sit in the dark",
+          "go": "torch_out"
         }
       ]
     },
@@ -435,16 +435,16 @@
       "choices": [
         {
           "text": "Try again",
-          "go": "q4"
-        },
-        {
-          "text": "The flame is dead. Sit in the dark.",
-          "go": "torch_out",
+          "go": "q4",
           "if": {
             "var": "torch",
-            "op": "<=",
+            "op": ">",
             "value": 0
           }
+        },
+        {
+          "text": "Stop and sit in the dark",
+          "go": "torch_out"
         }
       ]
     },
@@ -537,16 +537,16 @@
       "choices": [
         {
           "text": "Try again",
-          "go": "q5"
-        },
-        {
-          "text": "The flame is dead. Sit in the dark.",
-          "go": "torch_out",
+          "go": "q5",
           "if": {
             "var": "torch",
-            "op": "<=",
+            "op": ">",
             "value": 0
           }
+        },
+        {
+          "text": "Stop and sit in the dark",
+          "go": "torch_out"
         }
       ]
     },
@@ -634,16 +634,16 @@
       "choices": [
         {
           "text": "Try again",
-          "go": "q6"
-        },
-        {
-          "text": "The flame is dead. Sit in the dark.",
-          "go": "torch_out",
+          "go": "q6",
           "if": {
             "var": "torch",
-            "op": "<=",
+            "op": ">",
             "value": 0
           }
+        },
+        {
+          "text": "Stop and sit in the dark",
+          "go": "torch_out"
         }
       ]
     },
@@ -731,16 +731,16 @@
       "choices": [
         {
           "text": "Try again",
-          "go": "q7"
-        },
-        {
-          "text": "The flame is dead. Sit in the dark.",
-          "go": "torch_out",
+          "go": "q7",
           "if": {
             "var": "torch",
-            "op": "<=",
+            "op": ">",
             "value": 0
           }
+        },
+        {
+          "text": "Stop and sit in the dark",
+          "go": "torch_out"
         }
       ]
     },
@@ -828,16 +828,16 @@
       "choices": [
         {
           "text": "Try again",
-          "go": "q8"
-        },
-        {
-          "text": "The flame is dead. Sit in the dark.",
-          "go": "torch_out",
+          "go": "q8",
           "if": {
             "var": "torch",
-            "op": "<=",
+            "op": ">",
             "value": 0
           }
+        },
+        {
+          "text": "Stop and sit in the dark",
+          "go": "torch_out"
         }
       ]
     },
@@ -925,16 +925,16 @@
       "choices": [
         {
           "text": "Try again",
-          "go": "q9"
-        },
-        {
-          "text": "The flame is dead. Sit in the dark.",
-          "go": "torch_out",
+          "go": "q9",
           "if": {
             "var": "torch",
-            "op": "<=",
+            "op": ">",
             "value": 0
           }
+        },
+        {
+          "text": "Stop and sit in the dark",
+          "go": "torch_out"
         }
       ]
     },
@@ -1027,16 +1027,16 @@
       "choices": [
         {
           "text": "Try again",
-          "go": "q10"
-        },
-        {
-          "text": "The flame is dead. Sit in the dark.",
-          "go": "torch_out",
+          "go": "q10",
           "if": {
             "var": "torch",
-            "op": "<=",
+            "op": ">",
             "value": 0
           }
+        },
+        {
+          "text": "Stop and sit in the dark",
+          "go": "torch_out"
         }
       ]
     },
@@ -1124,16 +1124,16 @@
       "choices": [
         {
           "text": "Try again",
-          "go": "q11"
-        },
-        {
-          "text": "The flame is dead. Sit in the dark.",
-          "go": "torch_out",
+          "go": "q11",
           "if": {
             "var": "torch",
-            "op": "<=",
+            "op": ">",
             "value": 0
           }
+        },
+        {
+          "text": "Stop and sit in the dark",
+          "go": "torch_out"
         }
       ]
     },
@@ -1221,16 +1221,16 @@
       "choices": [
         {
           "text": "Try again",
-          "go": "q12"
-        },
-        {
-          "text": "The flame is dead. Sit in the dark.",
-          "go": "torch_out",
+          "go": "q12",
           "if": {
             "var": "torch",
-            "op": "<=",
+            "op": ">",
             "value": 0
           }
+        },
+        {
+          "text": "Stop and sit in the dark",
+          "go": "torch_out"
         }
       ]
     },
@@ -1318,16 +1318,16 @@
       "choices": [
         {
           "text": "Try again",
-          "go": "q13"
-        },
-        {
-          "text": "The flame is dead. Sit in the dark.",
-          "go": "torch_out",
+          "go": "q13",
           "if": {
             "var": "torch",
-            "op": "<=",
+            "op": ">",
             "value": 0
           }
+        },
+        {
+          "text": "Stop and sit in the dark",
+          "go": "torch_out"
         }
       ]
     },
@@ -1415,16 +1415,16 @@
       "choices": [
         {
           "text": "Try again",
-          "go": "q14"
-        },
-        {
-          "text": "The flame is dead. Sit in the dark.",
-          "go": "torch_out",
+          "go": "q14",
           "if": {
             "var": "torch",
-            "op": "<=",
+            "op": ">",
             "value": 0
           }
+        },
+        {
+          "text": "Stop and sit in the dark",
+          "go": "torch_out"
         }
       ]
     },
@@ -1517,16 +1517,16 @@
       "choices": [
         {
           "text": "Try again",
-          "go": "q15"
-        },
-        {
-          "text": "The flame is dead. Sit in the dark.",
-          "go": "torch_out",
+          "go": "q15",
           "if": {
             "var": "torch",
-            "op": "<=",
+            "op": ">",
             "value": 0
           }
+        },
+        {
+          "text": "Stop and sit in the dark",
+          "go": "torch_out"
         }
       ]
     },
@@ -1614,16 +1614,16 @@
       "choices": [
         {
           "text": "Try again",
-          "go": "q16"
-        },
-        {
-          "text": "The flame is dead. Sit in the dark.",
-          "go": "torch_out",
+          "go": "q16",
           "if": {
             "var": "torch",
-            "op": "<=",
+            "op": ">",
             "value": 0
           }
+        },
+        {
+          "text": "Stop and sit in the dark",
+          "go": "torch_out"
         }
       ]
     },
@@ -1711,16 +1711,16 @@
       "choices": [
         {
           "text": "Try again",
-          "go": "q17"
-        },
-        {
-          "text": "The flame is dead. Sit in the dark.",
-          "go": "torch_out",
+          "go": "q17",
           "if": {
             "var": "torch",
-            "op": "<=",
+            "op": ">",
             "value": 0
           }
+        },
+        {
+          "text": "Stop and sit in the dark",
+          "go": "torch_out"
         }
       ]
     },
@@ -1808,16 +1808,16 @@
       "choices": [
         {
           "text": "Try again",
-          "go": "q18"
-        },
-        {
-          "text": "The flame is dead. Sit in the dark.",
-          "go": "torch_out",
+          "go": "q18",
           "if": {
             "var": "torch",
-            "op": "<=",
+            "op": ">",
             "value": 0
           }
+        },
+        {
+          "text": "Stop and sit in the dark",
+          "go": "torch_out"
         }
       ]
     },
@@ -1905,16 +1905,16 @@
       "choices": [
         {
           "text": "Try again",
-          "go": "q19"
-        },
-        {
-          "text": "The flame is dead. Sit in the dark.",
-          "go": "torch_out",
+          "go": "q19",
           "if": {
             "var": "torch",
-            "op": "<=",
+            "op": ">",
             "value": 0
           }
+        },
+        {
+          "text": "Stop and sit in the dark",
+          "go": "torch_out"
         }
       ]
     },
@@ -2007,16 +2007,16 @@
       "choices": [
         {
           "text": "Try again",
-          "go": "q20"
-        },
-        {
-          "text": "The flame is dead. Sit in the dark.",
-          "go": "torch_out",
+          "go": "q20",
           "if": {
             "var": "torch",
-            "op": "<=",
+            "op": ">",
             "value": 0
           }
+        },
+        {
+          "text": "Stop and sit in the dark",
+          "go": "torch_out"
         }
       ]
     },

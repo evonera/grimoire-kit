@@ -4,6 +4,20 @@ Kiroween 2026, Skeleton Crew category.
 
 Grimoire Kit is a skeleton for story games. A story is one JSON file. A small typed engine with no runtime dependencies plays it, and a React shell draws it. Three apps stand on the same public APIs: **The Hollow**, a horror story; **Exam Dungeon**, a study game; and **Grimoire Studio**, a no-code editor where a teacher or writer picks a template, edits it, checks it, plays it and exports it in the browser. The Studio can draft and illustrate a story with AI if you bring your own key. The key stays in memory only.
 
+## Built with Kiro: what the repo shows
+
+| Kiro feature | Where | What the repo can show | Status |
+|---|---|---|---|
+| Specs | `.kiro/specs/story-format/` (requirements, design, tasks) | It drove the engine (PR #1); every task is ticked and its properties became tests in `packages/engine/` | Used |
+| Steering | `.kiro/steering/` (5 files) | `skeleton-boundary.md` is enforced by `tools/boundary.test.ts` | Used |
+| Validator MCP server | `tools/mcp-validator.mjs`, `.kiro/settings/mcp.json` | 6 tests in `tools/mcp-validator.test.ts` talk to it over JSON-RPC | Server tested. Not shown connecting inside Kiro |
+| Hooks | `.kiro/hooks/` (2 hooks, 3 files) | The files only | Not shown firing |
+| Custom agent | `.kiro/agents/story-writer.json` | The file only | Never run |
+| Power | `.kiro/powers/grimoire-story-tools/` | The files only | Not installed |
+| Kiro Crew (build process) | `KIRO.md`, [`docs/reviews/`](docs/reviews/README.md) | A session log, and the review and audit reports that led to fixes | Used for all merged PRs |
+
+Details and the gaps are in `docs/KIRO-WRITEUP.md`.
+
 ## Live demo (no login)
 
 - Landing page: [grimoire-kit.pages.dev](https://grimoire-kit.pages.dev/)
@@ -23,21 +37,26 @@ Grimoire Kit is a skeleton for story games. A story is one JSON file. A small ty
                      v
   +--------------------------------------+
   | packages/engine   (no runtime deps)  |   validate, play, save, rollback
+  |   1,407 lines of src                 |
   +--------------------------------------+
                      |  events
                      v
   +--------------------------------------+
   | packages/ui   (React)                |   dialogue, choices, audio,
   |   <GrimoirePlayer story theme />     |   history, saves, story map
+  |   1,888 lines of src                 |
   +--------------------------------------+
         ^                ^                 ^                 ^
         |                |                 |                 |
-  apps/the-hollow  apps/exam-dungeon  apps/studio      apps/<yours>
-  (story + theme)  (compiler + story  (editor: uses     (pnpm create-app)
-                    + theme)           validate(), the
-                                       player and the
-                                       public exports only)
+  apps/the-hollow   apps/exam-dungeon   apps/studio        apps/<yours>
+  110 lines of src  103 lines of src    (editor: uses      (pnpm create-app)
+  (story + theme)   (compiler + story   validate(), the
+                     + theme)            player and the
+                                         public exports
+                                         only)
 ```
+
+Line counts are `.ts` and `.tsx` files under each `src/` folder, measured with `find <dir> -type f \( -name '*.ts' -o -name '*.tsx' \) | xargs cat | wc -l`. They leave out `packages/ui/src/theme.css` (1,047 lines), `apps/exam-dungeon/scripts/compile.mjs` and `apps/studio/src` (9,964 lines, the editor).
 
 The engine is a state machine: you call `step()` or `choose(i)` and get events back (line, scene, choices, ending, variables changed). It knows nothing about genre. The UI turns events into screens. Apps configure both with data, CSS variables and one optional HUD slot. The Studio imports only `@grimoire/engine` and `@grimoire/ui` (by package name, never by file path into `packages/`), and no Studio PR changed the engine. The genre-word test `tools/boundary.test.ts` still covers the engine and UI sources.
 
@@ -303,14 +322,14 @@ Versions are the installed ones (`pnpm-lock.yaml`); licences are from each packa
 
 - **Art in the games.** The 13 scene backdrops (`apps/the-hollow/public/assets/img/`, 9 files, and `apps/exam-dungeon/public/assets/img/`, 4 files; 110,189 bytes together) are SVG written as code by an AI model (Claude) through Kiro Crew on 2026-11-30. The Studio's template covers (`apps/studio/public/covers/*.svg`, 7 files) are SVG written the same way. No external images, fonts or generators were used.
 - **Audio.** The 7 Hollow sounds (`apps/the-hollow/public/assets/audio/*.wav`, 1,411,708 bytes) are synthesised by `tools/gen-audio.mjs` (`pnpm gen:audio`). The generator is deterministic and uses no samples or recordings. Exam Dungeon has no audio.
-- **No AI service was used to make any asset in this repo.** No fal.ai, ElevenLabs or Gemini content is in it, and no key was used to build it. `.kiro/specs/asset-pipeline/` is the original design for generating art and sound with fal.ai and ElevenLabs. Hand-authored SVG and synthesis superseded it, because FLUX.2 dev weights are non-commercial and the ElevenLabs free tier is non-commercial and needs attribution. The spec was not edited.
+- **No AI image or audio service was used to make any asset in this repo.** (The SVG art was written as code by an AI model, as the first item says.) No fal.ai, ElevenLabs or Gemini content is in it, and no key was used to build it. `.kiro/specs/asset-pipeline/` is the original design for generating art and sound with fal.ai and ElevenLabs. Hand-authored SVG and synthesis superseded it, because FLUX.2 dev weights are non-commercial and the ElevenLabs free tier is non-commercial and needs attribution. The spec was not edited.
 - **AI features in the Studio** (story drafts, scene rewrites, generated backdrops and sprites) create content only for a user who enters their own key, in that user's browser, at that user's cost. Output is labelled in the exported story (see above). No demo game made with these features is in the repo yet. If one is added, it will be listed here with its model and date.
 - **Code and story text** were written by Kiro Crew AI agents under the owner's direction.
 - **Pre-existing code:** none copied. Libraries are listed above.
 
 ## Built with Kiro
 
-`.kiro/` holds the specs, steering files, hooks, agent, power and skills. `KIRO.md` logs each session and `docs/KIRO-WRITEUP.md` explains it. All 25 merged pull requests before this one were built by Kiro Crew workers, and every Studio PR went through an independent code review and an independent UX and security audit before merge. The reports are in [`docs/reviews/`](docs/reviews/README.md).
+See the evidence table at the top. `.kiro/` holds the specs, steering files, hooks, agent, power and skills. `KIRO.md` logs each session and `docs/KIRO-WRITEUP.md` explains it. All merged pull requests before this one were built by Kiro Crew workers, and every Studio PR went through an independent code review and an independent UX and security audit before merge. The reports are in [`docs/reviews/`](docs/reviews/README.md).
 
 ## License
 

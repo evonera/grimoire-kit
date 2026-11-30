@@ -108,8 +108,10 @@ export function compile(bank) {
       ],
       scene: sceneFor(q.room, ["torchflicker"]),
       choices: [
-        { text: "Try again", go: qId(i) },
-        { text: "The flame is dead. Sit in the dark.", go: "torch_out", if: { var: "torch", op: "<=", value: 0 } },
+        // "Try again" needs a torch left. The other choice is always there (an all-conditional list is E009),
+        // so a run with 0 torches can only end.
+        { text: "Try again", go: qId(i), if: { var: "torch", op: ">", value: 0 } },
+        { text: "Stop and sit in the dark", go: "torch_out" },
       ],
     };
   });

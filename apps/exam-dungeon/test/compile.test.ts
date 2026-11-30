@@ -81,6 +81,24 @@ describe("exam-dungeon compiler", () => {
     expect(validate(storyJson as unknown as Story).filter((d) => d.severity === "error")).toEqual([]);
   });
 
+  it.each([[1, false], [2, true]])("with %i torch(es), a wrong answer %s Try again", (torches, offered) => {
+    const story = compile(bankJson) as unknown as Story;
+    const e = create(story);
+    e.start({ nodeId: "q1", vars: { torch: torches } });
+    const choicesAfterSteps = () => {
+      for (let i = 0; i < 10; i++) {
+        const c = e.step().find((x) => x.type === "choices");
+        if (c && c.type === "choices") return c.choices;
+      }
+      throw new Error("no choices");
+    };
+    const wrong = choicesAfterSteps().findIndex((_, i) => i !== bankJson[0]!.answer);
+    e.choose(wrong);
+    const texts = choicesAfterSteps().map((c) => c.text);
+    expect(texts.includes("Try again")).toBe(offered);
+    expect(texts).toContain("Stop and sit in the dark");
+  });
+
   it("rejects an out-of-range answer index", () => {
     expect(() => compile([{ id: "a", room: "r", prompt: "p", choices: ["x", "y"], answer: 2, explain: "e" }])).toThrow(/answer/);
   });

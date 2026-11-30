@@ -118,7 +118,10 @@ export class AiCore {
     this.used[kind]++;
     this.reached = false;
     try {
-      return await f(ctl.signal);
+      const v = await f(ctl.signal);
+      // The fake provider spends nothing, so it does not use up the session cap.
+      if (this.fake) this.used[kind]--;
+      return v;
     } catch (e) {
       const counted = this.reached && (e as { name?: string })?.name !== "AbortError";
       if (!counted) this.used[kind]--;

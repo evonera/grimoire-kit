@@ -180,3 +180,10 @@ Fix: add `ended: s.ended` to `cloneSnapshot`.
 **Surface used:** Crew (kirocrew-worker)
 **What I did:** Recomputed the facts (368 tests: 126 engine, 36 UI, 150 Studio, 11 in the two games, 45 in the tools run; 25 merged PRs; both stories validate with 0 errors and 0 warnings). Moved the nine review and audit reports into `docs/reviews/` unchanged and added a table. Rewrote the README around the Studio, extended `docs/KIRO-WRITEUP.md` with the review gates, and rewrote the Devpost text, checklist, notes and the video script (Studio as the hero). In `tools/preflight.mjs` only the list of live URLs changed (the Studio and its preview page), plus a check that the old GitHub Pages URL points to the new site. Edited nothing under `apps/` or `packages/`.
 **Not done:** nothing here was run inside Kiro IDE or CLI. The Owner to do lines above still stand.
+
+## 2026-12-01 (Tuesday) - Judge-audit fixes (PR #27)
+
+**Surface used:** Crew (kirocrew-worker; a separate code review and a separate UX and security audit worker, report only)
+**What I did:** Worked through the final judge audit (`docs/reviews/final-judge-audit.md`): the fake AI now writes from the idea (title, hero, setting, scene and ending counts, a visible repair step), Escape from the preview frame closes the full-window dialog by `postMessage`, the preview header wraps, Exam Dungeon no longer offers "Try again" at 0 torches, the landing page says three apps, `_headers` gained a CSP and framing rules for the landing page and both games, the quiz builder got its own backdrop, and the README got the evidence table. The review and the audit of the PR then found a canned fake story body, a session cap that fake requests used up, a title backdrop that covered the Exam Dungeon heading, and focus problems. The fix round addressed them.
+**Evidence:** PR #27, `docs/reviews/review-pr27-code.md`, `docs/reviews/audit-pr27-ux-security.md`.
+**Not done:** nothing here was run inside Kiro IDE or CLI. The Owner to do lines above still stand.

@@ -18,9 +18,17 @@ function Preview() {
       if (e.source !== window.parent || !isToPreview(e.data)) return;
       setState(e.data);
     };
+    // Keys pressed inside the frame never reach the editor page, so pass Escape up (the full-window dialog closes on it).
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") window.parent.postMessage({ type: "studio:escape" }, "*");
+    };
     window.addEventListener("message", onMessage);
+    window.addEventListener("keydown", onKey);
     window.parent.postMessage({ type: "studio:ready" }, "*");
-    return () => window.removeEventListener("message", onMessage);
+    return () => {
+      window.removeEventListener("message", onMessage);
+      window.removeEventListener("keydown", onKey);
+    };
   }, []);
 
   if (!state) return null;

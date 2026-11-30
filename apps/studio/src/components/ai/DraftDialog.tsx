@@ -27,7 +27,7 @@ function progressLine(p: Progress): string {
   if (p.status === "checking") return `Draft ${p.round}: checking with the validator…`;
   if (p.status === "done") return `Draft ${p.round}: no problems. Ready.`;
   if (p.status === "failed") return `Draft ${p.round}: ${p.problems} problem${p.problems === 1 ? "" : "s"}. Out of attempts.`;
-  return `Draft ${p.round}: ${p.problems} problem${p.problems === 1 ? "" : "s"}. Fixing…`;
+  return `Draft ${p.round}: ${p.problems} problem${p.problems === 1 ? "" : "s"}${p.first ? `, for example ${p.first}` : ""}. Fixing…`;
 }
 
 /** "Draft with AI": idea in, a checked story out as a NEW project. */
@@ -38,6 +38,7 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
   const [confirming, setConfirming] = useState(false);
   const [running, setRunning] = useState(false);
   const [log, setLog] = useState<string[]>([]);
+  const [draftReady, setDraftReady] = useState<{ story: Story; by: string; rounds: number } | null>(null);
   const [error, setError] = useState<{ message: string; problems: string[] } | null>(null);
   const ctl = useRef<AbortController | null>(null);
 
@@ -46,6 +47,7 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
       setLog([]);
       setError(null);
       setConfirming(false);
+      setDraftReady(null);
     }
   }, [open]);
 
@@ -53,6 +55,13 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
   const per = textCost("draft");
   const fake = client.status.fake;
   const left = client.spend.left("story");
+  const locked = running || !!draftReady; // the form is frozen while a draft waits to be opened
+  // A run can use up to MAX_ROUNDS requests; the fake provider costs nothing, so it is never blocked.
+  const blocked = !fake && left < MAX_ROUNDS;
+  const openBtn = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (draftReady) openBtn.current?.focus();
+  }, [draftReady]);
 
   const run = async () => {
     setConfirming(false);
@@ -72,8 +81,8 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
       if (res.ok) {
         // Disclosure: the story says it was drafted with AI unless an author is already set.
         const by = client.status.fake ? "Drafted with fake AI (demo)" : `Drafted with AI (${GEMINI.textModel})`;
-        onCreate({ ...res.story, meta: { ...res.story.meta, author: by } }, by);
-        onOpenChange(false);
+        // Hold on a review step so the checks (and any repair) stay visible; the user opens the story.
+        setDraftReady({ story: { ...res.story, meta: { ...res.story.meta, author: by } }, by, rounds: res.rounds });
       } else setError({ message: res.message, problems: res.problems });
     } catch (e) {
       if (!(e instanceof AiError && e.cancelled)) setError({ message: (e as Error).message, problems: [] });
@@ -97,7 +106,7 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
           <DialogTitle className="flex items-center gap-2">
             <Sparkles className="size-4 text-primary" /> Draft a story with AI
           </DialogTitle>
-          <DialogDescription>Gemini writes a first draft; the Studio's validator checks it and asks for fixes. It opens as a new project, so nothing you have is changed.</DialogDescription>
+          <DialogDescription>{fake ? "Fake AI writes a first draft" : "Gemini writes a first draft"}; the Studio's validator checks it and asks for fixes. It opens as a new project, so nothing you have is changed.</DialogDescription>
         </DialogHeader>
         {!ready ? (
           <Alert>
@@ -123,20 +132,20 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
               <Label htmlFor="d-idea" className="text-xs text-muted-foreground">
                 Your idea
               </Label>
-              <Textarea id="d-idea" rows={3} maxLength={600} placeholder="A lighthouse keeper's apprentice finds the lamp has gone out, and something in the fog is waiting." value={idea.idea} onChange={(e) => set("idea", e.target.value)} disabled={running} />
+              <Textarea id="d-idea" rows={3} maxLength={600} placeholder="A lighthouse keeper's apprentice finds the lamp has gone out, and something in the fog is waiting." value={idea.idea} onChange={(e) => set("idea", e.target.value)} disabled={locked} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="grid gap-1.5">
                 <Label htmlFor="d-genre" className="text-xs text-muted-foreground">
                   Genre
                 </Label>
-                <Input id="d-genre" maxLength={40} value={idea.genre} onChange={(e) => set("genre", e.target.value)} disabled={running} />
+                <Input id="d-genre" maxLength={40} value={idea.genre} onChange={(e) => set("genre", e.target.value)} disabled={locked} />
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="d-setting" className="text-xs text-muted-foreground">
                   Setting
                 </Label>
-                <Input id="d-setting" maxLength={60} placeholder="A foggy island" value={idea.setting} onChange={(e) => set("setting", e.target.value)} disabled={running} />
+                <Input id="d-setting" maxLength={60} placeholder="A foggy island" value={idea.setting} onChange={(e) => set("setting", e.target.value)} disabled={locked} />
               </div>
             </div>
             <div className="flex flex-wrap items-end gap-3">
@@ -144,7 +153,7 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
                 <span id="d-len" className="text-xs text-muted-foreground">
                   Length
                 </span>
-                <ToggleGroup type="single" variant="outline" aria-labelledby="d-len" value={idea.length} onValueChange={(v) => v && setIdea((i) => ({ ...i, length: v as Idea["length"], scenes: v === "short" ? 8 : 16 }))} disabled={running}>
+                <ToggleGroup type="single" variant="outline" aria-labelledby="d-len" value={idea.length} onValueChange={(v) => v && setIdea((i) => ({ ...i, length: v as Idea["length"], scenes: v === "short" ? 8 : 16 }))} disabled={locked}>
                   <ToggleGroupItem value="short">Short</ToggleGroupItem>
                   <ToggleGroupItem value="medium">Medium</ToggleGroupItem>
                 </ToggleGroup>
@@ -153,17 +162,20 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
                 <Label htmlFor="d-scenes" className="text-xs text-muted-foreground">
                   Scenes
                 </Label>
-                <Input id="d-scenes" type="number" min={3} max={30} value={idea.scenes} onChange={(e) => set("scenes", clampInt(e.target.value, 3, 30, 8))} disabled={running} />
+                <Input id="d-scenes" type="number" min={3} max={30} value={idea.scenes} onChange={(e) => set("scenes", clampInt(e.target.value, 3, 30, 8))} disabled={locked} />
               </div>
               <div className="grid w-24 gap-1.5">
                 <Label htmlFor="d-endings" className="text-xs text-muted-foreground">
                   Endings
                 </Label>
-                <Input id="d-endings" type="number" min={1} max={6} value={idea.endings} onChange={(e) => set("endings", clampInt(e.target.value, 1, 6, 3))} disabled={running} />
+                <Input id="d-endings" type="number" min={1} max={6} value={idea.endings} onChange={(e) => set("endings", clampInt(e.target.value, 1, 6, 3))} disabled={locked} />
               </div>
             </div>
+            {fake && (
+              <p className="-mt-2 text-xs text-muted-foreground">Fake AI keeps endings to about half the scenes, so a short story with many endings gets fewer. The summary shows the real counts.</p>
+            )}
             <div className="flex items-center gap-3">
-              <Switch id="d-quiz" checked={quiz} onCheckedChange={setQuiz} disabled={running} />
+              <Switch id="d-quiz" checked={quiz} onCheckedChange={setQuiz} disabled={locked} />
               <Label htmlFor="d-quiz" className="text-xs">
                 Quiz story
               </Label>
@@ -172,7 +184,7 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
                   <Label htmlFor="d-quiz-n" className="text-xs text-muted-foreground">
                     Questions
                   </Label>
-                  <Input id="d-quiz-n" className="w-20" type="number" min={2} max={15} value={idea.quizQuestions || 5} onChange={(e) => set("quizQuestions", clampInt(e.target.value, 2, 15, 5))} disabled={running} />
+                  <Input id="d-quiz-n" className="w-20" type="number" min={2} max={15} value={idea.quizQuestions || 5} onChange={(e) => set("quizQuestions", clampInt(e.target.value, 2, 15, 5))} disabled={locked} />
                 </>
               )}
             </div>
@@ -181,11 +193,16 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
               <ol className="grid gap-1 rounded-md border bg-muted/40 p-3 text-sm" aria-live="polite" aria-label="Agent progress">
                 {log.map((l, i) => (
                   <li key={i} className="flex items-center gap-2">
-                    {l.includes("Fixing") ? <Wrench className="size-4 text-amber-400" /> : l.includes("Ready") ? <CheckCircle2 className="size-4 text-emerald-400" /> : <Loader2 className={`size-4 ${running && i === log.length - 1 ? "animate-spin" : ""}`} />}
+                    {l.includes("Fixing") ? <Wrench className="size-4 text-amber-400" /> : l.includes("Ready") ? <CheckCircle2 className="size-4 text-emerald-400" /> : <Loader2 className={`size-4 ${running && i === log.length - 1 ? "animate-spin motion-reduce:animate-none" : ""}`} />}
                     {l}
                   </li>
                 ))}
               </ol>
+            )}
+            {draftReady && (
+              <p role="status" className="text-sm" data-testid="draft-summary">
+                {draftReady.rounds === 1 ? "The first draft passed the validator." : `The first draft failed the validator and was repaired. Draft ${draftReady.rounds} is valid.`} “{draftReady.story.meta.title}”: {Object.keys(draftReady.story.nodes).length} scenes, {Object.values(draftReady.story.nodes).filter((n) => n.ending).length} endings.
+              </p>
             )}
             {error && (
               <Alert variant="destructive" role="alert">
@@ -204,9 +221,9 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
               </Alert>
             )}
 
-            {left <= 0 && !running && (
+            {blocked && !running && !error && (
               <p role="status" className="text-xs text-amber-300">
-                You reached this session's limit of {client.spend.caps.story} {capNoun("story", client.spend.caps.story)}. Reload the page to start a new session.
+                {left <= 0 ? `You reached this session's limit of ${client.spend.caps.story} ${capNoun("story", client.spend.caps.story)}.` : `Only ${left} story ${capNoun("story", left)} left this session, and one draft can use up to ${MAX_ROUNDS}.`} Reload the page to start a new session.
               </p>
             )}
             {confirming ? (
@@ -230,6 +247,18 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
                   </div>
                 </AlertDescription>
               </Alert>
+            ) : draftReady ? (
+              <DialogFooter>
+                <Button
+                  ref={openBtn}
+                  onClick={() => {
+                    onCreate(draftReady.story, draftReady.by);
+                    onOpenChange(false);
+                  }}
+                >
+                  Open the story
+                </Button>
+              </DialogFooter>
             ) : (
               <DialogFooter>
                 {running ? (
@@ -241,7 +270,7 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
                     <span className="mr-auto self-center text-xs text-muted-foreground">
                       {estimate(per, fake)} per attempt · {left} left
                     </span>
-                    <Button disabled={left <= 0 || client.spend.busy} onClick={() => setConfirming(true)}>
+                    <Button disabled={blocked || client.spend.busy} onClick={() => setConfirming(true)}>
                       <Sparkles /> Continue
                     </Button>
                   </>

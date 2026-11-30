@@ -141,6 +141,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
   const [confirmState, setConfirm] = useState<ConfirmState | null>(null);
   const [jumpOpen, setJumpOpen] = useState(false);
   const [fullOpen, setFullOpen] = useState(false);
+  const fullBtn = useRef<HTMLButtonElement>(null);
   const [gen, setGen] = useState<{ kind: "backdrop" | "sprite"; forScene?: Id; forSpeaker?: string } | null>(null);
   const [improveOpen, setImproveOpen] = useState(false);
   const { openSettings, client: ai } = useAi();
@@ -494,9 +495,9 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
             <ResizableHandle withHandle />
             <ResizablePanel id="preview" defaultSize="34%" minSize={412} maxSize="50%">
               <aside className="flex h-full min-h-0 flex-col gap-3 p-3">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-semibold">Live preview</h2>
-                  <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+                  <h2 className="whitespace-nowrap text-sm font-semibold">Live preview</h2>
+                  <div className="flex flex-wrap items-center gap-1.5">
                     {pinned && <Badge variant="secondary">from "{pinned}"</Badge>}
                     {pinned && (
                       <Button size="sm" variant="ghost" onClick={() => { setPinned(null); setPlayKey((k) => k + 1); }}>
@@ -506,7 +507,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
                     <Button size="sm" variant="outline" onClick={() => setPlayKey((k) => k + 1)} aria-label="Restart preview">
                       <RotateCcw /> Restart
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => setFullOpen(true)} aria-label="Play full window">
+                    <Button ref={fullBtn} size="sm" variant="outline" onClick={() => setFullOpen(true)} aria-label="Play full window">
                       <Maximize2 /> Full window
                     </Button>
                   </div>
@@ -570,13 +571,14 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
         onExport={doExport}
       />
       <Dialog open={fullOpen} onOpenChange={setFullOpen}>
-        <DialogContent className="flex h-[92vh] w-[96vw] max-w-none flex-col gap-2 p-3 sm:max-w-none">
+        {/* Focus the dialog, not the first tabbable thing (the iframe): Escape then reaches Radix at once, and from inside the frame it arrives by postMessage. */}
+        <DialogContent className="flex h-[92vh] w-[96vw] max-w-none flex-col gap-2 p-3 sm:max-w-none" onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus(); }} onCloseAutoFocus={(e) => { e.preventDefault(); fullBtn.current?.focus(); }}>
           <DialogHeader>
             <DialogTitle>Play "{story.meta.title}"</DialogTitle>
             <DialogDescription>The same player as the preview, at full size. Escape closes it.</DialogDescription>
           </DialogHeader>
           <div className="min-h-0 flex-1 overflow-hidden rounded-lg border">
-            <PreviewFrame story={previewStory} playKey={playKey} title="Story preview, full window" />
+            <PreviewFrame story={previewStory} playKey={playKey} title="Story preview, full window" onEscape={() => setFullOpen(false)} />
           </div>
         </DialogContent>
       </Dialog>

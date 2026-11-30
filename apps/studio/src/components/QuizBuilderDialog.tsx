@@ -13,14 +13,10 @@ import { absolutizeAssets } from "../lib/assetUrls";
 import { LIMITS } from "../lib/limits";
 import { CSV_MAX_CHARS, QUIZ_LIMITS, compileQuiz, parseQuizCsv, quizProblems } from "../lib/quiz";
 import type { QuizQuestion } from "../lib/quiz";
-import { siblingAppUrl } from "../lib/urls";
+import { ownAppUrl } from "../lib/urls";
 
-const BACKDROPS = {
-  bg_resolver_crypt: "assets/img/bg_resolver_crypt.svg",
-  bg_markup_catacombs: "assets/img/bg_markup_catacombs.svg",
-  bg_gatehouse_http: "assets/img/bg_gatehouse_http.svg",
-  bg_script_sanctum: "assets/img/bg_script_sanctum.svg",
-};
+// The quiz builder's own backdrop (public/quiz/), so a quiz does not look like the dungeon.
+const BACKDROPS = { bg_study_hall: "quiz/bg_study_hall.svg" };
 
 // Starts empty: the examples live in placeholders, so a teacher has nothing to clear.
 const blankQuestion = (): QuizQuestion => ({ prompt: "", answers: ["", "", "", ""], correct: 1, explain: "" });
@@ -61,7 +57,7 @@ export function QuizBuilderDialog({ open, onOpenChange, onCreate, returnFocus }:
     setTried(true);
     if (problems.length) return;
     const story = compileQuiz({ ...spec, ...(art ? { backdrops: BACKDROPS } : {}) });
-    onCreate(art ? absolutizeAssets(story, siblingAppUrl("exam-dungeon")) : story);
+    onCreate(art ? absolutizeAssets(story, ownAppUrl()) : story);
     onOpenChange(false);
   };
 
@@ -198,7 +194,7 @@ export function QuizBuilderDialog({ open, onOpenChange, onCreate, returnFocus }:
           <div className="ml-auto flex items-center gap-2">
             <Switch id="qb-art" checked={art} onCheckedChange={setArt} />
             <Label htmlFor="qb-art" className="text-xs">
-              Use the dungeon backdrops
+              Use the study hall backdrop
             </Label>
           </div>
         </div>

@@ -47,6 +47,8 @@ describe("deploy-pages", () => {
     expect(appBase("/grimoire-kit", "studio")).toBe("/grimoire-kit/studio/");
     expect(html).not.toMatch(/(src|href)="https?:\/\/(?!github\.com)/);
     expect(html).not.toMatch(/<link[^>]+stylesheet/);
+    expect(html).toContain("<title>Grimoire Kit: three apps, one engine</title>");
+    expect(html).toContain("Kiroween 2026, Skeleton Crew: one engine, three apps");
   });
 
   it("404 page redirects to the start page", () => {

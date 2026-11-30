@@ -118,7 +118,7 @@ export class AiClient {
     signal?.addEventListener("abort", onAbort);
     try {
       const v = await this.sendRaw(m, id);
-      r.release(true);
+      r.release(!this.status.fake); // fake requests are free, so they do not use up the cap
       return v.value as T;
     } catch (e) {
       // The worker says whether the request reached the provider; the page count follows it.
