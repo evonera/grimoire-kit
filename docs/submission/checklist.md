@@ -2,7 +2,7 @@
 
 Deadline: **Dec 4 2026, 2:00 PM PT = Dec 5 03:30 IST**. Internal deadline: **Dec 3, about 23:00 IST**. Dec 4 and the early hours of Dec 5 are buffer only.
 
-Run `pnpm preflight` (add `--offline` without a network). It prints PASS, WARN or FAIL per check and exits non-zero on any FAIL. State on 2026-11-30 (`893045b` plus this branch): 9 PASS, 2 WARN, 0 FAIL online.
+Run `pnpm preflight` (add `--offline` without a network). It prints PASS, WARN or FAIL per check and exits non-zero on any FAIL. State on 2026-11-30 (`2f35357` plus `docs-final`): 10 PASS, 1 WARN, 0 FAIL online. The one WARN is the Kiro write-up markers.
 
 The rules below are paraphrased from the brief. I could not fetch the Devpost rules page (HTTP 403). Re-read https://kiroween.devpost.com/rules once and check this list against it.
 
@@ -19,8 +19,8 @@ Tick when `pnpm preflight` shows PASS on submission day.
 - [x] The three live URLs return 200 (online run only).
 - [x] No genre words in `packages/engine/src` or `packages/ui/src`.
 - [x] No tracked `.env` files and no key-looking strings (`FAL_KEY=value`, `sk_...`, `xi-api-key` with a value).
-- [ ] WARN: `docs/KIRO-WRITEUP.md` has 6 "Owner to do" markers left. Goes to PASS at 0.
-- [ ] WARN: declared assets are missing (`assets.manifest.json` and the files under `apps/*/public/assets/`). Goes to PASS once assets exist.
+- [ ] WARN: `docs/KIRO-WRITEUP.md` has 6 "Owner to do" markers left (the draft notice and 5 open tasks). Goes to PASS at 0.
+- [x] Every asset declared in a `story.json` exists under `apps/<app>/public/`: The Hollow present 16 of 16, Exam Dungeon present 4 of 4. A missing file is a FAIL.
 
 Not covered by preflight (checked by hand during this task):
 
@@ -32,10 +32,11 @@ Not covered by preflight (checked by hand during this task):
 
 ### Video (largest risk)
 
+- [ ] Listen to The Hollow with sound on, start to end. Nobody has listened to the synthesised audio yet.
 - [ ] Re-read `docs/submission/video-script.md`. Rehearse the narration against a timer.
 - [ ] Record the third-app clip (`pnpm create-app demo-third ...`) and delete the folder afterwards. Never commit it.
 - [ ] Record the Crew dashboard screen (conductor and workers). No copy exists in the repo.
-- [ ] Record the full video: 2:30 to 2:50, never over 3:00. No music unless licensed. No third-party trademarks.
+- [ ] Record the full video: about 2:40, never over 3:00. No music unless licensed (the Hollow's own synthesised sound is ours). No third-party trademarks.
 - [ ] Check the exported length (under 180 s).
 - [ ] Upload to YouTube, visibility **Public**. Open the URL in a logged-out window and confirm it plays.
 - [ ] Video URL: ______________________
@@ -48,10 +49,10 @@ Not covered by preflight (checked by hand during this task):
 - [ ] Add "Try it out" links and the repo URL.
 - [ ] Choose category: Skeleton Crew.
 - [ ] Confirm GitHub shows "MIT license" in the repo's About panel (the repo is public, `LICENSE` is MIT).
-- [ ] Upload screenshots from `docs/screenshots/` (18 files; the `live-*` pair shows the deployed apps).
+- [ ] Upload screenshots from `docs/screenshots/` (32 files; the `art-*` set shows the SVG backdrops, the `live-*` pair shows the deployed apps).
 - [ ] Submit. Keep the confirmation.
 
-### Kiro write-up (6 markers in `docs/KIRO-WRITEUP.md`)
+### Kiro write-up (5 open tasks, 6 marker phrases in `docs/KIRO-WRITEUP.md`)
 
 - [ ] Kiro IDE or CLI: say what you used it for, or confirm you did not.
 - [ ] Run the `story-writer` custom agent once and keep the transcript.
@@ -62,10 +63,8 @@ Not covered by preflight (checked by hand during this task):
 
 ### AI-generated assets
 
-- [ ] Decide: image model (default `fal-ai/flux/schnell`), ElevenLabs plan (free needs attribution and is non-commercial), music (none, or a licensed track), file format (`.webp` in stories or `.jpg` from schnell). Source: `.kiro/specs/asset-pipeline/design.md`.
-- [ ] Generate the assets (the tool `tools/gen-assets.mjs` does not exist yet; it is only specified).
-- [ ] Fill the marked placeholder in `docs/submission/devpost-text.md` ("AI-generated art and sound") and the README disclosure, or state that none are used.
-- [ ] Re-record any video shot that should show art or hear sound.
+- [x] Done and disclosed: 13 SVG backdrops written as code, 7 synthesised sounds, no fal.ai or ElevenLabs content. Text is in `README.md` and `docs/submission/devpost-text.md` (Disclosure).
+- [ ] Read the disclosure once and confirm it matches how you want to describe your part.
 
 ### Bonus prizes (all optional)
 
@@ -88,8 +87,8 @@ Today is Mon Nov 30 (about 12:35 IST when this was written).
 
 | When (IST) | What |
 |---|---|
-| Mon Nov 30 | Merge this PR. Decide the asset questions (model, ElevenLabs plan, music). Start the Kiro IDE or CLI to-dos. |
-| Tue Dec 1, evening | Assets generated and committed (if used). Disclosure block filled. Re-run `pnpm check` and `pnpm preflight`. |
+| Mon Nov 30 | Merge this PR. Listen to The Hollow with sound on. Start the Kiro IDE or CLI to-dos. |
+| Tue Dec 1, evening | Re-run `pnpm check` and `pnpm preflight`. |
 | Wed Dec 2, morning | Kiro to-dos done. Write-up markers removed. Capture the Crew screen. |
 | Wed Dec 2, afternoon | Rehearse the script. Record the third-app clip and the screen takes. |
 | Wed Dec 2, evening | Edit. Export. Check length. |
