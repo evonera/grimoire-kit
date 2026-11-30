@@ -1,15 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BookOpen, Copy, FileUp, Pencil, Trash2 } from "lucide-react";
+import { AlertCircle, Copy, FileUp, FolderOpen, MoreHorizontal, Pencil, Sparkles, Trash2 } from "lucide-react";
 import type { Story } from "@grimoire/engine";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Input } from "@/components/ui/input";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/item";
+import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
 import { deleteProject, listProjects, newProjectId, putProject } from "@/lib/db";
 import type { Project } from "@/lib/db";
 import { importStory } from "@/lib/io";
 import { LIMITS } from "@/lib/limits";
-import { TEMPLATES, loadTemplate } from "@/lib/templates";
-import type { TemplateInfo } from "@/lib/templates";
+import { TEMPLATES } from "@/templates";
+import type { Template } from "@/templates";
 import { Confirm } from "./Confirm";
 import type { ConfirmState } from "./Confirm";
 
@@ -35,10 +43,9 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
     onOpen(p);
   };
 
-  const fromTemplate = async (t: TemplateInfo) => {
+  const fromTemplate = async (t: Template) => {
     try {
-      const story = await loadTemplate(t.id);
-      await create(t.id === "blank" ? story : { ...story, meta: { ...story.meta } });
+      await create(await t.load());
     } catch {
       setError("Could not create the project.");
     }
@@ -55,101 +62,142 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
   const duplicate = async (p: Project) => {
     const copy = structuredClone(p.story);
     copy.meta.title = `${p.story.meta.title} copy`.slice(0, LIMITS.name);
-    await putProject({ id: newProjectId(), story: copy, updatedAt: Date.now() });
+    await putProject({ id: newProjectId(), story: copy, updatedAt: Date.now(), assetMeta: p.assetMeta });
     refresh();
   };
 
   return (
-    <div className="mx-auto flex h-full max-w-5xl flex-col gap-8 overflow-y-auto px-6 py-10">
-      <header className="grid gap-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Grimoire Studio</p>
-        <h1 className="text-3xl font-semibold tracking-tight">Make a story game. No code.</h1>
-        <p className="max-w-2xl text-muted-foreground">Pick a starting point, write scenes and choices, and watch it play beside you. Everything stays in this browser until you export a single <code>story.json</code>.</p>
-      </header>
+    <div className="h-full overflow-y-auto">
+      <div className="mx-auto flex max-w-5xl flex-col gap-8 px-6 py-10">
+        <header className="grid gap-2">
+          <Badge variant="outline" className="w-fit gap-1.5 text-primary">
+            <Sparkles className="size-3.5" /> Grimoire Studio
+          </Badge>
+          <h1 className="text-3xl font-semibold tracking-tight">Make a story game. No code.</h1>
+          <p className="max-w-2xl text-muted-foreground">
+            Pick a starting point, write scenes and choices, and watch it play beside you. Everything stays in this browser until you export a single <code>story.json</code>.
+          </p>
+        </header>
 
-      {error && (
-        <p role="alert" className="rounded-md border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-300">
-          {error}
-        </p>
-      )}
+        {error && (
+          <Alert variant="destructive" role="alert">
+            <AlertCircle />
+            <AlertTitle>That did not work</AlertTitle>
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
 
-      <section aria-labelledby="start-h" className="grid gap-3">
-        <h2 id="start-h" className="text-sm font-semibold">
-          Start a new story
-        </h2>
-        <div className="grid grid-cols-4 items-start gap-3">
-          {TEMPLATES.map((t) => (
-            <button key={t.id} type="button" onClick={() => void fromTemplate(t)} className="grid gap-2 rounded-lg border bg-card/60 p-4 text-left transition hover:border-primary/70 hover:bg-accent/40" data-testid={`template-${t.id}`}>
-              <BookOpen className="size-5 text-primary" />
-              <span className="font-medium">{t.name}</span>
-              <span className="text-sm text-muted-foreground">{t.blurb}</span>
-            </button>
-          ))}
-          <button type="button" onClick={() => file.current?.click()} className="grid gap-2 rounded-lg border border-dashed p-4 text-left transition hover:border-primary/70 hover:bg-accent/40">
-            <FileUp className="size-5 text-primary" />
-            <span className="font-medium">Import story.json</span>
-            <span className="text-sm text-muted-foreground">Open a story exported from the Studio or written by hand.</span>
-          </button>
-          <input ref={file} type="file" accept=".json,application/json" className="sr-only" aria-label="Import story.json" onChange={(e) => { void fromFile(e.target.files?.[0]); e.target.value = ""; }} />
-        </div>
-      </section>
+        <section aria-labelledby="start-h" className="grid gap-3">
+          <h2 id="start-h" className="text-sm font-semibold">
+            Start a new story
+          </h2>
+          <div className="grid grid-cols-4 gap-3">
+            {TEMPLATES.map((t) => (
+              <Card key={t.id} size="sm" className="group cursor-pointer gap-0 py-0 transition hover:ring-primary/60" data-testid={`template-${t.id}`} role="button" tabIndex={0} aria-label={`New story from ${t.title}`} onClick={() => void fromTemplate(t)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && void fromTemplate(t)}>
+                <img src={`${import.meta.env.BASE_URL}${t.cover}`} alt="" className="h-24 w-full object-cover" />
+                <CardHeader className="py-3">
+                  <CardTitle>{t.title}</CardTitle>
+                  <CardDescription>{t.description}</CardDescription>
+                </CardHeader>
+              </Card>
+            ))}
+            <Card size="sm" className="cursor-pointer border border-dashed bg-transparent shadow-none ring-0 transition hover:border-primary/60" role="button" tabIndex={0} aria-label="Import story.json" onClick={() => file.current?.click()} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && file.current?.click()}>
+              <CardHeader>
+                <FileUp className="size-5 text-primary" />
+                <CardTitle>Import story.json</CardTitle>
+                <CardDescription>Open a story exported from the Studio or written by hand.</CardDescription>
+              </CardHeader>
+            </Card>
+            <input ref={file} type="file" accept=".json,application/json" className="sr-only" aria-label="Import story.json file" onChange={(e) => { void fromFile(e.target.files?.[0]); e.target.value = ""; }} />
+          </div>
+        </section>
 
-      <section aria-labelledby="projects-h" className="grid gap-3">
-        <h2 id="projects-h" className="text-sm font-semibold">
-          Your stories
-        </h2>
-        {projects === null && <p className="text-sm text-muted-foreground">Loading…</p>}
-        {projects?.length === 0 && <p className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">Nothing here yet. Pick a template above to begin.</p>}
-        <ul className="grid gap-2">
-          {projects?.map((p) => (
-            <li key={p.id} className="flex items-center gap-3 rounded-lg border bg-card/60 px-4 py-3">
-              <button type="button" className="min-w-0 flex-1 text-left" onClick={() => onOpen(p)} aria-label={`Open ${p.story.meta.title}`}>
-                <span className="block truncate font-medium">{p.story.meta.title}</span>
-                <span className="text-xs text-muted-foreground">
-                  {Object.keys(p.story.nodes).length} scenes · edited {new Date(p.updatedAt).toLocaleString()}
-                </span>
-              </button>
-              <Button variant="ghost" size="icon" aria-label={`Rename ${p.story.meta.title}`} onClick={() => { setRenaming(p); setName(p.story.meta.title); }}>
-                <Pencil />
-              </Button>
-              <Button variant="ghost" size="icon" aria-label={`Duplicate ${p.story.meta.title}`} onClick={() => void duplicate(p)}>
-                <Copy />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={`Delete ${p.story.meta.title}`}
-                onClick={() =>
-                  setConfirm({
-                    title: `Delete "${p.story.meta.title}"?`,
-                    action: "Delete story",
-                    body: "It is removed from this browser. Export it first if you want to keep it. This cannot be undone.",
-                    run: () => void deleteProject(p.id).then(refresh),
-                  })
-                }
-              >
-                <Trash2 />
-              </Button>
-            </li>
-          ))}
-        </ul>
-      </section>
+        <Separator />
 
-      <footer className="pb-4 text-xs text-muted-foreground">Built only on the public exports of <code>@grimoire/engine</code> and <code>@grimoire/ui</code>.</footer>
+        <section aria-labelledby="projects-h" className="grid gap-3">
+          <h2 id="projects-h" className="text-sm font-semibold">
+            Your stories
+          </h2>
+          {projects === null && (
+            <div className="grid gap-2">
+              <Skeleton className="h-14 w-full" />
+              <Skeleton className="h-14 w-full" />
+            </div>
+          )}
+          {projects?.length === 0 && (
+            <Empty className="border border-dashed">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <FolderOpen />
+                </EmptyMedia>
+                <EmptyTitle>Nothing here yet</EmptyTitle>
+                <EmptyDescription>Pick a template above to begin. Your stories appear here and save as you type.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          )}
+          <ItemGroup className="gap-2">
+            {projects?.map((p) => (
+              <Item key={p.id} variant="outline" size="sm">
+                <ItemContent>
+                  <ItemTitle>
+                    <button type="button" className="text-left hover:underline" onClick={() => onOpen(p)} aria-label={`Open ${p.story.meta.title}`}>
+                      {p.story.meta.title}
+                    </button>
+                  </ItemTitle>
+                  <ItemDescription>
+                    {Object.keys(p.story.nodes).length} scenes · edited {new Date(p.updatedAt).toLocaleString()}
+                  </ItemDescription>
+                </ItemContent>
+                <ItemActions>
+                  <Button variant="outline" size="sm" onClick={() => onOpen(p)}>
+                    Open
+                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" aria-label={`More actions for ${p.story.meta.title}`}>
+                        <MoreHorizontal />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onSelect={() => { setRenaming(p); setName(p.story.meta.title); }}>
+                        <Pencil /> Rename
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => void duplicate(p)}>
+                        <Copy /> Duplicate
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        variant="destructive"
+                        onSelect={() =>
+                          setConfirm({
+                            title: `Delete "${p.story.meta.title}"?`,
+                            action: "Delete story",
+                            body: "It is removed from this browser. Export it first if you want to keep it. This cannot be undone.",
+                            run: () => void deleteProject(p.id).then(refresh),
+                          })
+                        }
+                      >
+                        <Trash2 /> Delete
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </ItemActions>
+              </Item>
+            ))}
+          </ItemGroup>
+        </section>
+
+        <footer className="pb-4 text-xs text-muted-foreground">
+          Built only on the public exports of <code>@grimoire/engine</code> and <code>@grimoire/ui</code>.
+        </footer>
+      </div>
 
       <Dialog open={renaming !== null} onOpenChange={(o) => !o && setRenaming(null)}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Rename story</DialogTitle>
           </DialogHeader>
-          <Input
-            autoFocus
-            aria-label="Story name"
-            value={name}
-            maxLength={LIMITS.name}
-            onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && document.getElementById("rename-ok")?.click()}
-          />
+          <Input autoFocus aria-label="Story name" value={name} maxLength={LIMITS.name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && document.getElementById("rename-ok")?.click()} />
           <DialogFooter>
             <Button
               id="rename-ok"

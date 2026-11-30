@@ -4,7 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Counter, CommitInput, Empty, Field, NativeSelect, Section } from "./kit";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Counter, CommitInput, Empty, Field, Pick, Section } from "./kit";
 import type { Update } from "./kit";
 import type { ConfirmState } from "./Confirm";
 import { LIMITS } from "@/lib/limits";
@@ -33,10 +36,10 @@ function ValueInput({ story, name, value, onChange, label }: { story: Story; nam
   const type = story.variables[name]?.type ?? (typeof value as "number" | "boolean" | "string");
   if (type === "boolean") {
     return (
-      <NativeSelect aria-label={label} value={String(value === true)} onChange={(e) => onChange(e.target.value === "true")}>
+      <Pick aria-label={label} value={String(value === true)} onChange={(e) => onChange(e.target.value === "true")}>
         <option value="true">true</option>
         <option value="false">false</option>
-      </NativeSelect>
+      </Pick>
     );
   }
   if (type === "number") {
@@ -58,10 +61,10 @@ function VarName({ value, onCommit, label }: { value: string; onCommit: (v: stri
 function EffectRow({ story, e, onChange, onRemove, n }: { story: Story; e: Effect; onChange: (e: Effect) => void; onRemove: () => void; n: string }) {
   return (
     <div className="grid grid-cols-[84px_1fr_1fr_auto] items-start gap-2">
-      <NativeSelect aria-label={`${n} operation`} value={e.op} onChange={(ev) => onChange({ ...e, op: ev.target.value as Effect["op"] })}>
+      <Pick aria-label={`${n} operation`} value={e.op} onChange={(ev) => onChange({ ...e, op: ev.target.value as Effect["op"] })}>
         <option value="set">set</option>
         <option value="add">add</option>
-      </NativeSelect>
+      </Pick>
       <VarName label={`${n} variable`} value={e.var} onCommit={(v) => onChange({ ...e, var: v, value: coerce(story, v, e.value) })} />
       <ValueInput story={story} name={e.var} value={e.value} label={`${n} value`} onChange={(v) => onChange({ ...e, value: v })} />
       <Button variant="ghost" size="icon" aria-label={`Remove ${n}`} onClick={onRemove}>
@@ -90,11 +93,11 @@ function ConditionRow({ story, c, onChange, onRemove, n }: { story: Story; c: Co
     <div className="grid grid-cols-[auto_1fr_72px_1fr_auto] items-start gap-2">
       <span className="pt-2 text-xs text-muted-foreground">Only if</span>
       <VarName label={`${n} condition variable`} value={c.var} onCommit={(v) => onChange({ ...c, var: v, value: coerce(story, v, c.value) })} />
-      <NativeSelect aria-label={`${n} condition operator`} value={c.op} onChange={(e) => onChange({ ...c, op: e.target.value as Op })}>
+      <Pick aria-label={`${n} condition operator`} value={c.op} onChange={(e) => onChange({ ...c, op: e.target.value as Op })}>
         {OPS.map((o) => (
           <option key={o}>{o}</option>
         ))}
-      </NativeSelect>
+      </Pick>
       <ValueInput story={story} name={c.var} value={c.value} label={`${n} condition value`} onChange={(v) => onChange({ ...c, value: v })} />
       <Button variant="ghost" size="icon" aria-label={`Remove ${n} condition`} onClick={onRemove}>
         <X />
@@ -205,7 +208,7 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
         {node.lines.length === 0 && <Empty>No lines yet. Add one to start the scene.</Empty>}
         {node.lines.map((line, i) => (
           <div key={i} className="grid grid-cols-[150px_1fr_auto] items-start gap-2">
-            <NativeSelect
+            <Pick
               aria-label={`Line ${i + 1} speaker`}
               value={line.speaker ?? ""}
               onChange={(e) =>
@@ -226,7 +229,7 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
                 </option>
               ))}
               {line.speaker && !story.speakers?.[line.speaker] && <option value={line.speaker}>{line.speaker} (missing)</option>}
-            </NativeSelect>
+            </Pick>
             <div className="grid gap-1">
               <Textarea
                 aria-label={`Line ${i + 1} text`}
@@ -261,45 +264,47 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
         <div className="grid grid-cols-3 gap-3">
           <Field label="Backdrop">
             {(fid) => (
-              <NativeSelect id={fid} value={node.scene?.image ?? ""} onChange={(e) => setScene({ image: e.target.value })}>
+              <Pick id={fid} value={node.scene?.image ?? ""} onChange={(e) => setScene({ image: e.target.value })}>
                 <option value="">None</option>
                 {imageKeys(story).map((k) => (
                   <option key={k}>{k}</option>
                 ))}
                 {node.scene?.image && !imageKeys(story).includes(node.scene.image) && <option value={node.scene.image}>{node.scene.image} (missing)</option>}
-              </NativeSelect>
+              </Pick>
             )}
           </Field>
           <Field label="Music">
             {(fid) => (
-              <NativeSelect id={fid} value={node.scene?.music ?? ""} onChange={(e) => setScene({ music: e.target.value })}>
+              <Pick id={fid} value={node.scene?.music ?? ""} onChange={(e) => setScene({ music: e.target.value })}>
                 <option value="">None</option>
                 {musicKeys.map((k) => (
                   <option key={k}>{k}</option>
                 ))}
                 {node.scene?.music && !musicKeys.includes(node.scene.music) && <option value={node.scene.music}>{node.scene.music} (missing)</option>}
-              </NativeSelect>
+              </Pick>
             )}
           </Field>
           <Field label="Sound effect">
             {(fid) => (
-              <NativeSelect id={fid} value={node.scene?.sfx ?? ""} onChange={(e) => setScene({ sfx: e.target.value })}>
+              <Pick id={fid} value={node.scene?.sfx ?? ""} onChange={(e) => setScene({ sfx: e.target.value })}>
                 <option value="">None</option>
                 {sfxKeys.map((k) => (
                   <option key={k}>{k}</option>
                 ))}
                 {node.scene?.sfx && !sfxKeys.includes(node.scene.sfx) && <option value={node.scene.sfx}>{node.scene.sfx} (missing)</option>}
-              </NativeSelect>
+              </Pick>
             )}
           </Field>
         </div>
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Effects">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-muted-foreground">Effects</span>
-          {BUILTIN_FX.map((f) => (
-            <Button key={f} size="sm" variant={fx.includes(f) ? "default" : "outline"} aria-pressed={fx.includes(f)} onClick={() => toggleFx(f)}>
-              {f}
-            </Button>
-          ))}
+          <ToggleGroup type="multiple" variant="outline" size="sm" aria-label="Effects" value={fx.filter((f) => BUILTIN_FX.includes(f))} onValueChange={(v) => setScene({ fx: [...v, ...fx.filter((f) => !BUILTIN_FX.includes(f))] })}>
+            {BUILTIN_FX.map((f) => (
+              <ToggleGroupItem key={f} value={f}>
+                {f}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
           {fx
             .filter((f) => !BUILTIN_FX.includes(f))
             .map((f) => (
@@ -311,19 +316,11 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
       </Section>
 
       <Section title="What happens next">
-        <div className="flex gap-2" role="radiogroup" aria-label="Exit type">
-          {(["choices", "next", "ending"] as ExitType[]).map((t) => (
-            <Button
-              key={t}
-              role="radio"
-              aria-checked={exit === t}
-              variant={exit === t ? "default" : "outline"}
-              onClick={() => exit !== t && patch((n) => setExit(n, t, otherTarget()))}
-            >
-              {t === "choices" ? "Player chooses" : t === "next" ? "Go to next scene" : "The story ends"}
-            </Button>
-          ))}
-        </div>
+        <ToggleGroup type="single" variant="outline" value={exit} aria-label="Exit type" onValueChange={(t) => t && t !== exit && patch((n) => setExit(n, t as ExitType, otherTarget()))}>
+          <ToggleGroupItem value="choices">Player chooses</ToggleGroupItem>
+          <ToggleGroupItem value="next">Go to next scene</ToggleGroupItem>
+          <ToggleGroupItem value="ending">The story ends</ToggleGroupItem>
+        </ToggleGroup>
 
         {exit === "next" && (
           <Field label="Next scene">
@@ -340,11 +337,11 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
             </Field>
             <Field label="Kind">
               {(fid) => (
-                <NativeSelect id={fid} value={node.ending?.kind ?? "neutral"} onChange={(e) => patch((n) => ({ ...n, ending: { ...(n.ending ?? { title: "" }), kind: e.target.value as "good" } }))}>
+                <Pick id={fid} value={node.ending?.kind ?? "neutral"} onChange={(e) => patch((n) => ({ ...n, ending: { ...(n.ending ?? { title: "" }), kind: e.target.value as "good" } }))}>
                   {["good", "bad", "neutral", "secret"].map((k) => (
                     <option key={k}>{k}</option>
                   ))}
-                </NativeSelect>
+                </Pick>
               )}
             </Field>
           </div>
@@ -368,7 +365,24 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
                       <Trash2 />
                     </Button>
                   </div>
-                  {c.if ? (
+                  <div className="flex items-center gap-2">
+                    <Switch
+                      id={`cond-${i}`}
+                      checked={c.if !== undefined}
+                      aria-label={`${n} has a condition`}
+                      onCheckedChange={(on) =>
+                        setChoice(i, (x) => {
+                          if (on) return { ...x, if: { var: "", op: "==", value: 0 } };
+                          const { if: _i, ...rest } = x;
+                          return rest;
+                        })
+                      }
+                    />
+                    <Label htmlFor={`cond-${i}`} className="text-xs text-muted-foreground">
+                      Only show when a variable matches
+                    </Label>
+                  </div>
+                  {c.if && (
                     <ConditionRow
                       story={story}
                       n={n}
@@ -381,12 +395,6 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
                         })
                       }
                     />
-                  ) : (
-                    <div>
-                      <Button variant="ghost" size="sm" onClick={() => setChoice(i, (x) => ({ ...x, if: { var: "", op: "==", value: 0 } }))}>
-                        <Plus /> Add condition
-                      </Button>
-                    </div>
                   )}
                   {(c.effects ?? []).map((e, k) => (
                     <EffectRow
@@ -437,7 +445,7 @@ const NEW = "__new__";
 function TargetSelect({ story, value, onChange, onNew, label, id }: { story: Story; value: Id; onChange: (v: Id) => void; onNew: () => Id | null; label?: string; id?: string }) {
   const ids = Object.keys(story.nodes);
   return (
-    <NativeSelect
+    <Pick
       id={id}
       aria-label={label}
       value={value}
@@ -453,6 +461,6 @@ function TargetSelect({ story, value, onChange, onNew, label, id }: { story: Sto
         <option key={k}>{k}</option>
       ))}
       <option value={NEW}>+ New scene…</option>
-    </NativeSelect>
+    </Pick>
   );
 }

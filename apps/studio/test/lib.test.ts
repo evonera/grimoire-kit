@@ -7,9 +7,11 @@ import { checkDimensions, checkUpload } from "../src/lib/upload.ts";
 import { isAllowedAssetUrl, disallowedAssets } from "../src/lib/urls.ts";
 import { addNode, blankStory, declareMissing, deleteNode, detectVars, incomingLinks, limitProblems, renameNode, undeclaredVars } from "../src/lib/ops.ts";
 import { exportStory, importStory } from "../src/lib/io.ts";
-import { loadTemplate } from "../src/lib/templates.ts";
+import { TEMPLATES } from "../src/templates/index.ts";
+const loadTemplate = (id: string) => (TEMPLATES.find((t) => t.id === id) as (typeof TEMPLATES)[number]).load();
 import { commit, initHistory, redo, undo } from "../src/lib/history.ts";
 import { slugId, uniqueId } from "../src/lib/ids.ts";
+import { NODE_H, NODE_W, layoutGraph } from "../src/lib/graph.ts";
 
 const ORIGIN = "http://localhost:4173";
 const bytes = (...b: number[]): Uint8Array => Uint8Array.from(b);
@@ -204,5 +206,54 @@ describe("undo history", () => {
     h = commit(h, 2, 30, true);
     h = commit(h, 3, 30, true);
     expect(undo(h).present).toBe(0);
+  });
+});
+
+describe("template modules", () => {
+  it("each has a title, description, cover and a loader returning a fresh story", async () => {
+    for (const t of TEMPLATES) {
+      expect(t.title.length).toBeGreaterThan(0);
+      expect(t.description.length).toBeGreaterThan(0);
+      expect(t.cover).toMatch(/^covers\/.+\.svg$/);
+      const a = await t.load();
+      const b = await t.load();
+      expect(a).toEqual(b);
+      expect(a).not.toBe(b);
+    }
+  });
+});
+
+describe("story map layout", () => {
+  const overlaps = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.abs(a.x - b.x) < NODE_W && Math.abs(a.y - b.y) < NODE_H;
+
+  it("puts scenes in columns by distance from the start, with no overlaps", async () => {
+    for (const id of ["blank", "hollow", "dungeon"]) {
+      const g = layoutGraph(await loadTemplate(id));
+      expect(g.nodes.length).toBe(Object.keys((await loadTemplate(id)).nodes).length);
+      for (let i = 0; i < g.nodes.length; i++) for (let j = i + 1; j < g.nodes.length; j++) expect(overlaps(g.nodes[i]!, g.nodes[j]!)).toBe(false);
+    }
+    const g = layoutGraph(blankStory());
+    const col = (id: string) => g.nodes.find((n) => n.id === id)!.layer;
+    expect([col("start"), col("fork"), col("left"), col("right")]).toEqual([0, 1, 2, 2]);
+  });
+
+  it("marks loops as back edges and unreachable scenes as orphans", () => {
+    const s = blankStory();
+    s.nodes.right = { lines: [{ text: "Back again." }], next: "start" };
+    s.nodes.island = { lines: [{ text: "Alone." }], ending: { title: "Alone" } };
+    const g = layoutGraph(s);
+    expect(g.edges.find((e) => e.from === "right" && e.to === "start")?.back).toBe(true);
+    expect(g.edges.filter((e) => e.back)).toHaveLength(1);
+    expect(g.nodes.find((n) => n.id === "island")?.orphan).toBe(true);
+    expect(g.nodes.find((n) => n.id === "fork")?.orphan).toBe(false);
+  });
+
+  it("colours endings by kind and ignores dangling links", () => {
+    const s = blankStory();
+    s.nodes.start = { lines: [{ text: "x" }], next: "nowhere" };
+    const g = layoutGraph(s);
+    expect(g.nodes.find((n) => n.id === "left")?.kind).toBe("good");
+    expect(g.nodes.find((n) => n.id === "right")?.kind).toBe("bad");
+    expect(g.edges.some((e) => e.to === "nowhere")).toBe(false);
   });
 });

@@ -1,7 +1,7 @@
 import type { Story } from "@grimoire/engine";
-import { absolutizeAssets } from "@/lib/assetUrls";
-import { DEPLOYED } from "@/lib/urls";
-import type { Template } from "./types";
+import { absolutizeAssets } from "../lib/assetUrls.ts";
+import { DEPLOYED } from "../lib/urls.ts";
+import type { Template } from "./types.ts";
 
 const dungeon: Template = {
   id: "dungeon",

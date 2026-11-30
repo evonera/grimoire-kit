@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
-import { Plus, Search, Star } from "lucide-react";
+import { Play, Plus, Search } from "lucide-react";
 import type { Diagnostic, Id, Story } from "@grimoire/engine";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { Empty } from "./kit";
 
@@ -23,50 +25,60 @@ export function SceneList({ story, selected, onSelect, onAdd, diagnostics }: { s
     return id.includes(needle) || (story.nodes[id]?.lines[0]?.text ?? "").toLowerCase().includes(needle);
   });
   return (
-    <nav aria-label="Scenes" className="flex min-h-0 flex-col gap-2">
+    <nav aria-label="Scenes" className="flex h-full min-h-0 flex-col gap-3 p-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold">Scenes ({Object.keys(story.nodes).length})</h2>
+        <h2 className="text-sm font-semibold">
+          Scenes <span className="font-normal text-muted-foreground">{Object.keys(story.nodes).length}</span>
+        </h2>
         <Button size="sm" variant="outline" onClick={onAdd}>
           <Plus /> Add
         </Button>
       </div>
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-2 top-2.5 size-4 text-muted-foreground" />
-        <Input aria-label="Search scenes" placeholder="Search scenes" className="pl-8" value={q} onChange={(e) => setQ(e.target.value)} />
-      </div>
-      <ul className="min-h-0 flex-1 overflow-y-auto pr-1">
-        {ids.length === 0 && (
-          <li>
-            <Empty>No scene matches "{q}".</Empty>
-          </li>
-        )}
-        {ids.map((id) => {
-          const st = status.get(id);
-          const first = story.nodes[id]?.lines[0]?.text ?? "";
-          return (
-            <li key={id}>
-              <button
-                type="button"
-                onClick={() => onSelect(id)}
-                aria-current={id === selected ? "true" : undefined}
-                className={cn("flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent", id === selected && "bg-accent text-accent-foreground ring-1 ring-primary/60")}
-              >
-                <span
-                  className={cn("size-2 shrink-0 rounded-full", st === "error" ? "bg-red-500" : st === "warning" ? "bg-amber-400" : "bg-emerald-500/70")}
-                  role="img"
-                  aria-label={st === "error" ? "has errors" : st === "warning" ? "has warnings" : "no problems"}
-                  data-status={st ?? "ok"}
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{id}</span>
-                  <span className="block truncate text-xs text-muted-foreground">{first}</span>
-                </span>
-                {story.meta.start === id && <Star className="size-3.5 shrink-0 text-primary" aria-label="start scene" />}
-              </button>
+      <InputGroup>
+        <InputGroupAddon>
+          <Search />
+        </InputGroupAddon>
+        <InputGroupInput aria-label="Search scenes" placeholder="Search scenes" value={q} onChange={(e) => setQ(e.target.value)} />
+      </InputGroup>
+      <ScrollArea className="min-h-0 flex-1">
+        <ul className="grid gap-0.5 pr-3">
+          {ids.length === 0 && (
+            <li>
+              <Empty>No scene matches "{q}".</Empty>
             </li>
-          );
-        })}
-      </ul>
+          )}
+          {ids.map((id) => {
+            const st = status.get(id);
+            const first = story.nodes[id]?.lines[0]?.text ?? "";
+            return (
+              <li key={id}>
+                <button
+                  type="button"
+                  onClick={() => onSelect(id)}
+                  aria-current={id === selected ? "true" : undefined}
+                  className={cn("flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent", id === selected && "bg-accent ring-1 ring-primary/60")}
+                >
+                  <span
+                    className={cn("size-2 shrink-0 rounded-full", st === "error" ? "bg-red-500" : st === "warning" ? "bg-amber-400" : "bg-emerald-500/70")}
+                    role="img"
+                    aria-label={st === "error" ? "has errors" : st === "warning" ? "has warnings" : "no problems"}
+                    data-status={st ?? "ok"}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{id}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{first}</span>
+                  </span>
+                  {story.meta.start === id && (
+                    <Badge variant="secondary" className="gap-1 px-1.5" aria-label="start scene">
+                      <Play className="size-3" />
+                    </Badge>
+                  )}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </ScrollArea>
     </nav>
   );
 }

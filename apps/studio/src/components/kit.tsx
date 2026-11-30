@@ -1,7 +1,10 @@
-import { useEffect, useId, useState } from "react";
-import type { ReactNode, SelectHTMLAttributes } from "react";
+import { Children, isValidElement, useEffect, useId, useState } from "react";
+import type { ChangeEvent, ReactElement, ReactNode } from "react";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Empty as EmptyBox, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { isId } from "@/lib/ids";
 import type { Story } from "@grimoire/engine";
@@ -24,27 +27,69 @@ export function Field({ label, hint, children, className }: { label: string; hin
 
 export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <section className="grid gap-3 rounded-lg border bg-card/60 p-4">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold tracking-wide text-foreground">{title}</h3>
-        {action}
-      </div>
-      {children}
-    </section>
+    <Card size="sm">
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+        {action && <CardAction>{action}</CardAction>}
+      </CardHeader>
+      <CardContent className="grid gap-3">{children}</CardContent>
+    </Card>
   );
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="rounded-md border border-dashed p-4 text-center text-sm text-muted-foreground">{children}</p>;
+  return (
+    <EmptyBox className="border border-dashed p-4">
+      <EmptyHeader>
+        <EmptyDescription>{children}</EmptyDescription>
+      </EmptyHeader>
+    </EmptyBox>
+  );
 }
 
-/** A native select: keyboard and screen-reader friendly, and no empty-value quirks. */
-export function NativeSelect({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
+const NONE = "__none__";
+
+interface PickProps {
+  value: string;
+  onChange: (e: ChangeEvent<HTMLSelectElement>) => void;
+  children: ReactNode;
+  id?: string;
+  className?: string;
+  disabled?: boolean;
+  "aria-label"?: string;
+}
+
+/**
+ * shadcn Select that takes <option> children, so call sites read like a native
+ * select. Empty-string values are mapped to a sentinel because Radix forbids them.
+ */
+export function Pick({ value, onChange, children, id, className, disabled, ...aria }: PickProps) {
+  const options: Array<{ value: string; label: ReactNode }> = [];
+  const walk = (nodes: ReactNode): void => {
+    Children.forEach(nodes, (child) => {
+      if (!isValidElement(child)) return;
+      const el = child as ReactElement<{ value?: string; children?: ReactNode }>;
+      if (el.type === "option") {
+        const label = el.props.children;
+        options.push({ value: el.props.value ?? (typeof label === "string" ? label : String(label ?? "")), label });
+      } else if (el.props.children) walk(el.props.children);
+    });
+  };
+  walk(children);
+  const emit = (v: string): void => onChange({ target: { value: v === NONE ? "" : v } } as ChangeEvent<HTMLSelectElement>);
   return (
-    <select
-      {...props}
-      className={cn("h-9 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50", className)}
-    />
+    <Select value={value === "" ? NONE : value} onValueChange={emit} disabled={disabled}>
+      <SelectTrigger id={id} aria-label={aria["aria-label"]} className={cn("w-full min-w-0", className)}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((o) => (
+          <SelectItem key={o.value === "" ? NONE : o.value} value={o.value === "" ? NONE : o.value}>
+            {o.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 

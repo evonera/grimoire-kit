@@ -1,7 +1,9 @@
 import { useRef, useState } from "react";
-import { Trash2, Upload } from "lucide-react";
+import { AlertCircle, CheckCircle2, Trash2, Upload } from "lucide-react";
 import type { Story } from "@grimoire/engine";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import { Empty, Section } from "./kit";
 import type { Update } from "./kit";
 import type { ConfirmState } from "./Confirm";
@@ -66,14 +68,20 @@ export function AssetsTab({ story, update, projectBytes, confirm, onMeta }: { st
 
   return (
     <div className="grid gap-4">
-      <p className="text-sm text-muted-foreground">
-        Uploads are stored inside the story as data, so one exported <code>story.json</code> holds everything. The project is {fmt(projectBytes)} now; it warns at 4 MB and stops at 8 MB.
-      </p>
-      <div aria-live="polite" className="grid gap-1">
+      <div className="grid gap-2">
+        <div className="flex items-center justify-between text-sm">
+          <span className="text-muted-foreground">Uploads are stored inside the story, so one exported <code>story.json</code> holds everything.</span>
+          <span className="tabular-nums">{fmt(projectBytes)} of 8 MB</span>
+        </div>
+        <Progress value={Math.min(100, (projectBytes / LIMITS.projectMax) * 100)} className="h-1.5" />
+        <p className="text-xs text-muted-foreground">It warns at 4 MB and stops at 8 MB.</p>
+      </div>
+      <div aria-live="polite" className="grid gap-2">
         {notes.map((n) => (
-          <p key={n.n} role={n.ok ? "status" : "alert"} className={n.ok ? "text-sm text-emerald-400" : "rounded-md border border-red-500/40 bg-red-500/10 p-2 text-sm text-red-300"}>
-            {n.text}
-          </p>
+          <Alert key={n.n} variant={n.ok ? "default" : "destructive"} role={n.ok ? "status" : "alert"}>
+            {n.ok ? <CheckCircle2 /> : <AlertCircle />}
+            <AlertDescription>{n.text}</AlertDescription>
+          </Alert>
         ))}
       </div>
       {KINDS.map((k) => {

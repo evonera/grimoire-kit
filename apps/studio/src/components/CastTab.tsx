@@ -2,7 +2,7 @@ import { Plus, Trash2 } from "lucide-react";
 import type { Story } from "@grimoire/engine";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { CommitInput, Empty, Field, NativeSelect, Section } from "./kit";
+import { CommitInput, Empty, Field, Pick, Section } from "./kit";
 import type { Update } from "./kit";
 import type { ConfirmState } from "./Confirm";
 import { LIMITS } from "@/lib/limits";
@@ -73,7 +73,7 @@ export function CastTab({ story, update, confirm }: { story: Story; update: Upda
             </Field>
             <Field label="Sprite" hint={sprites.length === 0 ? "Upload one in Assets." : undefined}>
               {(fid) => (
-                <NativeSelect
+                <Pick
                   id={fid}
                   value={sp.sprite ?? ""}
                   onChange={(e) =>
@@ -90,7 +90,7 @@ export function CastTab({ story, update, confirm }: { story: Story; update: Upda
                     </option>
                   ))}
                   {sp.sprite && !sprites.some(([, u]) => u === sp.sprite) && <option value={sp.sprite}>(custom URL)</option>}
-                </NativeSelect>
+                </Pick>
               )}
             </Field>
             <Button

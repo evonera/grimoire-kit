@@ -1,7 +1,7 @@
-import blank from "./blank";
-import dungeon from "./dungeon";
-import hollow from "./hollow";
-import type { Template } from "./types";
+import blank from "./blank.ts";
+import dungeon from "./dungeon.ts";
+import hollow from "./hollow.ts";
+import type { Template } from "./types.ts";
 
 /** Order here is the order on the home screen. */
 export const TEMPLATES: Template[] = [blank, hollow, dungeon];

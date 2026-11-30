@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Editor } from "@/components/Editor";
 import { Home } from "@/components/Home";
@@ -9,6 +10,7 @@ export function App() {
   return (
     <TooltipProvider>
       {open ? <Editor key={open.id} project={open} onHome={() => setOpen(null)} /> : <Home onOpen={setOpen} />}
+      <Toaster position="bottom-center" />
     </TooltipProvider>
   );
 }

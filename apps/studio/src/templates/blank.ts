@@ -1,5 +1,5 @@
-import { blankStory } from "@/lib/ops";
-import type { Template } from "./types";
+import { blankStory } from "../lib/ops.ts";
+import type { Template } from "./types.ts";
 
 const blank: Template = {
   id: "blank",
