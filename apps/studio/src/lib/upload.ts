@@ -27,7 +27,7 @@ export function checkUpload(kind: AssetKind, size: number, head: Uint8Array): Up
   if (!ALLOWED[kind].includes(found)) return { ok: false, message: `${found.toUpperCase()} is not allowed here. Use ${NICE[kind]}.` };
   if (size === 0) return { ok: false, message: "File is empty." };
   const max = kind === "background" ? LIMITS.background.bytes : kind === "sprite" ? LIMITS.sprite.bytes : LIMITS.audio.bytes;
-  if (size > max) return { ok: false, message: `File is too large (limit ${mb(max)}).` };
+  if (size > max) return { ok: false, message: `This file is ${(size / 1024 / 1024).toFixed(1)} MB. The limit here is ${mb(max)}.` };
   return { ok: true, mime: MIME[found as keyof typeof MIME] };
 }
 

@@ -6,7 +6,8 @@ import { sniff } from "../src/lib/sniff.ts";
 import { checkDimensions, checkUpload } from "../src/lib/upload.ts";
 import { isAllowedAssetUrl, disallowedAssets } from "../src/lib/urls.ts";
 import { addNode, blankStory, declareMissing, deleteNode, detectVars, incomingLinks, limitProblems, renameNode, undeclaredVars } from "../src/lib/ops.ts";
-import { exportStory, importStory } from "../src/lib/io.ts";
+import { checkStored, exportStory, importStory } from "../src/lib/io.ts";
+import { absolutizeAssets } from "../src/lib/assetUrls.ts";
 import { TEMPLATES } from "../src/templates/index.ts";
 const loadTemplate = (id: string) => (TEMPLATES.find((t) => t.id === id) as (typeof TEMPLATES)[number]).load();
 import { commit, initHistory, redo, undo } from "../src/lib/history.ts";
@@ -270,5 +271,71 @@ describe("undo labels", () => {
     expect(h.presentLabel).toBe("add scene");
     h = commit(h, 3, 30, true, "ignored");
     expect(h.presentLabel).toBe("add scene");
+  });
+});
+
+describe("fix round: edge cases", () => {
+  it("deleting the start scene moves the start to a remaining scene", () => {
+    const r = deleteNode(blankStory(), "start");
+    if (!r.ok) throw new Error(r.message);
+    expect(r.value.nodes.start).toBeUndefined();
+    expect(r.value.meta.start in r.value.nodes).toBe(true);
+    expect(deleteNode({ ...blankStory(), nodes: { only: blankStory().nodes.left! }, meta: { title: "t", start: "only" } }, "only").ok).toBe(false);
+  });
+
+  it("absolutizeAssets leaves data: and blob: URLs alone and rewrites relative paths", () => {
+    const s = blankStory();
+    s.assets = { images: { a: "data:image/png;base64,iVBORw0KGgo=", b: "blob:http://x/1", c: "img/c.png", d: "/img/d.png" }, music: { m: "audio/m.ogg" } };
+    s.speakers = { x: { name: "X", sprite: "data:image/png;base64,iVBORw0KGgo=" }, y: { name: "Y", sprite: "s/y.png" } };
+    const out = absolutizeAssets(s, "https://evonera.github.io/grimoire-kit/the-hollow/");
+    expect(out.assets?.images).toEqual({ a: "data:image/png;base64,iVBORw0KGgo=", b: "blob:http://x/1", c: "https://evonera.github.io/grimoire-kit/the-hollow/img/c.png", d: "https://evonera.github.io/grimoire-kit/the-hollow/img/d.png" });
+    expect(out.assets?.music?.m).toBe("https://evonera.github.io/grimoire-kit/the-hollow/audio/m.ogg");
+    expect(out.speakers?.x?.sprite).toBe("data:image/png;base64,iVBORw0KGgo=");
+    expect(out.speakers?.y?.sprite).toBe("https://evonera.github.io/grimoire-kit/the-hollow/s/y.png");
+  });
+
+  it("detectVars takes the type from a typed use, whichever comes first", () => {
+    const later: Story = { meta: { title: "T", start: "a" }, variables: {}, nodes: { a: { lines: [{ text: "Hi {mood}" }], choices: [{ text: "x", go: "b", effects: [{ op: "set", var: "mood", value: "ok" }] }] }, b: { lines: [{ text: "e" }], ending: { title: "E" } } } };
+    expect(detectVars(later).get("mood")).toBe("string");
+    const earlier: Story = { ...later, nodes: { ...later.nodes, a: { lines: [{ text: "Hi {mood}" }], onEnter: [{ op: "set", var: "mood", value: "ok" }], next: "b" } } };
+    expect(detectVars(earlier).get("mood")).toBe("string");
+  });
+
+  it("accepts an upload exactly at the size limit and refuses one byte more", () => {
+    expect(checkUpload("background", 2 * 1024 * 1024, PNG).ok).toBe(true);
+    expect(checkUpload("background", 2 * 1024 * 1024 + 1, PNG).ok).toBe(false);
+    expect(checkUpload("sprite", 1024 * 1024, PNG).ok).toBe(true);
+    expect(checkUpload("music", 3 * 1024 * 1024, text("OggS")).ok).toBe(true);
+    expect(checkUpload("music", 3 * 1024 * 1024 + 1, text("OggS")).ok).toBe(false);
+    const big = checkUpload("background", 3.3 * 1024 * 1024, PNG);
+    expect(!big.ok && big.message).toMatch(/3\.\d MB/);
+  });
+
+  it("import accepts only #rrggbb speaker colours", () => {
+    const ok = blankStory();
+    ok.speakers = { a: { name: "A", color: "#C9a227" } };
+    expect(importStory(JSON.stringify(ok), ORIGIN).ok).toBe(true);
+    for (const color of ["red", "red;background:url(https://example.com/c)", "#fff", "#12345g", "rgb(0,0,0)"]) {
+      const bad = blankStory();
+      bad.speakers = { a: { name: "A", color } };
+      expect(importStory(JSON.stringify(bad), ORIGIN).ok).toBe(false);
+    }
+  });
+
+  it("stored projects get the same checks as an import", () => {
+    expect(checkStored(blankStory(), ORIGIN).ok).toBe(true);
+    const evil = blankStory();
+    evil.assets = { images: { x: "javascript:alert(1)" } };
+    expect(checkStored(evil, ORIGIN).ok).toBe(false);
+    expect(checkStored({ meta: 1 }, ORIGIN).ok).toBe(false);
+    expect(checkStored(undefined, ORIGIN).ok).toBe(false);
+  });
+
+  it("import errors are in plain words", () => {
+    const r = importStory('{"meta":1}', ORIGIN);
+    expect(!r.ok && r.message).toMatch(/does not look like a Grimoire story/);
+    expect(!r.ok && r.message).not.toMatch(/structurally malformed/);
+    const t = importStory("{nope", ORIGIN);
+    expect(!t.ok && t.message).toMatch(/not valid JSON/);
   });
 });

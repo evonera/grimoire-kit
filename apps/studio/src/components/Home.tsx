@@ -14,15 +14,18 @@ import { Separator } from "./ui/separator";
 import { Skeleton } from "./ui/skeleton";
 import { deleteProject, listProjects, newProjectId, putProject } from "../lib/db";
 import type { Project } from "../lib/db";
-import { importStory } from "../lib/io";
+import { checkStored, importStory } from "../lib/io";
 import { LIMITS } from "../lib/limits";
 import { TEMPLATES } from "../templates";
 import type { Template } from "../templates";
 import { Confirm } from "./Confirm";
 import type { ConfirmState } from "./Confirm";
 
+/** A stored project plus, when it fails the import checks, why it cannot be opened. */
+type Row = Project & { broken?: string };
+
 export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
-  const [projects, setProjects] = useState<Project[] | null>(null);
+  const [projects, setProjects] = useState<Row[] | null>(null);
   const [error, setError] = useState("");
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   const [renaming, setRenaming] = useState<Project | null>(null);
@@ -30,7 +33,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
   const file = useRef<HTMLInputElement>(null);
 
   const refresh = useCallback(() => {
-    listProjects().then(setProjects, () => {
+    listProjects().then((list) => setProjects(list.map((p) => { const c = checkStored(p.story); return c.ok ? p : { ...p, broken: c.message }; })), () => {
       setProjects([]);
       setError("This browser blocks local storage for the Studio, so projects cannot be saved.");
     });
@@ -140,37 +143,41 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
               <Item key={p.id} variant="outline" size="sm">
                 <ItemContent>
                   <ItemTitle>
-                    <button type="button" className="text-left hover:underline" onClick={() => onOpen(p)} aria-label={`Open ${p.story.meta.title}`}>
-                      {p.story.meta.title}
+                    <button type="button" className="text-left hover:underline disabled:no-underline" disabled={!!p.broken} onClick={() => onOpen(p)} aria-label={`Open ${p.story?.meta?.title ?? "story"}`}>
+                      {p.story?.meta?.title ?? "Unreadable story"}
                     </button>
                   </ItemTitle>
                   <ItemDescription>
-                    {Object.keys(p.story.nodes).length} scenes · edited {new Date(p.updatedAt).toLocaleString()}
+                    {p.broken ? `Cannot be opened: ${p.broken}` : `${Object.keys(p.story.nodes).length} scenes · edited ${new Date(p.updatedAt).toLocaleString()}`}
                   </ItemDescription>
                 </ItemContent>
                 <ItemActions>
-                  <Button variant="outline" size="sm" onClick={() => onOpen(p)}>
+                  <Button variant="outline" size="sm" disabled={!!p.broken} onClick={() => onOpen(p)}>
                     Open
                   </Button>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" aria-label={`More actions for ${p.story.meta.title}`}>
+                      <Button variant="ghost" size="icon" aria-label={`More actions for ${p.story?.meta?.title ?? "story"}`}>
                         <MoreHorizontal />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem onSelect={() => { setRenaming(p); setName(p.story.meta.title); }}>
-                        <Pencil /> Rename
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onSelect={() => void duplicate(p)}>
-                        <Copy /> Duplicate
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
+                      {!p.broken && (
+                        <>
+                          <DropdownMenuItem onSelect={() => { setRenaming(p); setName(p.story.meta.title); }}>
+                            <Pencil /> Rename
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => void duplicate(p)}>
+                            <Copy /> Duplicate
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                        </>
+                      )}
                       <DropdownMenuItem
                         variant="destructive"
                         onSelect={() =>
                           setConfirm({
-                            title: `Delete "${p.story.meta.title}"?`,
+                            title: `Delete "${p.story?.meta?.title ?? "this story"}"?`,
                             action: "Delete story",
                             body: "It is removed from this browser. Export it first if you want to keep it. This cannot be undone.",
                             run: () => void deleteProject(p.id).then(refresh),
