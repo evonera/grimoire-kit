@@ -108,7 +108,7 @@ export async function draftStory(idea: Idea, ask: Ask, onProgress: (p: Progress)
   let previous: unknown = null;
   let problems: string[] = [];
   for (let round = 1; round <= MAX_ROUNDS; round++) {
-    onProgress({ round, problems: problems.length, status: round === 1 ? "asking" : "fixing" });
+    onProgress({ round, problems: problems.length, status: "asking" });
     const prompt = round === 1 ? draftPrompt(idea) : repairPrompt(idea, previous, problems);
     const res = await ask({ prompt, schema: STORY_SCHEMA, attempt: round, purpose: "draft" });
     previous = sanitize(res.json);

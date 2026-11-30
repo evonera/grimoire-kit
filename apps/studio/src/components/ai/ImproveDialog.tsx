@@ -44,7 +44,7 @@ export function ImproveDialog({ open, onOpenChange, story, id, onAccept }: { ope
     onOpenChange(o);
   };
   const before = story.nodes[id];
-  const cost = client.status.fake ? 0 : textCost("improve");
+  const cost = textCost("improve");
 
   return (
     <Dialog open={open} onOpenChange={close}>

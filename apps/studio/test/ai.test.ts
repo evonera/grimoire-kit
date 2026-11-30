@@ -228,7 +228,9 @@ describe("story agent", () => {
     expect(prompts[1]).toContain("FIX THESE PROBLEMS");
     expect(prompts[1]).toContain('choice target "harbour" does not exist');
     expect(prompts[1]).toContain("{fear}");
-    expect(progress).toContain("2:fixing:3");
+    expect(progress).toContain("1:fixing:3");
+    expect(progress).toContain("2:asking:3");
+    expect(progress).toContain("3:done:0");
     if (res.ok) expect(validate(res.story).filter((d) => d.severity === "error")).toEqual([]);
   });
 

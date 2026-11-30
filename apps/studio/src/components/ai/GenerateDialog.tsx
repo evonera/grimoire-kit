@@ -52,7 +52,7 @@ export function GenerateDialog({ open, onOpenChange, kind: initialKind, onAdd }:
 
   const anyReady = ready("gemini") || ready("fal");
   const usesBg = provider === "fal" && kind === "sprite" && removeBg;
-  const cost = client.status.fake ? 0 : imageCost(provider, kind, usesBg);
+  const cost = imageCost(provider, kind, usesBg);
   const left = client.spend.left("image");
 
   const run = async () => {
@@ -159,6 +159,11 @@ export function GenerateDialog({ open, onOpenChange, kind: initialKind, onAdd }:
             )}
             {kind === "sprite" && provider === "gemini" && <p className="text-xs text-amber-300">Gemini cannot make transparent backgrounds. The sprite will have a plain background. Use fal.ai to get a cut-out.</p>}
             {!ready(provider) && <p className="text-xs text-amber-300">No {provider === "gemini" ? "Gemini" : "fal.ai"} key yet. Add one in AI settings or pick the other provider.</p>}
+            {left <= 0 && (
+              <p role="status" className="text-xs text-amber-300">
+                You reached this session's limit of {client.spend.caps.image} images. Reload the page to start a new session, or raise the limit in AI settings (up to 20).
+              </p>
+            )}
 
             {phase.at === "confirm" ? (
               <Alert role="alertdialog" aria-labelledby="gen-confirm-t">
@@ -170,7 +175,7 @@ export function GenerateDialog({ open, onOpenChange, kind: initialKind, onAdd }:
                     <a className="underline" href={pricing} target="_blank" rel="noreferrer noopener">
                       price page
                     </a>
-                    ; your provider bills the real amount. {left} of {client.spend.caps.image} images left this session.
+                    ; your provider bills the real amount. {left} of {client.spend.caps.image} images left this session.{client.status.fake ? " Fake AI is on: nothing is sent and nothing is charged." : ""}
                   </p>
                   <div className="mt-2 flex gap-2">
                     <Button size="sm" onClick={() => void run()} autoFocus>

@@ -179,21 +179,21 @@ function Credits({ story, assetMeta }: { story: Story; assetMeta: Record<string,
       {rows.length === 0 ? (
         <Empty>No AI-made assets. Generated art is listed here so you can credit it when you share your game.</Empty>
       ) : (
-        <Table>
+        <Table className="table-fixed">
           <TableHeader>
             <TableRow>
-              <TableHead>Asset</TableHead>
-              <TableHead>Made with</TableHead>
+              <TableHead className="w-[32%]">Asset</TableHead>
+              <TableHead className="w-[22%]">Made with</TableHead>
               <TableHead>Prompt</TableHead>
-              <TableHead>Date</TableHead>
+              <TableHead className="w-24">Date</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {rows.map(([mk, m]) => (
               <TableRow key={mk}>
-                <TableCell className="font-mono text-xs">{mk.split(":")[1]}</TableCell>
-                <TableCell className="text-xs">{m.model ?? m.source}</TableCell>
-                <TableCell className="max-w-64 truncate text-xs" title={m.prompt}>
+                <TableCell className="truncate font-mono text-xs" title={mk.split(":")[1]}>{mk.split(":")[1]}</TableCell>
+                <TableCell className="truncate text-xs" title={m.model ?? m.source}>{m.model ?? m.source}</TableCell>
+                <TableCell className="truncate text-xs" title={m.prompt}>
                   {m.prompt}
                 </TableCell>
                 <TableCell className="text-xs">{m.createdAt?.slice(0, 10)}</TableCell>

@@ -286,7 +286,7 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
         <div className="grid grid-cols-3 gap-3">
           <Field label="Backdrop">
             {(fid) => (
-              <div className="flex gap-1">
+              <div className="flex min-w-0 gap-1 [&>button:first-child]:min-w-0 [&>button:first-child]:flex-1">
                 <Pick id={fid} value={node.scene?.image ?? ""} onChange={(e) => setScene({ image: e.target.value })}>
                   <option value="">None</option>
                   {imageKeys(story).map((k) => (

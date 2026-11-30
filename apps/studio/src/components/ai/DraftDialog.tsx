@@ -22,7 +22,7 @@ const clampInt = (v: string, lo: number, hi: number, dflt: number): number => {
 };
 
 function progressLine(p: Progress): string {
-  if (p.status === "asking") return `Draft ${p.round}: writing…`;
+  if (p.status === "asking") return p.round === 1 ? "Draft 1: writing…" : `Draft ${p.round}: rewriting with the fixes…`;
   if (p.status === "checking") return `Draft ${p.round}: checking with the validator…`;
   if (p.status === "done") return `Draft ${p.round}: no problems. Ready.`;
   if (p.status === "failed") return `Draft ${p.round}: ${p.problems} problem${p.problems === 1 ? "" : "s"}. Out of attempts.`;
@@ -49,7 +49,7 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
   }, [open]);
 
   const ready = client.ready("gemini");
-  const per = client.status.fake ? 0 : textCost("draft");
+  const per = textCost("draft");
   const left = client.spend.left("story");
 
   const run = async () => {
@@ -202,6 +202,11 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
               </Alert>
             )}
 
+            {left <= 0 && !running && (
+              <p role="status" className="text-xs text-amber-300">
+                You reached this session's limit of {client.spend.caps.story} story requests. Reload the page to start a new session.
+              </p>
+            )}
             {confirming ? (
               <Alert role="alertdialog" aria-labelledby="d-confirm-t">
                 <AlertTitle id="d-confirm-t">Ask {GEMINI.textModel} for a story?</AlertTitle>
@@ -211,7 +216,7 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
                     <a className="underline" href={GEMINI.pricingPage} target="_blank" rel="noreferrer noopener">
                       price page
                     </a>
-                    . {left} of {client.spend.caps.story} story requests left this session; each attempt uses one.
+                    . {left} of {client.spend.caps.story} story requests left this session; each attempt uses one.{client.status.fake ? " Fake AI is on: nothing is sent and nothing is charged." : ""}
                   </p>
                   <div className="mt-2 flex gap-2">
                     <Button size="sm" onClick={() => void run()} autoFocus>

@@ -73,7 +73,7 @@ export function CastTab({ story, update, confirm, onGenerateSprite }: { story: S
             </Field>
             <Field label="Sprite" hint={sprites.length === 0 ? (onGenerateSprite ? "Upload one in Assets, or generate one." : "Upload one in Assets.") : undefined}>
               {(fid) => (
-                <div className="flex gap-1">
+                <div className="flex min-w-0 gap-1 [&>button:first-child]:min-w-0 [&>button:first-child]:flex-1">
                 <Pick
                   id={fid}
                   value={sp.sprite ?? ""}
