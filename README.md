@@ -23,7 +23,7 @@ Grimoire Kit is a skeleton for story games. A story is one JSON file. A small ty
             |                    |
    apps/the-hollow       apps/exam-dungeon       apps/<yours>
    (story + theme)       (compiler + story       (pnpm create-app)
-                          + theme + HUD)
+                          + theme)
 ```
 
 The engine is a state machine: you call `step()` or `choose(i)` and get events back (line, scene, choices, ending, variables changed). It knows nothing about genre. The UI turns events into screens. Apps configure both with data, CSS variables and one optional HUD slot.
@@ -35,7 +35,7 @@ The engine is a state machine: you call `step()` or `choose(i)` and get events b
 | Content | Written by hand | 20 questions in `questions.json`, compiled by `apps/exam-dungeon/scripts/compile.mjs` |
 | Size | 27 nodes, 7 endings | 45 nodes |
 | Mechanic | Sanity variable, gated choices, loops, a secret ending | Torch variable, score, keys, retry rooms |
-| Theme | Navy and amber, serif | Stone and orange, monospace, torch HUD |
+| Theme | Navy and amber, serif | Stone and orange, monospace |
 | Engine changes | None | None |
 
 Both use only the public story format. Exam Dungeon shows that the format can carry a different kind of app: the compiler writes ordinary nodes, and `validate()` checks the result like any other story.
