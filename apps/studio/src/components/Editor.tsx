@@ -9,6 +9,7 @@ import { ButtonGroup } from "./ui/button-group";
 import { Card, CardContent } from "./ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "./ui/dialog";
 import { JumpPalette } from "./JumpPalette";
+import { withCredits } from "../lib/ai/disclosure";
 import { GenerateDialog } from "./ai/GenerateDialog";
 import { ImproveDialog } from "./ai/ImproveDialog";
 import { useAi } from "./ai/AiContext";
@@ -167,7 +168,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
   latest.current = { story, assetMeta };
   const saveNow = useCallback(() => {
     lastSaved.current = { story: latest.current.story, assetMeta: latest.current.assetMeta };
-    return putProject({ id: project.id, story: latest.current.story, updatedAt: Date.now(), assetMeta: latest.current.assetMeta });
+    return putProject({ id: project.id, story: latest.current.story, updatedAt: Date.now(), assetMeta: latest.current.assetMeta, ...(project.aiDrafted ? { aiDrafted: project.aiDrafted } : {}) });
   }, [project.id]);
   useEffect(() => {
     if (first.current) {
@@ -186,7 +187,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
   useEffect(() => {
     const flush = () => {
       if (latest.current.story === lastSaved.current.story && latest.current.assetMeta === lastSaved.current.assetMeta) return;
-      stashProject({ id: project.id, story: latest.current.story, updatedAt: Date.now(), assetMeta: latest.current.assetMeta });
+      stashProject({ id: project.id, story: latest.current.story, updatedAt: Date.now(), assetMeta: latest.current.assetMeta, ...(project.aiDrafted ? { aiDrafted: project.aiDrafted } : {}) });
       void saveNow();
     };
     const onVisibility = () => document.visibilityState === "hidden" && flush();
@@ -233,7 +234,8 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
   // ── import / export ──
   const fileInput = useRef<HTMLInputElement>(null);
   const doExport = () => {
-    const url = URL.createObjectURL(new Blob([exportStory(story)], { type: "application/json" }));
+    // AI disclosure travels with the file: see lib/ai/disclosure.ts.
+    const url = URL.createObjectURL(new Blob([exportStory(withCredits(story, assetMeta))], { type: "application/json" }));
     const a = document.createElement("a");
     a.href = url;
     a.download = "story.json";

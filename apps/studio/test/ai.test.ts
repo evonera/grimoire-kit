@@ -15,7 +15,8 @@ import { STORY_SCHEMA } from "../src/lib/ai/schema.ts";
 import { falImageCall, geminiImageCall, geminiTextCall, parseFalImage, parseGeminiImage, parseGeminiText } from "../src/lib/ai/providers.ts";
 import { isAllowedHost } from "../src/lib/ai/models.ts";
 import type { FromWorker, ToWorker } from "../src/lib/ai/types.ts";
-import { exportStory } from "../src/lib/io.ts";
+import { exportStory, importStory } from "../src/lib/io.ts";
+import { CREDITS_HEADING, nameFromPrompt, withCredits } from "../src/lib/ai/disclosure.ts";
 import { addAsset } from "../src/lib/addAsset.ts";
 import { blankStory } from "../src/lib/ops.ts";
 
@@ -436,5 +437,39 @@ describe("fix round: a real-mode export has no key", () => {
     expect(file).not.toContain(FAKE_GEMINI);
     expect(JSON.stringify(replies)).not.toContain(FAKE_GEMINI);
     expect(looksLikeKey(file)).toBe(false);
+  });
+});
+
+describe("fix round: disclosure travels with the export", () => {
+  const meta = { "images:bg_fog": { source: "gemini" as const, model: "gemini-nano-banana-2.1", prompt: "fog [Anime]", createdAt: "2026-11-30T10:00:00.000Z" }, "images:mine": { source: "upload" as const } };
+  const story = () => {
+    let s = fakeStory(3);
+    s = addAsset(s, "background", "bg_fog.png", PNG_DATA).story;
+    s = addAsset(s, "background", "mine.png", PNG_DATA).story;
+    return s;
+  };
+
+  it("adds an AI credits paragraph to meta.description, valid for the engine and the import rules", () => {
+    const out = withCredits(story(), meta);
+    expect(out.meta.description).toContain("A short drafted story.");
+    expect(out.meta.description).toContain(`${CREDITS_HEADING}\n- bg_fog: gemini-nano-banana-2.1, 2026-11-30, prompt "fog [Anime]"`);
+    expect(out.meta.description).not.toContain("mine");
+    expect(importStory(exportStory(out)).ok).toBe(true);
+    // Exporting twice does not stack paragraphs.
+    expect(withCredits(out, meta).meta.description).toBe(out.meta.description);
+  });
+
+  it("removes a stale credits paragraph when no AI asset is left, and leaves plain stories alone", () => {
+    const out = withCredits(story(), meta);
+    const s2 = { ...out, assets: { images: {} } };
+    expect(withCredits(s2, meta).meta.description).toBe("A short drafted story.");
+    const plain = blankStory();
+    expect(withCredits(plain, {})).toBe(plain);
+  });
+
+  it("asset names from prompts keep visible words only", () => {
+    expect(nameFromPrompt('<img src=x onerror=alert(1)><script>alert(2)</script> A misty harbour')).toBe("alert 2 A misty");
+    expect(nameFromPrompt("A lighthouse in thick fog at dusk")).toBe("A lighthouse in thick");
+    expect(nameFromPrompt("<b></b>")).toBe("generated");
   });
 });

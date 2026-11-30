@@ -13,11 +13,13 @@ import { Pick } from "../kit";
 import { useAi } from "./AiContext";
 import { AiError } from "../../lib/ai/client";
 import { estimate, imageCost } from "../../lib/ai/cost";
+import { capNoun } from "../../lib/ai/spend";
 import { FAL, GEMINI } from "../../lib/ai/models";
 import { STYLES } from "../../lib/ai/types";
 import type { ImageKind, ImageResult, Provider, Style } from "../../lib/ai/types";
 import { acceptGenerated } from "../../lib/assetFiles";
 import type { AssetMeta } from "../../lib/addAsset";
+import { nameFromPrompt } from "../../lib/ai/disclosure";
 
 export interface GeneratedAsset {
   kind: "background" | "sprite";
@@ -63,7 +65,7 @@ export function GenerateDialog({ open, onOpenChange, kind: initialKind, onAdd }:
       // The same checks as an upload; too large is redrawn smaller first.
       const checked = await acceptGenerated(result.dataUrl, kind === "backdrop" ? "background" : "sprite");
       if (!checked.ok) return setPhase({ at: "error", message: `The generated image was refused: ${checked.message}` });
-      setName((prompt.trim().split(/\s+/).slice(0, 4).join(" ") || "generated").slice(0, 40));
+      setName(nameFromPrompt(prompt));
       setPhase({ at: "result", result, dataUrl: checked.dataUrl });
     } catch (e) {
       if (e instanceof AiError && e.cancelled) return setPhase({ at: "form" });
@@ -161,7 +163,7 @@ export function GenerateDialog({ open, onOpenChange, kind: initialKind, onAdd }:
             {!ready(provider) && <p className="text-xs text-amber-300">No {provider === "gemini" ? "Gemini" : "fal.ai"} key yet. Add one in AI settings or pick the other provider.</p>}
             {left <= 0 && (
               <p role="status" className="text-xs text-amber-300">
-                You reached this session's limit of {client.spend.caps.image} images. Reload the page to start a new session, or raise the limit in AI settings (up to 20).
+                You reached this session's limit of {client.spend.caps.image} {capNoun("image", client.spend.caps.image)}. Reload the page to start a new session.
               </p>
             )}
 

@@ -14,6 +14,7 @@ import { AiError } from "../../lib/ai/client";
 import { MAX_ROUNDS, draftStory } from "../../lib/ai/agent";
 import type { Idea, Progress } from "../../lib/ai/agent";
 import { estimate, textCost } from "../../lib/ai/cost";
+import { capNoun } from "../../lib/ai/spend";
 import { GEMINI } from "../../lib/ai/models";
 
 const clampInt = (v: string, lo: number, hi: number, dflt: number): number => {
@@ -205,7 +206,7 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
 
             {left <= 0 && !running && (
               <p role="status" className="text-xs text-amber-300">
-                You reached this session's limit of {client.spend.caps.story} story requests. Reload the page to start a new session.
+                You reached this session's limit of {client.spend.caps.story} {capNoun("story", client.spend.caps.story)}. Reload the page to start a new session.
               </p>
             )}
             {confirming ? (

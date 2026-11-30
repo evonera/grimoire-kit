@@ -295,8 +295,8 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
                   {node.scene?.image && !imageKeys(story).includes(node.scene.image) && <option value={node.scene.image}>{node.scene.image} (missing)</option>}
                 </Pick>
                 {onGenerateBackdrop && (
-                  <Button variant="outline" size="icon" onClick={onGenerateBackdrop} aria-label="Generate a backdrop with AI" title="Generate a backdrop with AI">
-                    <Sparkles />
+                  <Button variant="outline" onClick={onGenerateBackdrop} aria-label="Generate a backdrop with AI" title="Generate a backdrop with AI">
+                    <Sparkles /> Generate
                   </Button>
                 )}
               </div>
