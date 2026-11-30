@@ -1,0 +1,57 @@
+/* Grimoire Kit — default CSS custom properties.
+   Override all of these by passing a ThemeConfig to GrimoirePlayer.      */
+
+:root {
+  --gk-bg: #1a1a2e;
+  --gk-text: #e8e8e8;
+  --gk-accent: #c9a227;
+  --gk-panel: rgba(10, 10, 20, 0.85);
+  --gk-choice-bg: rgba(255, 255, 255, 0.07);
+  --gk-choice-text: #e8e8e8;
+  --gk-font: system-ui, sans-serif;
+}
+
+/* Typewriter caret animation */
+@keyframes gk-blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+
+/* fx classes — apps decide the look */
+.gk-fx-glitch {
+  animation: gk-glitch 0.4s steps(2) infinite;
+}
+@keyframes gk-glitch {
+  0%   { transform: translate(0); filter: none; }
+  25%  { transform: translate(-3px, 1px); filter: hue-rotate(90deg); }
+  75%  { transform: translate(3px, -1px); filter: hue-rotate(-90deg); }
+  100% { transform: translate(0); filter: none; }
+}
+
+.gk-fx-flicker {
+  animation: gk-flicker 1.2s linear infinite;
+}
+@keyframes gk-flicker {
+  0%, 90%, 100% { opacity: 1; }
+  92%           { opacity: 0.4; }
+  96%           { opacity: 0.8; }
+}
+
+.gk-fx-shake {
+  animation: gk-shake 0.5s ease-in-out infinite;
+}
+@keyframes gk-shake {
+  0%, 100% { transform: translateX(0); }
+  20%      { transform: translateX(-5px); }
+  40%      { transform: translateX(5px); }
+  60%      { transform: translateX(-3px); }
+  80%      { transform: translateX(3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gk-fx-glitch,
+  .gk-fx-flicker,
+  .gk-fx-shake {
+    animation: none;
+  }
+}

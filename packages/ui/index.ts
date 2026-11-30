@@ -1,0 +1,15 @@
+/**
+ * Grimoire Kit UI — public API surface.
+ */
+export { GrimoirePlayer } from "./src/GrimoirePlayer.tsx";
+export type { ThemeConfig } from "./src/GrimoirePlayer.tsx";
+export { useEngine } from "./src/useEngine.ts";
+export type { EngineView, HistoryEntry, LineView, ChoiceView } from "./src/useEngine.ts";
+export { DialogueBox } from "./src/DialogueBox.tsx";
+export { ChoiceMenu } from "./src/ChoiceMenu.tsx";
+export { SceneLayer } from "./src/SceneLayer.tsx";
+export { AudioManager } from "./src/AudioManager.tsx";
+export { StoryMap } from "./src/StoryMap.tsx";
+export { HistoryPanel } from "./src/HistoryPanel.tsx";
+export { SettingsPanel } from "./src/SettingsPanel.tsx";
+export { SaveSlots } from "./src/SaveSlots.tsx";
