@@ -45,18 +45,18 @@
       "lines": [
         {
           "speaker": "guide",
-          "text": "Halt. 20 rooms stand between you and the exit."
+          "text": "Halt, delver. 20 rooms stand between you and the exit."
         },
         {
           "speaker": "guide",
-          "text": "Answer right and your torch burns on. Answer wrong and it shrinks. Keep it lit."
-        },
-        {
-          "text": "Torch: {torch}/5   Score: {score}   Keys: {keys}"
+          "text": "Answer true and your torch burns on. Answer false and it shrinks. Keep it lit."
         }
       ],
       "scene": {
-        "image": "bg_resolver_crypt"
+        "image": "bg_resolver_crypt",
+        "fx": [
+          "room_resolver_crypt"
+        ]
       },
       "next": "q1"
     },
@@ -71,7 +71,10 @@
         }
       ],
       "scene": {
-        "image": "bg_resolver_crypt"
+        "image": "bg_resolver_crypt",
+        "fx": [
+          "room_resolver_crypt"
+        ]
       },
       "choices": [
         {
@@ -124,16 +127,18 @@
       "lines": [
         {
           "speaker": "guide",
-          "text": "Wrong. DNS maps names like example.com to IP addresses."
+          "text": "Your flame gutters. That was not it."
         },
         {
-          "text": "Your torch shrinks. Torch: {torch}/5"
+          "speaker": "guide",
+          "text": "The wall reads: DNS maps names like example.com to IP addresses."
         }
       ],
       "scene": {
         "image": "bg_resolver_crypt",
         "fx": [
-          "torchflicker"
+          "torchflicker",
+          "room_resolver_crypt"
         ]
       },
       "choices": [
@@ -163,7 +168,10 @@
         }
       ],
       "scene": {
-        "image": "bg_resolver_crypt"
+        "image": "bg_resolver_crypt",
+        "fx": [
+          "room_resolver_crypt"
+        ]
       },
       "choices": [
         {
@@ -216,16 +224,18 @@
       "lines": [
         {
           "speaker": "guide",
-          "text": "Wrong. An A record holds an IPv4 address; AAAA holds IPv6."
+          "text": "Nothing opens. Think again."
         },
         {
-          "text": "Your torch shrinks. Torch: {torch}/5"
+          "speaker": "guide",
+          "text": "The wall reads: An A record holds an IPv4 address; AAAA holds IPv6."
         }
       ],
       "scene": {
         "image": "bg_resolver_crypt",
         "fx": [
-          "torchflicker"
+          "torchflicker",
+          "room_resolver_crypt"
         ]
       },
       "choices": [
@@ -255,7 +265,10 @@
         }
       ],
       "scene": {
-        "image": "bg_resolver_crypt"
+        "image": "bg_resolver_crypt",
+        "fx": [
+          "room_resolver_crypt"
+        ]
       },
       "choices": [
         {
@@ -308,16 +321,18 @@
       "lines": [
         {
           "speaker": "guide",
-          "text": "Wrong. A CNAME points one name at another canonical name."
+          "text": "The Warden laughs, low and dry. No."
         },
         {
-          "text": "Your torch shrinks. Torch: {torch}/5"
+          "speaker": "guide",
+          "text": "The wall reads: A CNAME points one name at another canonical name."
         }
       ],
       "scene": {
         "image": "bg_resolver_crypt",
         "fx": [
-          "torchflicker"
+          "torchflicker",
+          "room_resolver_crypt"
         ]
       },
       "choices": [
@@ -347,7 +362,10 @@
         }
       ],
       "scene": {
-        "image": "bg_resolver_crypt"
+        "image": "bg_resolver_crypt",
+        "fx": [
+          "room_resolver_crypt"
+        ]
       },
       "choices": [
         {
@@ -400,16 +418,18 @@
       "lines": [
         {
           "speaker": "guide",
-          "text": "Wrong. TTL tells resolvers how long they may cache the record."
+          "text": "The stones groan. Wrong."
         },
         {
-          "text": "Your torch shrinks. Torch: {torch}/5"
+          "speaker": "guide",
+          "text": "The wall reads: TTL tells resolvers how long they may cache the record."
         }
       ],
       "scene": {
         "image": "bg_resolver_crypt",
         "fx": [
-          "torchflicker"
+          "torchflicker",
+          "room_resolver_crypt"
         ]
       },
       "choices": [
@@ -439,7 +459,10 @@
         }
       ],
       "scene": {
-        "image": "bg_resolver_crypt"
+        "image": "bg_resolver_crypt",
+        "fx": [
+          "room_resolver_crypt"
+        ]
       },
       "choices": [
         {
@@ -497,16 +520,18 @@
       "lines": [
         {
           "speaker": "guide",
-          "text": "Wrong. DNS queries normally go to port 53, over UDP or TCP."
+          "text": "Your flame gutters. That was not it."
         },
         {
-          "text": "Your torch shrinks. Torch: {torch}/5"
+          "speaker": "guide",
+          "text": "The wall reads: DNS queries normally go to port 53, over UDP or TCP."
         }
       ],
       "scene": {
         "image": "bg_resolver_crypt",
         "fx": [
-          "torchflicker"
+          "torchflicker",
+          "room_resolver_crypt"
         ]
       },
       "choices": [
@@ -536,7 +561,10 @@
         }
       ],
       "scene": {
-        "image": "bg_gatehouse_http"
+        "image": "bg_gatehouse_http",
+        "fx": [
+          "room_gatehouse_http"
+        ]
       },
       "choices": [
         {
@@ -589,16 +617,18 @@
       "lines": [
         {
           "speaker": "guide",
-          "text": "Wrong. 404 means the server has nothing at that URL."
+          "text": "The stones groan. Wrong."
         },
         {
-          "text": "Your torch shrinks. Torch: {torch}/5"
+          "speaker": "guide",
+          "text": "The wall reads: 404 means the server has nothing at that URL."
         }
       ],
       "scene": {
         "image": "bg_gatehouse_http",
         "fx": [
-          "torchflicker"
+          "torchflicker",
+          "room_gatehouse_http"
         ]
       },
       "choices": [
@@ -628,7 +658,10 @@
         }
       ],
       "scene": {
-        "image": "bg_gatehouse_http"
+        "image": "bg_gatehouse_http",
+        "fx": [
+          "room_gatehouse_http"
+        ]
       },
       "choices": [
         {
@@ -681,16 +714,18 @@
       "lines": [
         {
           "speaker": "guide",
-          "text": "Wrong. GET is safe: it reads data and should not change state."
+          "text": "Your flame gutters. That was not it."
         },
         {
-          "text": "Your torch shrinks. Torch: {torch}/5"
+          "speaker": "guide",
+          "text": "The wall reads: GET is safe: it reads data and should not change state."
         }
       ],
       "scene": {
         "image": "bg_gatehouse_http",
         "fx": [
-          "torchflicker"
+          "torchflicker",
+          "room_gatehouse_http"
         ]
       },
       "choices": [
@@ -720,7 +755,10 @@
         }
       ],
       "scene": {
-        "image": "bg_gatehouse_http"
+        "image": "bg_gatehouse_http",
+        "fx": [
+          "room_gatehouse_http"
+        ]
       },
       "choices": [
         {
@@ -773,16 +811,18 @@
       "lines": [
         {
           "speaker": "guide",
-          "text": "Wrong. 301 is a permanent redirect to a new URL."
+          "text": "Nothing opens. Think again."
         },
         {
-          "text": "Your torch shrinks. Torch: {torch}/5"
+          "speaker": "guide",
+          "text": "The wall reads: 301 is a permanent redirect to a new URL."
         }
       ],
       "scene": {
         "image": "bg_gatehouse_http",
         "fx": [
-          "torchflicker"
+          "torchflicker",
+          "room_gatehouse_http"
         ]
       },
       "choices": [
@@ -812,7 +852,10 @@
         }
       ],
       "scene": {
-        "image": "bg_gatehouse_http"
+        "image": "bg_gatehouse_http",
+        "fx": [
+          "room_gatehouse_http"
+        ]
       },
       "choices": [
         {
@@ -865,16 +908,18 @@
       "lines": [
         {
           "speaker": "guide",
-          "text": "Wrong. HTTPS runs HTTP inside a TLS encrypted connection."
+          "text": "The Warden laughs, low and dry. No."
         },
         {
-          "text": "Your torch shrinks. Torch: {torch}/5"
+          "speaker": "guide",
+          "text": "The wall reads: HTTPS runs HTTP inside a TLS encrypted connection."
         }
       ],
       "scene": {
         "image": "bg_gatehouse_http",
         "fx": [
-          "torchflicker"
+          "torchflicker",
+          "room_gatehouse_http"
         ]
       },
       "choices": [
@@ -904,7 +949,10 @@
         }
       ],
       "scene": {
-        "image": "bg_gatehouse_http"
+        "image": "bg_gatehouse_http",
+        "fx": [
+          "room_gatehouse_http"
+        ]
       },
       "choices": [
         {
@@ -962,16 +1010,18 @@
       "lines": [
         {
           "speaker": "guide",
-          "text": "Wrong. The server sends Set-Cookie; the browser returns it in Cookie."
+          "text": "The stones groan. Wrong."
         },
         {
-          "text": "Your torch shrinks. Torch: {torch}/5"
+          "speaker": "guide",
+          "text": "The wall reads: The server sends Set-Cookie; the browser returns it in Cookie."
         }
       ],
       "scene": {
         "image": "bg_gatehouse_http",
         "fx": [
-          "torchflicker"
+          "torchflicker",
+          "room_gatehouse_http"
         ]
       },
       "choices": [
@@ -1001,7 +1051,10 @@
         }
       ],
       "scene": {
-        "image": "bg_markup_catacombs"
+        "image": "bg_markup_catacombs",
+        "fx": [
+          "room_markup_catacombs"
+        ]
       },
       "choices": [
         {
@@ -1054,16 +1107,18 @@
       "lines": [
         {
           "speaker": "guide",
-          "text": "Wrong. <body> contains everything the page displays."
+          "text": "Your flame gutters. That was not it."
         },
         {
-          "text": "Your torch shrinks. Torch: {torch}/5"
+          "speaker": "guide",
+          "text": "The wall reads: <body> contains everything the page displays."
         }
       ],
       "scene": {
         "image": "bg_markup_catacombs",
         "fx": [
-          "torchflicker"
+          "torchflicker",
+          "room_markup_catacombs"
         ]
       },
       "choices": [
@@ -1093,7 +1148,10 @@
         }
       ],
       "scene": {
-        "image": "bg_markup_catacombs"
+        "image": "bg_markup_catacombs",
+        "fx": [
+          "room_markup_catacombs"
+        ]
       },
       "choices": [
         {
@@ -1146,16 +1204,18 @@
       "lines": [
         {
           "speaker": "guide",
-          "text": "Wrong. alt text is read by screen readers and shown if the image fails."
+          "text": "Nothing opens. Think again."
         },
         {
-          "text": "Your torch shrinks. Torch: {torch}/5"
+          "speaker": "guide",
+          "text": "The wall reads: alt text is read by screen readers and shown if the image fails."
         }
       ],
       "scene": {
         "image": "bg_markup_catacombs",
         "fx": [
-          "torchflicker"
+          "torchflicker",
+          "room_markup_catacombs"
         ]
       },
       "choices": [
@@ -1185,7 +1245,10 @@
         }
       ],
       "scene": {
-        "image": "bg_markup_catacombs"
+        "image": "bg_markup_catacombs",
+        "fx": [
+          "room_markup_catacombs"
+        ]
       },
       "choices": [
         {
@@ -1238,16 +1301,18 @@
       "lines": [
         {
           "speaker": "guide",
-          "text": "Wrong. Padding is the space inside the border, around the content."
+          "text": "Your flame gutters. That was not it."
         },
         {
-          "text": "Your torch shrinks. Torch: {torch}/5"
+          "speaker": "guide",
+          "text": "The wall reads: Padding is the space inside the border, around the content."
         }
       ],
       "scene": {
         "image": "bg_markup_catacombs",
         "fx": [
-          "torchflicker"
+          "torchflicker",
+          "room_markup_catacombs"
         ]
       },
       "choices": [
@@ -1277,7 +1342,10 @@
         }
       ],
       "scene": {
-        "image": "bg_markup_catacombs"
+        "image": "bg_markup_catacombs",
+        "fx": [
+          "room_markup_catacombs"
+        ]
       },
       "choices": [
         {
@@ -1330,16 +1398,18 @@
       "lines": [
         {
           "speaker": "guide",
-          "text": "Wrong. A hash selects by id; a dot selects by class."
+          "text": "Nothing opens. Think again."
         },
         {
-          "text": "Your torch shrinks. Torch: {torch}/5"
+          "speaker": "guide",
+          "text": "The wall reads: A hash selects by id; a dot selects by class."
         }
       ],
       "scene": {
         "image": "bg_markup_catacombs",
         "fx": [
-          "torchflicker"
+          "torchflicker",
+          "room_markup_catacombs"
         ]
       },
       "choices": [
@@ -1369,7 +1439,10 @@
         }
       ],
       "scene": {
-        "image": "bg_markup_catacombs"
+        "image": "bg_markup_catacombs",
+        "fx": [
+          "room_markup_catacombs"
+        ]
       },
       "choices": [
         {
@@ -1427,16 +1500,18 @@
       "lines": [
         {
           "speaker": "guide",
-          "text": "Wrong. The color property sets the text color."
+          "text": "The Warden laughs, low and dry. No."
         },
         {
-          "text": "Your torch shrinks. Torch: {torch}/5"
+          "speaker": "guide",
+          "text": "The wall reads: The color property sets the text color."
         }
       ],
       "scene": {
         "image": "bg_markup_catacombs",
         "fx": [
-          "torchflicker"
+          "torchflicker",
+          "room_markup_catacombs"
         ]
       },
       "choices": [
@@ -1466,7 +1541,10 @@
         }
       ],
       "scene": {
-        "image": "bg_script_sanctum"
+        "image": "bg_script_sanctum",
+        "fx": [
+          "room_script_sanctum"
+        ]
       },
       "choices": [
         {
@@ -1519,16 +1597,18 @@
       "lines": [
         {
           "speaker": "guide",
-          "text": "Wrong. It is a long-standing quirk: typeof null is \"object\"."
+          "text": "Your flame gutters. That was not it."
         },
         {
-          "text": "Your torch shrinks. Torch: {torch}/5"
+          "speaker": "guide",
+          "text": "The wall reads: It is a long-standing quirk: typeof null is \"object\"."
         }
       ],
       "scene": {
         "image": "bg_script_sanctum",
         "fx": [
-          "torchflicker"
+          "torchflicker",
+          "room_script_sanctum"
         ]
       },
       "choices": [
@@ -1558,7 +1638,10 @@
         }
       ],
       "scene": {
-        "image": "bg_script_sanctum"
+        "image": "bg_script_sanctum",
+        "fx": [
+          "room_script_sanctum"
+        ]
       },
       "choices": [
         {
@@ -1611,16 +1694,18 @@
       "lines": [
         {
           "speaker": "guide",
-          "text": "Wrong. const bindings cannot be reassigned; let and var can."
+          "text": "Nothing opens. Think again."
         },
         {
-          "text": "Your torch shrinks. Torch: {torch}/5"
+          "speaker": "guide",
+          "text": "The wall reads: const bindings cannot be reassigned; let and var can."
         }
       ],
       "scene": {
         "image": "bg_script_sanctum",
         "fx": [
-          "torchflicker"
+          "torchflicker",
+          "room_script_sanctum"
         ]
       },
       "choices": [
@@ -1650,7 +1735,10 @@
         }
       ],
       "scene": {
-        "image": "bg_script_sanctum"
+        "image": "bg_script_sanctum",
+        "fx": [
+          "room_script_sanctum"
+        ]
       },
       "choices": [
         {
@@ -1703,16 +1791,18 @@
       "lines": [
         {
           "speaker": "guide",
-          "text": "Wrong. === compares without converting types, so 1 === \"1\" is false."
+          "text": "The Warden laughs, low and dry. No."
         },
         {
-          "text": "Your torch shrinks. Torch: {torch}/5"
+          "speaker": "guide",
+          "text": "The wall reads: === compares without converting types, so 1 === \"1\" is false."
         }
       ],
       "scene": {
         "image": "bg_script_sanctum",
         "fx": [
-          "torchflicker"
+          "torchflicker",
+          "room_script_sanctum"
         ]
       },
       "choices": [
@@ -1742,7 +1832,10 @@
         }
       ],
       "scene": {
-        "image": "bg_script_sanctum"
+        "image": "bg_script_sanctum",
+        "fx": [
+          "room_script_sanctum"
+        ]
       },
       "choices": [
         {
@@ -1795,16 +1888,18 @@
       "lines": [
         {
           "speaker": "guide",
-          "text": "Wrong. The Document Object Model is the live tree of the page."
+          "text": "The stones groan. Wrong."
         },
         {
-          "text": "Your torch shrinks. Torch: {torch}/5"
+          "speaker": "guide",
+          "text": "The wall reads: The Document Object Model is the live tree of the page."
         }
       ],
       "scene": {
         "image": "bg_script_sanctum",
         "fx": [
-          "torchflicker"
+          "torchflicker",
+          "room_script_sanctum"
         ]
       },
       "choices": [
@@ -1834,7 +1929,10 @@
         }
       ],
       "scene": {
-        "image": "bg_script_sanctum"
+        "image": "bg_script_sanctum",
+        "fx": [
+          "room_script_sanctum"
+        ]
       },
       "choices": [
         {
@@ -1892,16 +1990,18 @@
       "lines": [
         {
           "speaker": "guide",
-          "text": "Wrong. Cookies travel in the Cookie header; web storage stays in the browser."
+          "text": "Your flame gutters. That was not it."
         },
         {
-          "text": "Your torch shrinks. Torch: {torch}/5"
+          "speaker": "guide",
+          "text": "The wall reads: Cookies travel in the Cookie header; web storage stays in the browser."
         }
       ],
       "scene": {
         "image": "bg_script_sanctum",
         "fx": [
-          "torchflicker"
+          "torchflicker",
+          "room_script_sanctum"
         ]
       },
       "choices": [
@@ -1924,49 +2024,103 @@
       "lines": [
         {
           "speaker": "guide",
-          "text": "The last door opens. Score: {score}. Keys: {keys}. Torch: {torch}/5."
+          "text": "The last door grinds open. Cold air, and a grey sky beyond."
+        },
+        {
+          "text": "Score {score}. Keys {keys}."
         }
       ],
       "scene": {
-        "image": "bg_script_sanctum"
+        "image": "bg_script_sanctum",
+        "fx": [
+          "room_script_sanctum"
+        ]
       },
       "choices": [
         {
           "text": "Claim the Warden's crown",
-          "go": "ending_good",
+          "go": "ending_torchbearer",
           "if": {
             "var": "torch",
             "op": ">=",
-            "value": 3
+            "value": 5
+          }
+        },
+        {
+          "text": "Claim the Warden's crown",
+          "go": "ending_delver",
+          "if": {
+            "all": [
+              {
+                "var": "torch",
+                "op": ">=",
+                "value": 3
+              },
+              {
+                "var": "torch",
+                "op": "<",
+                "value": 5
+              }
+            ]
           }
         },
         {
           "text": "Slip out into the dawn",
-          "go": "ending_neutral"
+          "go": "ending_cartographer"
         }
       ]
     },
-    "ending_good": {
+    "ending_torchbearer": {
       "lines": [
         {
           "speaker": "guide",
-          "text": "Your torch still burns bright. The dungeon is yours. Score: {score}."
+          "text": "Your torch burns at full. The dungeon bows to you."
+        },
+        {
+          "text": "You cleared 20 rooms. Score {score}. Keys {keys}."
+        },
+        {
+          "text": "Rank: Torchbearer."
         }
       ],
       "ending": {
-        "title": "Dungeon Master: all 20 rooms cleared",
+        "title": "The Warden's crown",
         "kind": "good"
       }
     },
-    "ending_neutral": {
+    "ending_delver": {
       "lines": [
         {
           "speaker": "guide",
-          "text": "You walk free, flame low. Score: {score}. Come back and shine brighter."
+          "text": "A few scars, a steady flame. The crown fits."
+        },
+        {
+          "text": "You cleared 20 rooms. Score {score}. Keys {keys}."
+        },
+        {
+          "text": "Rank: Delver."
         }
       ],
       "ending": {
-        "title": "Escaped: all 20 rooms cleared",
+        "title": "The Warden's crown",
+        "kind": "good"
+      }
+    },
+    "ending_cartographer": {
+      "lines": [
+        {
+          "speaker": "guide",
+          "text": "You walk free, flame low. Come back and shine brighter."
+        },
+        {
+          "text": "You cleared 20 rooms. Score {score}. Keys {keys}."
+        },
+        {
+          "text": "Rank: Cartographer."
+        }
+      ],
+      "ending": {
+        "title": "Out into the dawn",
         "kind": "neutral"
       }
     },
@@ -1977,7 +2131,10 @@
         },
         {
           "speaker": "guide",
-          "text": "Score: {score}. The dungeon keeps you."
+          "text": "Score {score}. The dungeon keeps you."
+        },
+        {
+          "text": "Rank: Buried."
         }
       ],
       "ending": {

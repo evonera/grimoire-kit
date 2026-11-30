@@ -3,18 +3,20 @@ import { createRoot } from "react-dom/client";
 import { GrimoirePlayer } from "@grimoire/ui";
 import "@grimoire/ui/theme.css";
 import "./dungeon.css";
+import { Hud } from "./Hud.tsx";
 import story from "../story.json";
 import type { Story } from "@grimoire/engine";
 
-/** Dungeon theme: stone grey, torch orange, parchment text, monospace feel. */
+/** Dungeon theme: stone grey, torch orange, parchment text, system monospace (no web fonts). */
 const dungeonTheme = {
-  "--gk-bg": "#2b2b2e",
+  "--gk-bg": "#1b1a1c",
   "--gk-text": "#eadcb8",
   "--gk-accent": "#e07b39",
-  "--gk-panel": "rgba(30, 28, 26, 0.92)",
+  "--gk-panel": "rgba(20, 18, 17, 0.94)",
   "--gk-choice-bg": "rgba(224, 123, 57, 0.12)",
   "--gk-choice-text": "#eadcb8",
-  "--gk-font": "ui-monospace, 'Courier New', monospace",
+  "--gk-muted": "rgba(234, 220, 184, 0.78)",
+  "--gk-font": "ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace",
 };
 
 const root = document.getElementById("root");
@@ -22,6 +24,6 @@ if (!root) throw new Error("No #root element found");
 
 createRoot(root).render(
   <React.StrictMode>
-    <GrimoirePlayer story={story as Story} theme={dungeonTheme} autoStart assetBase="/" />
+    <GrimoirePlayer story={story as Story} theme={dungeonTheme} autoStart assetBase="/" renderHud={Hud} showMap={false} />
   </React.StrictMode>,
 );
