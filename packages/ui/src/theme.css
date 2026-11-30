@@ -295,9 +295,30 @@ body {
 }
 .gk-slots__slot {
   display: flex;
+  flex-direction: column;
   gap: 4px;
 }
+.gk-slots__buttons {
+  display: flex;
+  gap: 4px;
+}
+.gk-slots__status {
+  min-height: 1.3em;
+  font-size: 0.8rem;
+  color: var(--gk-muted);
+}
+.gk-slots__status[data-flash] {
+  color: var(--gk-accent);
+  font-weight: 700;
+}
 
+.gk-map__hint {
+  position: sticky;
+  left: 0;
+  font-size: 0.8rem;
+  color: var(--gk-muted);
+  padding-bottom: 4px;
+}
 .gk-map {
   max-height: 40vh;
   max-height: 40dvh;

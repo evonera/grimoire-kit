@@ -27,3 +27,21 @@ export function pickContinue(last: Snapshot | null, slots: ReadonlyArray<Snapsho
 
 export const shouldShowContinue = (last: Snapshot | null, slots: ReadonlyArray<Snapshot | null>): boolean =>
   pickContinue(last, slots) !== null;
+
+export interface SlotFlash {
+  kind: "saved" | "loaded";
+  at: Date;
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+export const clock = (d: Date): string => `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+
+/** Text under a save slot: a fresh confirmation, else whether the slot holds a save. */
+export function slotLabel(hasSave: boolean, flash: SlotFlash | null): string {
+  if (flash) return `${flash.kind === "saved" ? "Saved" : "Loaded"} ${clock(flash.at)}`;
+  return hasSave ? "Used" : "Empty";
+}
+
+/** Choices show once the line is fully revealed (no line: nothing to wait for). */
+export const choicesReady = <L,>(line: L | null, revealed: L | null, instant: boolean): boolean =>
+  line === null || instant || revealed === line;

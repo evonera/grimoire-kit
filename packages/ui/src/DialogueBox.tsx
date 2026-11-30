@@ -4,7 +4,7 @@
  * With `instant` (reduced motion, skip) the full text shows at once.
  * The text region is `aria-live="polite"` so screen readers hear new lines.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { MutableRefObject } from "react";
 import type { LineView } from "./useEngine.ts";
 
@@ -18,10 +18,12 @@ interface DialogueBoxProps {
   charsPerSec: number;
   instant: boolean;
   onNext: () => void;
+  /** Called with the line once it is fully shown. */
+  onRevealed: (line: LineView) => void;
   apiRef: MutableRefObject<DialogueApi | null>;
 }
 
-export function DialogueBox({ line, speakerColor, charsPerSec, instant, onNext, apiRef }: DialogueBoxProps) {
+export function DialogueBox({ line, speakerColor, charsPerSec, instant, onNext, onRevealed, apiRef }: DialogueBoxProps) {
   const full = line?.text ?? "";
   const [shown, setShown] = useState(0);
   const complete = instant || shown >= full.length;
@@ -50,6 +52,10 @@ export function DialogueBox({ line, speakerColor, charsPerSec, instant, onNext, 
   apiRef.current = {
     advance: () => (completeRef.current ? onNext() : setShown(full.length)),
   };
+  // Tell the player which line is fully shown (layout effect: no frame with early choices).
+  useLayoutEffect(() => {
+    if (line && complete) onRevealed(line);
+  }, [line, complete, onRevealed]);
   useEffect(() => () => { apiRef.current = null; }, [apiRef]);
 
   if (!line) return null;

@@ -7,12 +7,14 @@
  * Clicking a node calls onWarp(nodeId).
  * Target: under 200 lines of logic.
  */
+import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 import type { Story } from "@grimoire/engine";
+import { LABEL_UNITS, fitMap } from "./mapFit.ts";
 
-const NODE_W = 100;
-const NODE_H = 36;
-const COL_GAP = 160;
+const NODE_W = 112;
+const NODE_H = 40;
+const COL_GAP = 170;
 const ROW_GAP = 54;
 const MARGIN = 24;
 
@@ -74,6 +76,19 @@ interface StoryMapProps {
 }
 
 export function StoryMap({ story, currentNodeId, onWarp }: StoryMapProps) {
+  const box = useRef<HTMLDivElement | null>(null);
+  const [panelW, setPanelW] = useState(0);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const measure = () => setPanelW(el.clientWidth - 16);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   const pos = bfsLayout(story);
   const parents = parentCounts(story);
 
@@ -141,7 +156,7 @@ export function StoryMap({ story, currentNodeId, onWarp }: StoryMapProps) {
         )}
         <text x={p.x + NODE_W / 2} y={p.y + NODE_H / 2 + 5}
           textAnchor="middle"
-          fontSize={11}
+          fontSize={LABEL_UNITS}
           fill={isCurrent ? "var(--gk-bg)" : "var(--gk-text)"}
           style={{ userSelect: "none" }}>
           {label}
@@ -150,9 +165,12 @@ export function StoryMap({ story, currentNodeId, onWarp }: StoryMapProps) {
     );
   }
 
+  const fit = fitMap(panelW, maxX);
   return (
-    <div className="gk-panel gk-map">
-      <svg width={maxX} height={maxY} role="img" aria-label="Story map">
+    <div className="gk-panel gk-map" ref={box}>
+      {fit.scrolls && <div className="gk-map__hint">Scroll sideways to see more →</div>}
+      <svg width={fit.width} height={maxY * fit.scale} viewBox={`0 0 ${maxX} ${maxY}`}
+        preserveAspectRatio="xMinYMin meet" role="img" aria-label="Story map">
         <defs>
           <marker id="arrowhead" markerWidth={8} markerHeight={6}
             refX={8} refY={3} orient="auto">
