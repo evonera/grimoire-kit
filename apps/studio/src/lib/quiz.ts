@@ -116,10 +116,11 @@ export function compileQuiz(spec: QuizSpec): Story {
         { text: "Lives left: {lives}." },
       ],
       ...(scene ? { scene } : {}),
-      // "Try again" stays unconditional, so the scene can never soft-lock (E009).
+      // "Try again" needs a life left. "See your result" is always there, so the scene can never
+      // soft-lock (E009) and a run with 0 lives must end.
       choices: [
-        { text: "Try again", go: again(i) },
-        { text: "Out of lives. See your result.", go: "out_of_lives", if: { var: "lives", op: "<=", value: 0 } },
+        { text: "Try again", go: again(i), if: { var: "lives", op: ">", value: 0 } },
+        { text: "Stop and see your result", go: "out_of_lives" },
       ],
     };
   });

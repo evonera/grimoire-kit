@@ -103,6 +103,29 @@ describe("quiz builder", () => {
     expect(story.variables.lives).toEqual({ type: "number", initial: 3, min: 0, max: 3 });
   });
 
+  it("with no lives left the only way on is the result", () => {
+    const story = compileQuiz({ title: "One life", questions: sampleQuestions(), lives: 1, passMark: 1 });
+    const e = create(story);
+    e.start({ nodeId: story.meta.start });
+    const nextChoices = () => {
+      for (let i = 0; i < 50; i++) {
+        const c = e.step().find((x) => x.type === "choices");
+        if (c && c.type === "choices" && c.choices.length) return c.choices;
+      }
+      throw new Error("no choices");
+    };
+    // intro "Begin", then q1: pick a wrong answer, losing the only life.
+    let cs = nextChoices();
+    while (e.state.nodeId !== "q1") {
+      e.choose(cs[0]!.index);
+      cs = nextChoices();
+    }
+    const right = story.nodes.q1!.choices!.findIndex((c) => c.go === "q2");
+    e.choose(right === 0 ? 1 : 0);
+    expect(e.state.nodeId).toBe("q1_retry");
+    expect(nextChoices().map((c) => c.text)).toEqual(["Stop and see your result"]);
+  });
+
   it("braces in questions cannot break interpolation", () => {
     const story = compileQuiz({ title: "Code", questions: [{ prompt: "What does {a} print?", answers: ["{a}", "b", "c", "d"], correct: 0, explain: "Braces {x} are literal" }], lives: 1, passMark: 1 });
     expect(validate(story)).toEqual([]);
