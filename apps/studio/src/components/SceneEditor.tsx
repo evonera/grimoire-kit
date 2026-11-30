@@ -235,8 +235,9 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
       >
         {node.lines.length === 0 && <Empty>No lines yet. Add one to start the scene.</Empty>}
         {node.lines.map((line, i) => (
-          <div key={i} className="grid grid-cols-[180px_1fr_auto] items-start gap-2">
+          <div key={i} className="grid grid-cols-[1fr_auto] items-start gap-2 xl:grid-cols-[180px_1fr_auto]">
             <Pick
+              className="col-span-2 xl:col-span-1"
               aria-label={`Line ${i + 1} speaker`}
               title={line.speaker ? (story.speakers?.[line.speaker]?.name ?? line.speaker) : "Narrator"}
               value={line.speaker ?? ""}
