@@ -113,3 +113,21 @@
   .dg-flame--lost,
   .dg-torch--hit { animation: none; }
 }
+
+/* ── Title screen: serif display, vignette and the faint stone grid ── */
+
+.gk-title {
+  background-color: #141214;
+  background-image:
+    radial-gradient(ellipse 60% 45% at 50% 108%, rgba(224, 123, 57, 0.3), transparent 70%),
+    radial-gradient(ellipse at 50% 50%, transparent 30%, rgba(0, 0, 0, 0.75) 100%),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.35) 0 2px, transparent 2px 72px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.3) 0 2px, transparent 2px 144px);
+}
+.gk-title__name {
+  font-family: var(--dg-display);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-shadow: 0 0 24px rgba(224, 123, 57, 0.4), 0 2px 0 #000;
+}

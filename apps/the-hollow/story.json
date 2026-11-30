@@ -86,7 +86,10 @@
       "scene": {
         "image": "bg_porch",
         "music": "ambient_low",
-        "sfx": "wind"
+        "sfx": "wind",
+        "fx": [
+          "room_porch"
+        ]
       },
       "choices": [
         {
@@ -119,7 +122,8 @@
       "scene": {
         "image": "bg_garden",
         "fx": [
-          "flicker"
+          "flicker",
+          "room_garden"
         ]
       },
       "choices": [
@@ -156,7 +160,10 @@
       ],
       "scene": {
         "image": "bg_garden",
-        "sfx": "whisper"
+        "sfx": "whisper",
+        "fx": [
+          "room_garden"
+        ]
       },
       "choices": [
         {
@@ -194,7 +201,8 @@
       "scene": {
         "image": "bg_porch",
         "fx": [
-          "flicker"
+          "flicker",
+          "room_porch"
         ]
       },
       "onEnter": [
@@ -218,7 +226,10 @@
       ],
       "scene": {
         "image": "bg_hallway",
-        "sfx": "wind"
+        "sfx": "wind",
+        "fx": [
+          "room_hallway"
+        ]
       },
       "choices": [
         {
@@ -269,7 +280,8 @@
         "sfx": "whisper",
         "fx": [
           "glitch",
-          "shake"
+          "shake",
+          "room_hallway"
         ]
       },
       "choices": [
@@ -321,7 +333,10 @@
       ],
       "scene": {
         "image": "bg_kitchen",
-        "sfx": "kettle"
+        "sfx": "kettle",
+        "fx": [
+          "room_kitchen"
+        ]
       },
       "choices": [
         {
@@ -354,7 +369,10 @@
         }
       ],
       "scene": {
-        "image": "bg_kitchen"
+        "image": "bg_kitchen",
+        "fx": [
+          "room_kitchen"
+        ]
       },
       "onEnter": [
         {
@@ -386,7 +404,8 @@
         "sfx": "kettle",
         "fx": [
           "glitch",
-          "flicker"
+          "flicker",
+          "room_kitchen"
         ]
       },
       "choices": [
@@ -421,7 +440,8 @@
         "image": "bg_cellar",
         "sfx": "creak",
         "fx": [
-          "flicker"
+          "flicker",
+          "room_cellar"
         ]
       },
       "choices": [
@@ -454,7 +474,10 @@
       ],
       "scene": {
         "image": "bg_cellar",
-        "music": "ambient_dread"
+        "music": "ambient_dread",
+        "fx": [
+          "room_cellar"
+        ]
       },
       "choices": [
         {
@@ -500,7 +523,10 @@
       ],
       "scene": {
         "image": "bg_hallway",
-        "sfx": "creak"
+        "sfx": "creak",
+        "fx": [
+          "room_hallway"
+        ]
       },
       "choices": [
         {
@@ -536,7 +562,10 @@
         }
       ],
       "scene": {
-        "image": "bg_attic"
+        "image": "bg_attic",
+        "fx": [
+          "room_attic"
+        ]
       },
       "choices": [
         {
@@ -572,7 +601,10 @@
       ],
       "scene": {
         "image": "bg_attic",
-        "sfx": "wind"
+        "sfx": "wind",
+        "fx": [
+          "room_attic"
+        ]
       },
       "choices": [
         {
@@ -604,7 +636,8 @@
         "image": "bg_mirror",
         "sfx": "whisper",
         "fx": [
-          "glitch"
+          "glitch",
+          "room_mirror"
         ]
       },
       "choices": [
@@ -640,7 +673,8 @@
         "music": "ambient_dread",
         "fx": [
           "glitch",
-          "shake"
+          "shake",
+          "room_mirror"
         ]
       },
       "choices": [
@@ -672,7 +706,10 @@
       ],
       "scene": {
         "image": "bg_nursery",
-        "sfx": "music_box"
+        "sfx": "music_box",
+        "fx": [
+          "room_nursery"
+        ]
       },
       "choices": [
         {
@@ -714,7 +751,8 @@
       "scene": {
         "image": "bg_nursery",
         "fx": [
-          "flicker"
+          "flicker",
+          "room_nursery"
         ]
       },
       "choices": [
@@ -757,7 +795,8 @@
       "scene": {
         "image": "bg_closet",
         "fx": [
-          "shake"
+          "shake",
+          "room_closet"
         ]
       },
       "choices": [
@@ -785,7 +824,8 @@
         "image": "bg_closet",
         "sfx": "whisper",
         "fx": [
-          "shake"
+          "shake",
+          "room_closet"
         ]
       },
       "choices": [
@@ -813,7 +853,10 @@
         }
       ],
       "scene": {
-        "image": "bg_cellar"
+        "image": "bg_cellar",
+        "fx": [
+          "room_cellar"
+        ]
       },
       "ending": {
         "title": "A Seat at the Table",
@@ -830,7 +873,10 @@
         }
       ],
       "scene": {
-        "image": "bg_porch"
+        "image": "bg_porch",
+        "fx": [
+          "room_porch"
+        ]
       },
       "ending": {
         "title": "Out Before Midnight",
@@ -849,7 +895,8 @@
       "scene": {
         "image": "bg_mirror",
         "fx": [
-          "glitch"
+          "glitch",
+          "room_mirror"
         ]
       },
       "ending": {
@@ -867,7 +914,10 @@
         }
       ],
       "scene": {
-        "image": "bg_closet"
+        "image": "bg_closet",
+        "fx": [
+          "room_closet"
+        ]
       },
       "ending": {
         "title": "Held Breath",
@@ -884,7 +934,10 @@
         }
       ],
       "scene": {
-        "image": "bg_nursery"
+        "image": "bg_nursery",
+        "fx": [
+          "room_nursery"
+        ]
       },
       "ending": {
         "title": "The Keeper",
@@ -903,7 +956,8 @@
       "scene": {
         "image": "bg_hallway",
         "fx": [
-          "glitch"
+          "glitch",
+          "room_hallway"
         ]
       },
       "ending": {
@@ -926,7 +980,10 @@
         }
       ],
       "scene": {
-        "image": "bg_porch"
+        "image": "bg_porch",
+        "fx": [
+          "room_porch"
+        ]
       },
       "ending": {
         "title": "Odile",
