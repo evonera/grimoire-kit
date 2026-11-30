@@ -494,9 +494,9 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
             <ResizableHandle withHandle />
             <ResizablePanel id="preview" defaultSize="34%" minSize={412} maxSize="50%">
               <aside className="flex h-full min-h-0 flex-col gap-3 p-3">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-semibold">Live preview</h2>
-                  <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+                  <h2 className="whitespace-nowrap text-sm font-semibold">Live preview</h2>
+                  <div className="flex flex-wrap items-center gap-1.5">
                     {pinned && <Badge variant="secondary">from "{pinned}"</Badge>}
                     {pinned && (
                       <Button size="sm" variant="ghost" onClick={() => { setPinned(null); setPlayKey((k) => k + 1); }}>
@@ -576,7 +576,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
             <DialogDescription>The same player as the preview, at full size. Escape closes it.</DialogDescription>
           </DialogHeader>
           <div className="min-h-0 flex-1 overflow-hidden rounded-lg border">
-            <PreviewFrame story={previewStory} playKey={playKey} title="Story preview, full window" />
+            <PreviewFrame story={previewStory} playKey={playKey} title="Story preview, full window" onEscape={() => setFullOpen(false)} />
           </div>
         </DialogContent>
       </Dialog>

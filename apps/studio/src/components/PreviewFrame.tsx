@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { Story } from "@grimoire/engine";
-import { isFromPreview } from "../lib/protocol";
+import { isEscapeFrom, isFromPreview } from "../lib/protocol";
 import type { ToPreview } from "../lib/protocol";
 
 /**
@@ -9,9 +9,11 @@ import type { ToPreview } from "../lib/protocol";
  * or any key typed there). Kept in sync by postMessage, debounced to 120 ms.
  * The frame only ever receives the story, so "*" as target origin is safe.
  */
-export function PreviewFrame({ story, playKey, title }: { story: Story; playKey: number; title: string }) {
+export function PreviewFrame({ story, playKey, title, onEscape }: { story: Story; playKey: number; title: string; onEscape?: () => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const ready = useRef(false);
+  const escape = useRef(onEscape);
+  escape.current = onEscape;
   const latest = useRef<ToPreview>({ type: "studio:state", story, playKey });
   latest.current = { type: "studio:state", story, playKey };
 
@@ -23,6 +25,8 @@ export function PreviewFrame({ story, playKey, title }: { story: Story; playKey:
     const onMessage = (e: MessageEvent) => {
       // A sandboxed frame without allow-same-origin reports its origin as the string "null".
       if (e.source !== frame.current?.contentWindow || e.origin !== "null" || !isFromPreview(e.data)) return;
+      if (isEscapeFrom(e, frame.current.contentWindow)) return void escape.current?.();
+      if (e.data.type !== "studio:ready") return;
       ready.current = true;
       send();
     };
