@@ -32,13 +32,17 @@ describe("deploy-pages", () => {
     expect(formatSize(3 * 1024 * 1024)).toBe("3.00 MB");
   });
 
-  it("landing page links both apps, with alt text and no external requests", () => {
+  it("landing page links the Studio and both apps, with alt text and no external requests", () => {
     const html = landingHtml();
     for (const a of APPS) {
       expect(html).toContain(`href="${a.dir}/"`);
       expect(html).toContain(`src="img/${a.shot}"`);
     }
     expect(html).toContain('alt="Title screen of The Hollow"');
+    expect(html).toContain('alt="Grimoire Studio home screen with story templates"');
+    expect(html).toContain("Grimoire Studio</span>");
+    expect(html.indexOf('href="studio/"')).toBeLessThan(html.indexOf('href="the-hollow/"'));
+    expect(appBase("/grimoire-kit", "studio")).toBe("/grimoire-kit/studio/");
     expect(html).not.toMatch(/(src|href)="https?:\/\/(?!github\.com)/);
     expect(html).not.toMatch(/<link[^>]+stylesheet/);
   });

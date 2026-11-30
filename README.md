@@ -9,6 +9,7 @@ Grimoire Kit is a skeleton for story games. A story is one JSON file. A small ty
 - Landing page: [evonera.github.io/grimoire-kit](https://evonera.github.io/grimoire-kit/)
 - The Hollow: [evonera.github.io/grimoire-kit/the-hollow](https://evonera.github.io/grimoire-kit/the-hollow/) (has sound: open it with sound on)
 - Exam Dungeon: [evonera.github.io/grimoire-kit/exam-dungeon](https://evonera.github.io/grimoire-kit/exam-dungeon/) (no audio)
+- Grimoire Studio: [evonera.github.io/grimoire-kit/studio](https://evonera.github.io/grimoire-kit/studio/) (make your own story game in the browser, desktop)
 
 [![The Hollow, a scene](docs/screenshots/hollow-scene-1280x800.png)](https://evonera.github.io/grimoire-kit/the-hollow/)
 [![Exam Dungeon, a question room](docs/screenshots/art-dungeon-question-1280x800.png)](https://evonera.github.io/grimoire-kit/exam-dungeon/)
