@@ -1,0 +1,262 @@
+[
+  {
+    "id": "q_dns_1",
+    "room": "The Resolver Crypt",
+    "prompt": "What does DNS mainly do?",
+    "choices": [
+      "Encrypts traffic between browser and server",
+      "Translates domain names into IP addresses",
+      "Stores cookies for each website",
+      "Compresses web pages before sending"
+    ],
+    "answer": 1,
+    "explain": "DNS maps names like example.com to IP addresses."
+  },
+  {
+    "id": "q_dns_2",
+    "room": "The Resolver Crypt",
+    "prompt": "Which DNS record type maps a name to an IPv4 address?",
+    "choices": [
+      "MX",
+      "CNAME",
+      "A",
+      "TXT"
+    ],
+    "answer": 2,
+    "explain": "An A record holds an IPv4 address; AAAA holds IPv6."
+  },
+  {
+    "id": "q_dns_3",
+    "room": "The Resolver Crypt",
+    "prompt": "Which DNS record type makes one name an alias of another name?",
+    "choices": [
+      "CNAME",
+      "NS",
+      "PTR",
+      "SOA"
+    ],
+    "answer": 0,
+    "explain": "A CNAME points one name at another canonical name."
+  },
+  {
+    "id": "q_dns_4",
+    "room": "The Resolver Crypt",
+    "prompt": "What does TTL on a DNS record control?",
+    "choices": [
+      "How many hops a packet may take",
+      "How long the connection may stay open",
+      "How long resolvers may cache the answer",
+      "How many requests per second are allowed"
+    ],
+    "answer": 2,
+    "explain": "TTL tells resolvers how long they may cache the record."
+  },
+  {
+    "id": "q_dns_5",
+    "room": "The Resolver Crypt",
+    "prompt": "Which port does plain DNS usually use?",
+    "choices": [
+      "53",
+      "25",
+      "80",
+      "443"
+    ],
+    "answer": 0,
+    "explain": "DNS queries normally go to port 53, over UDP or TCP."
+  },
+  {
+    "id": "q_http_1",
+    "room": "The Gatehouse of HTTP",
+    "prompt": "Which HTTP status code means 'Not Found'?",
+    "choices": [
+      "301",
+      "403",
+      "500",
+      "404"
+    ],
+    "answer": 3,
+    "explain": "404 means the server has nothing at that URL."
+  },
+  {
+    "id": "q_http_2",
+    "room": "The Gatehouse of HTTP",
+    "prompt": "Which HTTP method is meant to fetch a resource without changing it?",
+    "choices": [
+      "POST",
+      "GET",
+      "DELETE",
+      "PUT"
+    ],
+    "answer": 1,
+    "explain": "GET is safe: it reads data and should not change state."
+  },
+  {
+    "id": "q_http_3",
+    "room": "The Gatehouse of HTTP",
+    "prompt": "What does the status code 301 tell the client?",
+    "choices": [
+      "The resource moved permanently",
+      "The request was accepted for later",
+      "The server crashed",
+      "The client must log in"
+    ],
+    "answer": 0,
+    "explain": "301 is a permanent redirect to a new URL."
+  },
+  {
+    "id": "q_http_4",
+    "room": "The Gatehouse of HTTP",
+    "prompt": "What does HTTPS add on top of HTTP?",
+    "choices": [
+      "Faster page loads",
+      "Smaller headers",
+      "Encryption with TLS",
+      "Automatic caching"
+    ],
+    "answer": 2,
+    "explain": "HTTPS runs HTTP inside a TLS encrypted connection."
+  },
+  {
+    "id": "q_http_5",
+    "room": "The Gatehouse of HTTP",
+    "prompt": "Which header does the server use to set a cookie in the browser?",
+    "choices": [
+      "Cookie",
+      "Set-Cookie",
+      "Authorization",
+      "Content-Type"
+    ],
+    "answer": 1,
+    "explain": "The server sends Set-Cookie; the browser returns it in Cookie."
+  },
+  {
+    "id": "q_html_1",
+    "room": "The Markup Catacombs",
+    "prompt": "Which HTML element holds the main visible content of a page?",
+    "choices": [
+      "<head>",
+      "<meta>",
+      "<title>",
+      "<body>"
+    ],
+    "answer": 3,
+    "explain": "<body> contains everything the page displays."
+  },
+  {
+    "id": "q_html_2",
+    "room": "The Markup Catacombs",
+    "prompt": "Which attribute gives an image its alternative text?",
+    "choices": [
+      "alt",
+      "title",
+      "src",
+      "name"
+    ],
+    "answer": 0,
+    "explain": "alt text is read by screen readers and shown if the image fails."
+  },
+  {
+    "id": "q_css_1",
+    "room": "The Markup Catacombs",
+    "prompt": "In the CSS box model, what sits between content and border?",
+    "choices": [
+      "Margin",
+      "Outline",
+      "Padding",
+      "Gap"
+    ],
+    "answer": 2,
+    "explain": "Padding is the space inside the border, around the content."
+  },
+  {
+    "id": "q_css_2",
+    "room": "The Markup Catacombs",
+    "prompt": "Which CSS selector targets an element with id=\"hero\"?",
+    "choices": [
+      ".hero",
+      "#hero",
+      "*hero",
+      "@hero"
+    ],
+    "answer": 1,
+    "explain": "A hash selects by id; a dot selects by class."
+  },
+  {
+    "id": "q_css_3",
+    "room": "The Markup Catacombs",
+    "prompt": "Which CSS property changes the text color?",
+    "choices": [
+      "font-color",
+      "text-style",
+      "color",
+      "foreground"
+    ],
+    "answer": 2,
+    "explain": "The color property sets the text color."
+  },
+  {
+    "id": "q_js_1",
+    "room": "The Script Sanctum",
+    "prompt": "What does `typeof null` return in JavaScript?",
+    "choices": [
+      "\"object\"",
+      "\"null\"",
+      "\"undefined\"",
+      "\"number\""
+    ],
+    "answer": 0,
+    "explain": "It is a long-standing quirk: typeof null is \"object\"."
+  },
+  {
+    "id": "q_js_2",
+    "room": "The Script Sanctum",
+    "prompt": "Which keyword declares a block-scoped variable that cannot be reassigned?",
+    "choices": [
+      "var",
+      "let",
+      "const",
+      "static"
+    ],
+    "answer": 2,
+    "explain": "const bindings cannot be reassigned; let and var can."
+  },
+  {
+    "id": "q_js_3",
+    "room": "The Script Sanctum",
+    "prompt": "What does `===` check in JavaScript?",
+    "choices": [
+      "Equal value after type conversion",
+      "Equal value and equal type",
+      "Same memory address only",
+      "Greater than or equal"
+    ],
+    "answer": 1,
+    "explain": "=== compares without converting types, so 1 === \"1\" is false."
+  },
+  {
+    "id": "q_browser_1",
+    "room": "The Script Sanctum",
+    "prompt": "What is the DOM?",
+    "choices": [
+      "A tree of objects that represents the page",
+      "A database stored in the browser",
+      "A server-side template engine",
+      "A CSS preprocessor"
+    ],
+    "answer": 0,
+    "explain": "The Document Object Model is the live tree of the page."
+  },
+  {
+    "id": "q_browser_2",
+    "room": "The Script Sanctum",
+    "prompt": "Which browser storage is sent to the server automatically with each request?",
+    "choices": [
+      "localStorage",
+      "sessionStorage",
+      "IndexedDB",
+      "Cookies"
+    ],
+    "answer": 3,
+    "explain": "Cookies travel in the Cookie header; web storage stays in the browser."
+  }
+]
