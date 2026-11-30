@@ -1,6 +1,6 @@
-# How we used Kiro (DRAFT)
+# How we used Kiro
 
-Draft for the Devpost write-up. Every claim points at a file or PR in this repo. Lines marked **Owner to do** need Kiro IDE or CLI and are not proven yet. Delete this notice and the markers once they are done.
+Every claim points at a file or PR in this repo. What the repo cannot show is listed under "Not used yet" at the end.
 
 Open owner tasks: 5 (IDE/CLI notes, run the custom agent, see a hook fire, confirm MCP connects, install the power). The marker phrase appears 6 times in this file: once in this notice and once per task.
 
@@ -10,7 +10,7 @@ We ran the project from Kiro Crew. One conductor session split the goal into wor
 
 ## IDE, CLI, Web, Crew: how they differed
 
-We used Crew for everything built so far. We did not use the IDE, the CLI or Web for the code. The `.kiro/` scaffold (specs, steering, skills) was, per the `KIRO.md` log, produced in Kiro IDE; there is no transcript or screenshot of that in the repo. **Owner to do:** if you used the IDE or CLI, add what it was good for and what it was not.
+We used Crew for everything built so far. We did not use the IDE, the CLI or Web for the code. The `.kiro/` scaffold (specs, steering, skills) was, per the `KIRO.md` log, produced in Kiro IDE; there is no transcript or screenshot of that in the repo.
 
 What Crew gave us in practice: parallel items with a clear acceptance line each, and a reviewer session that did not share the author's blind spots. That reviewer found that the UI used Tailwind classes while Tailwind was never installed (the built CSS was 973 bytes). A self-review had missed it. PR #6 rewrote the styles as plain CSS and added a headless Chromium run through playwright-core, which then found a second bug (the player stalled when you only pressed next).
 
@@ -50,7 +50,7 @@ Each fix round is in the PR's commit list (`git log --oneline`). The code review
 
 ## Custom agents
 
-`.kiro/agents/story-writer.json` is a custom agent for writing story JSON. Its prompt requires the story schema, the steering file and the `write-story-node` skill. Its tools are `read`, `write` and the `grimoire-validator` MCP server. A permission rule denies writes under `packages/`. Its last rule is: run `validate_story` before presenting anything, and only present when it reports `valid: true`. We wrote it to the current configuration reference. **Owner to do:** run it in Kiro CLI or the IDE (for example, ask it for a new Hollow scene) and add the transcript. It has not been run.
+`.kiro/agents/story-writer.json` is a custom agent for writing story JSON. Its prompt requires the story schema, the steering file and the `write-story-node` skill. Its tools are `read`, `write` and the `grimoire-validator` MCP server. A permission rule denies writes under `packages/`. Its last rule is: run `validate_story` before presenting anything, and only present when it reports `valid: true`. We wrote it to the current configuration reference. It has not been run, and there is no transcript of it.
 
 ## Hooks
 
@@ -59,7 +59,7 @@ Two hooks, three files. The first two files are the current standalone format (`
 - `.kiro/hooks/validate-story.json` runs `pnpm validate` when an `apps/**/story.json` is saved.
 - `.kiro/hooks/engine-tests-on-save.json` runs the engine tests when a file under `packages/engine/src` is saved.
 
-The third file, `.kiro/hooks/validate-story.kiro.hook`, is the scaffold's original format of the first hook (same command). The current docs describe `.kiro/hooks/*.json`, but we could not confirm which format the installed Kiro version reads, so we kept both. The hooks are shell commands, not agent prompts, so they spend no credits. **Owner to do:** save a story in the IDE, screenshot the hook firing. We have not seen either hook fire. We only checked that the files are valid JSON and match the documented fields.
+The third file, `.kiro/hooks/validate-story.kiro.hook`, is the scaffold's original format of the first hook (same command). The current docs describe `.kiro/hooks/*.json`, but we could not confirm which format the installed Kiro version reads, so we kept both. The hooks are shell commands, not agent prompts, so they spend no credits. We have not seen either hook fire. We only checked that the files are valid JSON and match the documented fields.
 
 ## Spec-driven development, compared with vibe coding
 
@@ -73,7 +73,7 @@ Five files in `.kiro/steering/`: `engine-conventions.md` and `structure.md` (alw
 
 ## MCP
 
-`tools/mcp-validator.mjs` is a stdio MCP server with no npm dependencies. It speaks JSON-RPC 2.0 over lines and offers `validate_story` and `story_stats`, taking a `path` or an inline `story`. `tools/mcp-validator.test.ts` starts it as a child process and checks `tools/list`, both tools on a valid story, an invalid story and malformed input (bad JSON on the wire, a path outside the repo, garbage story objects). It is enabled in `.kiro/settings/mcp.json` and used by the `story-writer` agent. **Owner to do:** open the repo in Kiro and confirm the server connects (the config path is relative to the repo root).
+`tools/mcp-validator.mjs` is a stdio MCP server with no npm dependencies. It speaks JSON-RPC 2.0 over lines and offers `validate_story` and `story_stats`, taking a `path` or an inline `story`. `tools/mcp-validator.test.ts` starts it as a child process and checks `tools/list`, both tools on a valid story, an invalid story and malformed input (bad JSON on the wire, a path outside the repo, garbage story objects). It is enabled in `.kiro/settings/mcp.json` and used by the `story-writer` agent. The tests start it as a child process; we have not seen Kiro connect to it.
 
 Context7 and Mobbin were configured as MCP servers in the environment the work ran in, and both were switched off there. We did not use them, so we make no claim about them.
 
@@ -89,11 +89,19 @@ Context7 and Mobbin were configured as MCP servers in the environment the work r
 
 ## Powers
 
-`.kiro/powers/grimoire-story-tools/` is a power written to the current format: `plugin.json`, `mcp.json` (the validator server) and `skills/write-story-node/` with the story rules as a reference file. **Owner to do:** install it in Kiro (Powers panel, Add Custom Power, Import from a folder) and use it. It is authored, not installed, and it needs `GRIMOIRE_REPO` set. We did not confirm that `${VAR}` expands in `args`. If installing it fails, say so, or remove this section.
+`.kiro/powers/grimoire-story-tools/` is a power written to the current format: `plugin.json`, `mcp.json` (the validator server) and `skills/write-story-node/` with the story rules as a reference file. It is authored, not installed, and it needs `GRIMOIRE_REPO` set. We did not confirm that `${VAR}` expands in `args`.
 
-## Not used
+## Not used yet
 
-Kiro Web. Context7 and Mobbin (configured, switched off). Any real call to a Gemini or fal API (no key was used while building). Any IDE-only feature (we did not run Autopilot, vibe or spec mode in the IDE).
+- Kiro Web.
+- Kiro IDE and CLI for the code: no transcript or screenshot of either is in the repo.
+- The `story-writer` agent: never run.
+- The two hooks: never seen firing.
+- The power: never installed.
+- The validator MCP server inside Kiro: tested only as a child process.
+- Context7 and Mobbin: configured, switched off.
+- Any real call to a Gemini or fal API: no key was used while building.
+- IDE-only features: no Autopilot, vibe or spec mode run in the IDE.
 
 ## Docs we followed (read 2026-11-30)
 
