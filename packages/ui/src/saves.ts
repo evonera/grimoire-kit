@@ -45,3 +45,27 @@ export function slotLabel(hasSave: boolean, flash: SlotFlash | null): string {
 /** Choices show once the line is fully revealed (no line: nothing to wait for). */
 export const choicesReady = <L,>(line: L | null, revealed: L | null, instant: boolean): boolean =>
   line === null || instant || revealed === line;
+
+/** "porch_night" -> "Porch night": a readable name from a scene image key or node id. */
+export function humanize(key: string): string {
+  const t = key.replace(/^bg_/, "").replace(/[_-]+/g, " ").trim();
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : "";
+}
+
+/** Slot title: the scene's name, else the node's, else a plain fallback. */
+export const slotTitle = (sceneKey: string | undefined, nodeId: string | undefined): string =>
+  humanize(sceneKey ?? "") || humanize(nodeId ?? "") || "Saved game";
+
+/** When a slot was saved, in words ("Just now", "5 min ago", "2 h ago", else the date). */
+export function savedAgo(savedAt: number | undefined, now: number): string {
+  if (savedAt === undefined || !Number.isFinite(savedAt)) return "Time unknown";
+  const min = Math.floor((now - savedAt) / 60000);
+  if (min < 1) return "Just now";
+  if (min < 60) return `${min} min ago`;
+  if (min < 24 * 60) return `${Math.floor(min / 60)} h ago`;
+  const d = new Date(savedAt);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** Storage key for a slot's save time (the snapshot itself carries no timestamp). */
+export const slotTimeKey = (storyId: string, slot: number): string => `${slotKey(storyId, slot)}:at`;

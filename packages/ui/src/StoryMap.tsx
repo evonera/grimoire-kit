@@ -168,7 +168,7 @@ export function StoryMap({ story, currentNodeId, onWarp }: StoryMapProps) {
   const fit = fitMap(panelW, maxX);
   return (
     <div className="gk-panel gk-map" ref={box}>
-      {fit.scrolls && <div className="gk-map__hint">Scroll sideways to see more →</div>}
+      {fit.scrolls && <div className="gk-map__hint">Scroll sideways to see more</div>}
       <svg width={fit.width} height={maxY * fit.scale} viewBox={`0 0 ${maxX} ${maxY}`}
         preserveAspectRatio="xMinYMin meet" role="img" aria-label="Story map">
         <defs>

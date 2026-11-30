@@ -7,6 +7,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { shouldPlaySfx } from "./sfx.ts";
+import { Icon } from "./icons.tsx";
 
 interface AudioManagerProps {
   musicSrc: string | undefined;
@@ -14,11 +15,14 @@ interface AudioManagerProps {
   sfxKey: string | null;
   sfxSrc: string | undefined;
   muted: boolean;
+  /** Volumes 0..1 (default 1). Music and effects are scaled by their own level. */
+  musicVolume?: number;
+  sfxVolume?: number;
 }
 
 const resolve = (src: string) => new URL(src, document.baseURI).href;
 
-export function AudioManager({ musicSrc, sfxKey, sfxSrc, muted }: AudioManagerProps) {
+export function AudioManager({ musicSrc, sfxKey, sfxSrc, muted, musicVolume = 1, sfxVolume = 1 }: AudioManagerProps) {
   const musicEl = useRef<HTMLAudioElement | null>(null);
   const [blocked, setBlocked] = useState(false);
 
@@ -64,15 +68,23 @@ export function AudioManager({ musicSrc, sfxKey, sfxSrc, muted }: AudioManagerPr
     lastSfx.current = sfxKey;
     if (!play || !sfxSrc || mutedRef.current) return;
     const el = new Audio(resolve(sfxSrc));
+    el.volume = Math.min(1, Math.max(0, sfxVol.current));
     el.play().catch(() => { /* locked or missing: sfx are optional */ });
   }, [sfxKey, sfxSrc]);
+
+  const sfxVol = useRef(sfxVolume);
+  sfxVol.current = sfxVolume;
+  useEffect(() => {
+    if (musicEl.current) musicEl.current.volume = Math.min(1, Math.max(0, musicVolume));
+  }, [musicVolume, musicSrc]);
 
   useEffect(() => () => musicEl.current?.pause(), []);
 
   if (!blocked || muted) return null;
   return (
     <button type="button" className="gk-sound-prompt" onClick={tryPlay}>
-      🔈 Tap to enable sound
+      <Icon name="volume" size={16} />
+      <span>Tap to enable sound</span>
     </button>
   );
 }
