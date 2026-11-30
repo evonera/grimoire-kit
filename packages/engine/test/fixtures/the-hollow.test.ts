@@ -39,14 +39,16 @@ describe("apps/the-hollow/story.json", () => {
     const e = create(story);
     let steps = 0;
     let ended = false;
-    outer: for (let i = 0; i < 100; i++) {
+    let seed = 42;
+    outer: for (let i = 0; i < 300; i++) {
       const events = e.step();
       steps++;
       for (const ev of events) {
         if (ev.type === "ending") { ended = true; break outer; }
         if (ev.type === "choices") {
-          // Always pick the last visible choice (non-first to exercise more paths)
-          const idx = ev.choices.length - 1;
+          // Rotate through choices: the story has loops, so a fixed pick can cycle forever
+          seed = (seed * 1103515245 + 12345) % 2147483648;
+          const idx = Math.floor(seed / 65536) % ev.choices.length;
           e.choose(idx);
           break;
         }

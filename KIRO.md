@@ -85,3 +85,11 @@ Fix: add `ended: s.ended` to `cloneSnapshot`.
 **Fix:** History entries are now `{ nodeId, lineIndex, vars, ended }` with no nested history, and the list is capped at `MAX_HISTORY = 200` (oldest dropped). `rollback(n)` past the stored depth stops at the oldest entry. `load()` trims an over-long saved history. After: 5,000 steps = 12 KB save, history length 200, 10 ms.
 **Also:** `node:fs` code moved out of the main entry into `@grimoire/engine/node` (`loadStory`, `loadStoryFile`); main keeps pure `loadStoryFromObject`. The Vite builds of both apps no longer see `node:fs`.
 **Tests:** `packages/engine/test/history.test.ts` (size bound after 5,000 steps, no nested history, rollback past depth, rollback exactness within the cap, load trim, loaders). PBT Property 3 now asserts k stays within `MAX_HISTORY`. 109/109 green.
+
+## 2026-11-30 (Monday) — The Hollow full story
+
+**Surface used:** Crew (kirocrew-worker), custom skill `write-story-node`
+**What I wrote:** `apps/the-hollow/story.json`: 27 nodes, 7 endings (good, 3 bad, 2 neutral, 1 secret), 706 words (`stats()`: ~4 min). Variables: `sanity`, `has_key`, `has_locket`, `heard_name`, `trust_house`. Speakers: mara, house, gran. Low sanity swaps in louder twin nodes (`hallway_loud`, `kitchen_loud`, `mirror_deep`) with `glitch`/`shake` fx and `{sanity}` in the house's lines. Five choices are gated by `if`, each next to an unconditional exit. Loops: garden/well, hallway/rooms, kitchen/cup, attic/window, nursery self-loop. The secret ending needs `has_locket` and `heard_name` at the cellar table.
+**How the skill helped:** its steps (outline, exactly one exit, declare keys, keep one unconditional choice, validate) became my checklist, and the validator showed 0 errors and 0 warnings on the first run. It did not cover loops, sanity-routed twin nodes or secret gates; I worked those out from the design doc.
+**Tests:** `packages/engine/test/the-hollow-story.test.ts` (validate, stats, reachability, seeded random player, scripted secret path). The old fixture test picked the last choice forever, which now cycles through a legal loop; it uses a seeded pseudo-random pick for 300 steps.
+**Skipped:** art and audio files (keys declared only).
