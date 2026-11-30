@@ -6,13 +6,13 @@ Grimoire Kit is a skeleton for story games. A story is one JSON file. A small ty
 
 ## Live demo
 
-- Landing page: [evonera.github.io/grimoire-kit](https://evonera.github.io/grimoire-kit/)
-- The Hollow: [evonera.github.io/grimoire-kit/the-hollow](https://evonera.github.io/grimoire-kit/the-hollow/) (has sound: open it with sound on)
-- Exam Dungeon: [evonera.github.io/grimoire-kit/exam-dungeon](https://evonera.github.io/grimoire-kit/exam-dungeon/) (no audio)
-- Grimoire Studio: [evonera.github.io/grimoire-kit/studio](https://evonera.github.io/grimoire-kit/studio/) (make your own story game in the browser, desktop)
+- Landing page: [grimoire-kit.pages.dev](https://grimoire-kit.pages.dev/)
+- The Hollow: [grimoire-kit.pages.dev/the-hollow](https://grimoire-kit.pages.dev/the-hollow/) (has sound: open it with sound on)
+- Exam Dungeon: [grimoire-kit.pages.dev/exam-dungeon](https://grimoire-kit.pages.dev/exam-dungeon/) (no audio)
+- Grimoire Studio: [grimoire-kit.pages.dev/studio](https://grimoire-kit.pages.dev/studio/) (make your own story game in the browser, desktop)
 
-[![The Hollow, a scene](docs/screenshots/hollow-scene-1280x800.png)](https://evonera.github.io/grimoire-kit/the-hollow/)
-[![Exam Dungeon, a question room](docs/screenshots/art-dungeon-question-1280x800.png)](https://evonera.github.io/grimoire-kit/exam-dungeon/)
+[![The Hollow, a scene](docs/screenshots/hollow-scene-1280x800.png)](https://grimoire-kit.pages.dev/the-hollow/)
+[![Exam Dungeon, a question room](docs/screenshots/art-dungeon-question-1280x800.png)](https://grimoire-kit.pages.dev/exam-dungeon/)
 
 Published with `pnpm deploy:pages`: both apps are built locally with a per-app `--base` and pushed to the `gh-pages` branch (no CI). To take it down, delete the `gh-pages` branch or disable Pages in the repo settings.
 

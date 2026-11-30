@@ -4,7 +4,7 @@ import type { Story } from "@grimoire/engine";
 import { starterStory } from "../../../tools/create-app.mjs";
 import { sniff } from "../src/lib/sniff.ts";
 import { checkDimensions, checkUpload } from "../src/lib/upload.ts";
-import { isAllowedAssetUrl, disallowedAssets } from "../src/lib/urls.ts";
+import { isAllowedAssetUrl, disallowedAssets, siblingAppUrl } from "../src/lib/urls.ts";
 import { addNode, blankStory, declareMissing, deleteNode, detectVars, incomingLinks, limitProblems, renameNode, undeclaredVars } from "../src/lib/ops.ts";
 import { checkStored, exportStory, importStory } from "../src/lib/io.ts";
 import { absolutizeAssets } from "../src/lib/assetUrls.ts";
@@ -99,8 +99,8 @@ describe("magic bytes and uploads", () => {
 });
 
 describe("asset URL allowlist", () => {
-  const ok = ["data:image/png;base64,iVBORw0KGgo=", "data:audio/mpeg;base64,SUQz", "blob:http://localhost:4173/abc", "assets/x.png", "/assets/x.png", `${ORIGIN}/a.png`, "https://evonera.github.io/grimoire-kit/the-hollow/assets/img/bg.svg", "https://evonera.github.io/grimoire-kit/exam-dungeon/a.svg"];
-  const bad = ["javascript:alert(1)", "data:image/svg+xml;base64,PHN2Zz4=", "data:text/html;base64,PGI+", "https://evil.example/pixel.gif", "http://evonera.github.io.evil.com/grimoire-kit/the-hollow/x", "//evil.example/x.png", "https://evonera.github.io/other/x.png", "file:///etc/passwd", ""];
+  const ok = ["data:image/png;base64,iVBORw0KGgo=", "data:audio/mpeg;base64,SUQz", "blob:http://localhost:4173/abc", "assets/x.png", "/assets/x.png", `${ORIGIN}/a.png`, `${ORIGIN}/the-hollow/assets/img/bg.svg`];
+  const bad = ["javascript:alert(1)", "data:image/svg+xml;base64,PHN2Zz4=", "data:text/html;base64,PGI+", "https://evil.example/pixel.gif", "http://localhost:4173.evil.com/the-hollow/x", "//evil.example/x.png", "https://old-host.example/grimoire-kit/the-hollow/x.png", "file:///etc/passwd", ""];
   it.each(ok)("allows %s", (u) => expect(isAllowedAssetUrl(u, ORIGIN)).toBe(true));
   it.each(bad)("refuses %s", (u) => expect(isAllowedAssetUrl(u, ORIGIN)).toBe(false));
   it("finds bad URLs in assets and sprites", () => {
@@ -152,15 +152,19 @@ describe("templates and round trip", () => {
     const s = await loadTemplate(id);
     expect(validate(s).filter((d) => d.severity === "error")).toEqual([]);
     expect(limitProblems(s)).toEqual([]);
-    expect(disallowedAssets(s, ORIGIN)).toEqual([]);
+    // Template art is same-origin with the Studio (here the test default http://localhost).
+    expect(disallowedAssets(s, "http://localhost")).toEqual([]);
   });
   it("hollow assets point at the deployed app", async () => {
     const s = await loadTemplate("hollow");
-    expect(s.assets?.images?.bg_porch).toBe("https://evonera.github.io/grimoire-kit/the-hollow/assets/img/bg_porch.svg");
+    // Same site, next to the Studio: /studio/ -> /the-hollow/.
+    expect(s.assets?.images?.bg_porch).toBe("http://localhost/the-hollow/assets/img/bg_porch.svg");
+    expect(siblingAppUrl("exam-dungeon", "https://grimoire-kit.pages.dev/studio/", "/studio/")).toBe("https://grimoire-kit.pages.dev/exam-dungeon/");
+    expect(siblingAppUrl("the-hollow", "http://127.0.0.1:8788/studio/index.html", "/studio/")).toBe("http://127.0.0.1:8788/the-hollow/");
   });
   it.each(["blank", "hollow", "dungeon"] as const)("%s export then import is identical", async (id) => {
     const s = await loadTemplate(id);
-    const r = importStory(exportStory(s), ORIGIN);
+    const r = importStory(exportStory(s), "http://localhost");
     if (!r.ok) throw new Error(r.message);
     expect(r.story).toEqual(s);
     expect(exportStory(r.story)).toBe(exportStory(s));
@@ -287,11 +291,11 @@ describe("fix round: edge cases", () => {
     const s = blankStory();
     s.assets = { images: { a: "data:image/png;base64,iVBORw0KGgo=", b: "blob:http://x/1", c: "img/c.png", d: "/img/d.png" }, music: { m: "audio/m.ogg" } };
     s.speakers = { x: { name: "X", sprite: "data:image/png;base64,iVBORw0KGgo=" }, y: { name: "Y", sprite: "s/y.png" } };
-    const out = absolutizeAssets(s, "https://evonera.github.io/grimoire-kit/the-hollow/");
-    expect(out.assets?.images).toEqual({ a: "data:image/png;base64,iVBORw0KGgo=", b: "blob:http://x/1", c: "https://evonera.github.io/grimoire-kit/the-hollow/img/c.png", d: "https://evonera.github.io/grimoire-kit/the-hollow/img/d.png" });
-    expect(out.assets?.music?.m).toBe("https://evonera.github.io/grimoire-kit/the-hollow/audio/m.ogg");
+    const out = absolutizeAssets(s, "https://site.example/the-hollow/");
+    expect(out.assets?.images).toEqual({ a: "data:image/png;base64,iVBORw0KGgo=", b: "blob:http://x/1", c: "https://site.example/the-hollow/img/c.png", d: "https://site.example/the-hollow/img/d.png" });
+    expect(out.assets?.music?.m).toBe("https://site.example/the-hollow/audio/m.ogg");
     expect(out.speakers?.x?.sprite).toBe("data:image/png;base64,iVBORw0KGgo=");
-    expect(out.speakers?.y?.sprite).toBe("https://evonera.github.io/grimoire-kit/the-hollow/s/y.png");
+    expect(out.speakers?.y?.sprite).toBe("https://site.example/the-hollow/s/y.png");
   });
 
   it("detectVars takes the type from a typed use, whichever comes first", () => {

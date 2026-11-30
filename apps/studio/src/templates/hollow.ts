@@ -1,6 +1,6 @@
 import type { Story } from "@grimoire/engine";
 import { absolutizeAssets } from "../lib/assetUrls.ts";
-import { DEPLOYED } from "../lib/urls.ts";
+import { siblingAppUrl } from "../lib/urls.ts";
 import type { Template } from "./types.ts";
 
 const hollow: Template = {
@@ -10,7 +10,7 @@ const hollow: Template = {
   cover: "covers/hollow.svg",
   load: async () => {
     const mod = await import("../../../the-hollow/story.json");
-    return absolutizeAssets(structuredClone(mod.default) as unknown as Story, DEPLOYED.hollow);
+    return absolutizeAssets(structuredClone(mod.default) as unknown as Story, siblingAppUrl("the-hollow"));
   },
 };
 

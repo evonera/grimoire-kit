@@ -52,9 +52,9 @@ Measured on 2026-11-30 on a warm pnpm store: 0.9 + 1.9 + 2.7 + 2.3 + 1.5 = 9.3 s
 
 Windows open, each already loaded:
 
-1. Browser A at `https://evonera.github.io/grimoire-kit/the-hollow/` (fresh load, sound on).
-2. Browser B at `https://evonera.github.io/grimoire-kit/exam-dungeon/`.
-3. Browser tab C at `https://evonera.github.io/grimoire-kit/`.
+1. Browser A at `https://grimoire-kit.pages.dev/the-hollow/` (fresh load, sound on).
+2. Browser B at `https://grimoire-kit.pages.dev/exam-dungeon/`.
+3. Browser tab C at `https://grimoire-kit.pages.dev/`.
 4. Editor with the repo at `/Users/shakthi/.kiro/crew/workspace/grimoire-kit`, tabs: `apps/the-hollow/story.json` (scrolled to node `arrival`), `packages/engine/package.json`, `packages/engine/test/pbt.test.ts`, `packages/engine/test/history.test.ts`.
 5. Terminal, font 18 or larger, with `pnpm check` already run once so the last lines are on screen (3 s on camera, never wait for it live), and `pnpm exec vitest run packages/engine/test/pbt.test.ts` ready (about 1 s, it prints `9 passed`).
 6. Tabs for `https://github.com/evonera/grimoire-kit` and for the PR list `https://github.com/evonera/grimoire-kit/pulls?q=is%3Apr+is%3Amerged` (shows 18 merged before this docs PR).
@@ -143,7 +143,7 @@ Four cuts, no more.
 ## Part 7. Close (2:20 - 2:30)
 
 **Screen:** landing page (tab C) 4 s, then the GitHub repo (tab D) showing the MIT licence and the `.kiro` folder 6 s.
-**Caption:** `github.com/evonera/grimoire-kit  |  MIT  |  evonera.github.io/grimoire-kit`
+**Caption:** `github.com/evonera/grimoire-kit  |  MIT  |  grimoire-kit.pages.dev`
 **Narration (23 words):**
 "Grimoire Kit is open source under MIT. Two apps, one engine. The Hollow has sound, so open it with sound on. Links below."
 

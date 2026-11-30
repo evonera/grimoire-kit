@@ -4,7 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath } from "node:url";
 
 export default defineConfig({
-  // Relative base so the build works under any path (e.g. /grimoire-kit/studio/).
+  // Relative base for local builds. Deploys set the real base (/studio/) from tools/deploy-pages.mjs appBase().
   base: "./",
   plugins: [react(), tailwindcss()],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
