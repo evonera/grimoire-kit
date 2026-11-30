@@ -1,0 +1,227 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AlertCircle, Copy, FileUp, FolderOpen, MoreHorizontal, Pencil, Sparkles, Trash2 } from "lucide-react";
+import type { Story } from "@grimoire/engine";
+import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
+import { Badge } from "./ui/badge";
+import { Button } from "./ui/button";
+import { Card, CardDescription, CardHeader, CardTitle } from "./ui/card";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "./ui/empty";
+import { Input } from "./ui/input";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "./ui/item";
+import { Separator } from "./ui/separator";
+import { Skeleton } from "./ui/skeleton";
+import { deleteProject, listProjects, newProjectId, putProject } from "../lib/db";
+import type { Project } from "../lib/db";
+import { checkStored, importStory } from "../lib/io";
+import { LIMITS } from "../lib/limits";
+import { TEMPLATES } from "../templates";
+import type { Template } from "../templates";
+import { Confirm } from "./Confirm";
+import type { ConfirmState } from "./Confirm";
+
+/** A stored project plus, when it fails the import checks, why it cannot be opened. */
+type Row = Project & { broken?: string };
+
+export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
+  const [projects, setProjects] = useState<Row[] | null>(null);
+  const [error, setError] = useState("");
+  const [confirm, setConfirm] = useState<ConfirmState | null>(null);
+  const [renaming, setRenaming] = useState<Project | null>(null);
+  const [name, setName] = useState("");
+  const file = useRef<HTMLInputElement>(null);
+
+  const refresh = useCallback(() => {
+    listProjects().then((list) => setProjects(list.map((p) => { const c = checkStored(p.story); return c.ok ? p : { ...p, broken: c.message }; })), () => {
+      setProjects([]);
+      setError("This browser blocks local storage for the Studio, so projects cannot be saved.");
+    });
+  }, []);
+  useEffect(refresh, [refresh]);
+
+  const create = async (story: Story) => {
+    const p: Project = { id: newProjectId(), story, updatedAt: Date.now() };
+    await putProject(p);
+    onOpen(p);
+  };
+
+  const fromTemplate = async (t: Template) => {
+    try {
+      await create(await t.load());
+    } catch {
+      setError("Could not create the project.");
+    }
+  };
+
+  const fromFile = async (f: File | undefined) => {
+    if (!f) return;
+    setError("");
+    const r = importStory(await f.text());
+    if (!r.ok) return setError(r.message);
+    await create(r.story);
+  };
+
+  const duplicate = async (p: Project) => {
+    const copy = structuredClone(p.story);
+    copy.meta.title = `${p.story.meta.title} copy`.slice(0, LIMITS.name);
+    await putProject({ id: newProjectId(), story: copy, updatedAt: Date.now(), assetMeta: p.assetMeta });
+    refresh();
+  };
+
+  return (
+    <div className="h-full overflow-y-auto">
+      <div className="mx-auto flex max-w-5xl flex-col gap-8 px-6 py-10">
+        <header className="grid gap-2">
+          <Badge variant="outline" className="w-fit gap-1.5 text-primary">
+            <Sparkles className="size-3.5" /> Grimoire Studio
+          </Badge>
+          <h1 className="text-3xl font-semibold tracking-tight">Make a story game. No code.</h1>
+          <p className="max-w-2xl text-muted-foreground">
+            Pick a starting point, write scenes and choices, and watch it play beside you. Everything stays in this browser until you export a single <code>story.json</code>.
+          </p>
+        </header>
+
+        {error && (
+          <Alert variant="destructive" role="alert">
+            <AlertCircle />
+            <AlertTitle>That did not work</AlertTitle>
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+
+        <section aria-labelledby="start-h" className="grid gap-3">
+          <h2 id="start-h" className="text-sm font-semibold">
+            Start a new story
+          </h2>
+          <div className="grid grid-cols-1 items-start gap-3 min-[480px]:grid-cols-2 lg:grid-cols-4">
+            {TEMPLATES.map((t) => (
+              <Card key={t.id} size="sm" className="group cursor-pointer gap-0 py-0 transition hover:ring-primary/60" data-testid={`template-${t.id}`} role="button" tabIndex={0} aria-label={`New story from ${t.title}`} onClick={() => void fromTemplate(t)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && void fromTemplate(t)}>
+                <img src={`${import.meta.env.BASE_URL}${t.cover}`} alt="" className="h-24 w-full object-cover" />
+                <CardHeader className="py-3">
+                  <CardTitle>{t.title}</CardTitle>
+                  <CardDescription>{t.description}</CardDescription>
+                </CardHeader>
+              </Card>
+            ))}
+            <Card size="sm" className="cursor-pointer border border-dashed bg-transparent shadow-none ring-0 transition hover:border-primary/60" role="button" tabIndex={0} aria-label="Import story.json" onClick={() => file.current?.click()} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && file.current?.click()}>
+              <CardHeader>
+                <FileUp className="size-5 text-primary" />
+                <CardTitle>Import story.json</CardTitle>
+                <CardDescription>Open a story exported from the Studio or written by hand.</CardDescription>
+              </CardHeader>
+            </Card>
+            <input ref={file} type="file" tabIndex={-1} accept=".json,application/json" className="sr-only" aria-label="Import story.json file" onChange={(e) => { void fromFile(e.target.files?.[0]); e.target.value = ""; }} />
+          </div>
+        </section>
+
+        <Separator />
+
+        <section aria-labelledby="projects-h" className="grid gap-3">
+          <h2 id="projects-h" className="text-sm font-semibold">
+            Your stories
+          </h2>
+          {projects === null && (
+            <div className="grid gap-2">
+              <Skeleton className="h-14 w-full" />
+              <Skeleton className="h-14 w-full" />
+            </div>
+          )}
+          {projects?.length === 0 && (
+            <Empty className="border border-dashed">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <FolderOpen />
+                </EmptyMedia>
+                <EmptyTitle>Nothing here yet</EmptyTitle>
+                <EmptyDescription>Pick a template above to begin. Your stories appear here and save as you type.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          )}
+          <ItemGroup className="gap-2">
+            {projects?.map((p) => (
+              <Item key={p.id} variant="outline" size="sm">
+                <ItemContent>
+                  <ItemTitle>
+                    <button type="button" className="text-left hover:underline disabled:no-underline" disabled={!!p.broken} onClick={() => onOpen(p)} aria-label={`Open ${p.story?.meta?.title ?? "story"}`}>
+                      {p.story?.meta?.title ?? "Unreadable story"}
+                    </button>
+                  </ItemTitle>
+                  <ItemDescription>
+                    {p.broken ? `Cannot be opened: ${p.broken}` : `${Object.keys(p.story.nodes).length} scenes · edited ${new Date(p.updatedAt).toLocaleString()}`}
+                  </ItemDescription>
+                </ItemContent>
+                <ItemActions>
+                  <Button variant="outline" size="sm" disabled={!!p.broken} onClick={() => onOpen(p)}>
+                    Open
+                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" aria-label={`More actions for ${p.story?.meta?.title ?? "story"}`}>
+                        <MoreHorizontal />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      {!p.broken && (
+                        <>
+                          <DropdownMenuItem onSelect={() => { setRenaming(p); setName(p.story.meta.title); }}>
+                            <Pencil /> Rename
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => void duplicate(p)}>
+                            <Copy /> Duplicate
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                        </>
+                      )}
+                      <DropdownMenuItem
+                        variant="destructive"
+                        onSelect={() =>
+                          setConfirm({
+                            title: `Delete "${p.story?.meta?.title ?? "this story"}"?`,
+                            action: "Delete story",
+                            body: "It is removed from this browser. Export it first if you want to keep it. This cannot be undone.",
+                            run: () => void deleteProject(p.id).then(refresh),
+                          })
+                        }
+                      >
+                        <Trash2 /> Delete
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </ItemActions>
+              </Item>
+            ))}
+          </ItemGroup>
+        </section>
+
+        <footer className="pb-4 text-xs text-muted-foreground">
+          Built only on the public exports of <code>@grimoire/engine</code> and <code>@grimoire/ui</code>.
+        </footer>
+      </div>
+
+      <Dialog open={renaming !== null} onOpenChange={(o) => !o && setRenaming(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Rename story</DialogTitle>
+          </DialogHeader>
+          <Input autoFocus aria-label="Story name" value={name} maxLength={LIMITS.name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && document.getElementById("rename-ok")?.click()} />
+          <DialogFooter>
+            <Button
+              id="rename-ok"
+              disabled={name.trim() === ""}
+              onClick={async () => {
+                if (!renaming) return;
+                await putProject({ ...renaming, story: { ...renaming.story, meta: { ...renaming.story.meta, title: name.trim() } }, updatedAt: Date.now() });
+                setRenaming(null);
+                refresh();
+              }}
+            >
+              Rename
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Confirm state={confirm} onClose={() => setConfirm(null)} />
+    </div>
+  );
+}

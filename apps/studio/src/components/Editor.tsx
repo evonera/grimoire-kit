@@ -1,0 +1,512 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, BookOpen, ChevronDown, Download, FileUp, Film, Layers, Map as MapIcon, Maximize2, Minimize2, Plus, Redo2, RotateCcw, Search, Undo2, Users, Variable } from "lucide-react";
+import { toast } from "sonner";
+import { stats as engineStats, validate } from "@grimoire/engine";
+import type { Diagnostic, Id, Story } from "@grimoire/engine";
+import { Badge } from "./ui/badge";
+import { Button } from "./ui/button";
+import { ButtonGroup } from "./ui/button-group";
+import { Card, CardContent } from "./ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "./ui/dialog";
+import { JumpPalette } from "./JumpPalette";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
+import { Input } from "./ui/input";
+import { Kbd } from "./ui/kbd";
+import { Progress } from "./ui/progress";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "./ui/resizable";
+import { ScrollArea } from "./ui/scroll-area";
+import { Separator } from "./ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
+import { cn } from "../lib/utils";
+import { putProject, stashProject } from "../lib/db";
+import type { Project } from "../lib/db";
+import { commit, initHistory, redo, undo } from "../lib/history";
+import type { History } from "../lib/history";
+import { exportStory, importStory, storyBytes } from "../lib/io";
+import { LIMITS } from "../lib/limits";
+import { addAsset, metaKey } from "../lib/addAsset";
+import type { AssetMeta } from "../lib/addAsset";
+import type { AssetKind } from "../lib/limits";
+import { addNode, deleteNode } from "../lib/ops";
+import { Confirm } from "./Confirm";
+import type { ConfirmState } from "./Confirm";
+import { CastTab } from "./CastTab";
+import { AssetsTab } from "./AssetsTab";
+import { VariablesTab } from "./VariablesTab";
+import { SceneEditor } from "./SceneEditor";
+import { SceneList } from "./SceneList";
+import { StoryGraph } from "./StoryGraph";
+import { ValidatorPanel } from "./ValidatorPanel";
+import { PreviewFrame } from "./PreviewFrame";
+import type { Update } from "./kit";
+
+/** Errors that would stop the player from running at all; the preview keeps the last good story past these. */
+const BLOCKING = new Set(["E000", "E001", "E002", "E011"]);
+const MIN_WIDTH = 1100;
+
+const fmtMb = (n: number) => `${(n / 1024 / 1024).toFixed(2)} MB`;
+
+function useWidth(): number {
+  const [w, setW] = useState(window.innerWidth);
+  useEffect(() => {
+    const on = () => setW(window.innerWidth);
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  return w;
+}
+
+/**
+ * Which scene to open first. Usually the start. In a small story whose start has no
+ * choices (the Blank template), open the first scene that does, so the main thing
+ * the Studio does is in front of the user at once.
+ */
+function firstSceneToShow(story: Story): Id {
+  const ids = Object.keys(story.nodes);
+  if (story.nodes[story.meta.start]?.choices || ids.length > 8) return story.meta.start;
+  return ids.find((id) => story.nodes[id]?.choices) ?? story.meta.start;
+}
+
+function IconTip({ label, shortcut, children }: { label: string; shortcut?: string; children: React.ReactNode }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent>
+        {label} {shortcut && <Kbd>{shortcut}</Kbd>}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+export function Editor({ project, onHome }: { project: Project; onHome: () => void }) {
+  const [h, setH] = useState<History<Story>>(() => initHistory(project.story));
+  const [assetMeta, setAssetMeta] = useState<Record<string, AssetMeta>>(project.assetMeta ?? {});
+  const story = h.present;
+  const hRef = useRef(h);
+  hRef.current = h;
+  const lastEdit = useRef({ key: "", t: 0 });
+  const update: Update = useCallback((f, key, label) => {
+    const now = Date.now();
+    const co = !!key && lastEdit.current.key === key && now - lastEdit.current.t < 1000;
+    lastEdit.current = { key: key ?? "", t: now };
+    setH((prev) => commit(prev, f(prev.present), LIMITS.undoSteps, co, label ?? (key ? "typing" : "edit")));
+  }, []);
+  // Uploaded files enter through here: the key is picked from the story as it is at that moment.
+  const pendingMeta = useRef(new Map<number, { key: string; meta: AssetMeta }>());
+  const metaSeq = useRef(0);
+  const addAssetFile = useCallback(
+    (kind: AssetKind, name: string, dataUrl: string) => {
+      const id = ++metaSeq.current;
+      update(
+        (s) => {
+          const r = addAsset(s, kind, name, dataUrl);
+          pendingMeta.current.set(id, { key: metaKey(r.group, r.key), meta: { source: "upload" } });
+          return r.story;
+        },
+        undefined,
+        "add asset",
+      );
+    },
+    [update],
+  );
+  useEffect(() => {
+    if (pendingMeta.current.size === 0) return;
+    const add = Object.fromEntries([...pendingMeta.current.values()].map((v) => [v.key, v.meta]));
+    pendingMeta.current.clear();
+    setAssetMeta((m) => ({ ...m, ...add }));
+  }, [h]);
+  const stepHistory = useCallback((dir: "undo" | "redo") => {
+    const cur = hRef.current;
+    const label = dir === "undo" ? cur.presentLabel : (cur.futureLabels[0] ?? "edit");
+    if (dir === "undo" ? cur.past.length === 0 : cur.future.length === 0) return;
+    setH((p) => (dir === "undo" ? undo(p) : redo(p)));
+    toast(`${dir === "undo" ? "Undid" : "Redid"}: ${label || "edit"}`, { duration: 2500 });
+  }, []);
+
+  const [selected, setSelected] = useState<Id>(() => firstSceneToShow(story));
+  const [tab, setTab] = useState("scene");
+  const [mapWide, setMapWide] = useState(false);
+  const [pinned, setPinned] = useState<Id | null>(null);
+  const [playKey, setPlayKey] = useState(0);
+  const [confirmState, setConfirm] = useState<ConfirmState | null>(null);
+  const [jumpOpen, setJumpOpen] = useState(false);
+  const [fullOpen, setFullOpen] = useState(false);
+  const [saved, setSaved] = useState<"saved" | "saving">("saved");
+  const width = useWidth();
+
+  const current = story.nodes[selected] ? selected : (Object.keys(story.nodes)[0] ?? story.meta.start);
+
+  // ── validation ──
+  const all = useMemo(() => validate(story), [story]);
+  const stats = useMemo(() => engineStats(story), [story]);
+  const diagnostics = useMemo<Diagnostic[]>(() => {
+    // Sprites live in assets.images (so export is one file) and are used by speakers, not scenes.
+    const spriteKeys = Object.entries(story.assets?.images ?? {})
+      .filter(([k, url]) => k.startsWith("sprite_") && Object.values(story.speakers ?? {}).some((s) => s.sprite === url))
+      .map(([k]) => `images["${k}"]`);
+    return all.filter((d) => !(d.code === "W003" && spriteKeys.some((k) => d.message.includes(k))));
+  }, [all, story]);
+
+  // ── size ──
+  const bytes = useMemo(() => storyBytes(story), [story]);
+  const sizeState = bytes >= LIMITS.projectMax ? "over" : bytes >= LIMITS.projectWarn ? "warn" : "ok";
+
+  // ── autosave, 500 ms debounce, plus a flush when the tab is hidden or closed ──
+  const first = useRef(true);
+  // What was last written, so a flush can tell whether anything is unsaved without waiting for effects.
+  const lastSaved = useRef({ story: project.story, assetMeta: project.assetMeta ?? {} });
+  const latest = useRef({ story, assetMeta });
+  latest.current = { story, assetMeta };
+  const saveNow = useCallback(() => {
+    lastSaved.current = { story: latest.current.story, assetMeta: latest.current.assetMeta };
+    return putProject({ id: project.id, story: latest.current.story, updatedAt: Date.now(), assetMeta: latest.current.assetMeta });
+  }, [project.id]);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    setSaved("saving");
+    const t = setTimeout(() => {
+      saveNow().then(
+        () => setSaved("saved"),
+        () => toast.error("Could not save to this browser (storage may be full or blocked)."),
+      );
+    }, 500);
+    return () => clearTimeout(t);
+  }, [story, assetMeta, saveNow]);
+  useEffect(() => {
+    const flush = () => {
+      if (latest.current.story === lastSaved.current.story && latest.current.assetMeta === lastSaved.current.assetMeta) return;
+      stashProject({ id: project.id, story: latest.current.story, updatedAt: Date.now(), assetMeta: latest.current.assetMeta });
+      void saveNow();
+    };
+    const onVisibility = () => document.visibilityState === "hidden" && flush();
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [saveNow]);
+
+  // ── preview story ──
+  const blocking = diagnostics.some((d) => d.severity === "error" && BLOCKING.has(d.code));
+  const good = useRef(story);
+  if (!blocking) good.current = story;
+  const base = good.current;
+  const previewStory = useMemo<Story>(() => (pinned && pinned in base.nodes ? { ...base, meta: { ...base.meta, start: pinned } } : base), [base, pinned]);
+
+  const select = useCallback((id: Id) => setSelected(id), []);
+  const selectAndShow = useCallback((id: Id) => {
+    setSelected(id);
+    setTab("scene");
+    setMapWide(false);
+  }, []);
+
+  const addScene = () => {
+    const r = addNode(story);
+    if (!r.ok) return void toast.error(r.message);
+    update(() => r.value.story, undefined, "add scene");
+    selectAndShow(r.value.id);
+  };
+  const deleteScene = (id: Id) => {
+    const r = deleteNode(story, id);
+    if (!r.ok) return void toast.error(r.message);
+    update(() => r.value, undefined, `delete scene ${id}`);
+    if (pinned === id) setPinned(null);
+    setSelected(Object.keys(r.value.nodes)[0] as Id);
+  };
+  const playFrom = (id: Id) => {
+    setPinned(id);
+    setPlayKey((k) => k + 1);
+  };
+
+  // ── import / export ──
+  const fileInput = useRef<HTMLInputElement>(null);
+  const doExport = () => {
+    const url = URL.createObjectURL(new Blob([exportStory(story)], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "story.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast.success("Exported story.json");
+  };
+  const doImport = async (file: File | undefined) => {
+    if (!file) return;
+    const r = importStory(await file.text());
+    if (!r.ok) return void toast.error(r.message);
+    setConfirm({
+      title: "Replace this story?",
+      action: "Replace",
+      body: `"${r.story.meta.title}" will replace what is open now. You can undo it with Ctrl+Z.`,
+      run: () => {
+        update(() => r.story, undefined, "import");
+        setSelected(r.story.meta.start);
+        setPinned(null);
+        setPlayKey((k) => k + 1);
+        const errs = r.diagnostics.filter((d) => d.severity === "error").length;
+        if (errs) toast.warning(`Imported with ${errs} error(s). See the validator.`);
+        else toast.success("Imported.");
+      },
+    });
+  };
+
+  // ── keyboard ──
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const mod = e.metaKey || e.ctrlKey;
+      const tag = (e.target as HTMLElement | null)?.tagName ?? "";
+      const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (e.target as HTMLElement | null)?.isContentEditable === true;
+      if (mod && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setJumpOpen(true);
+      } else if (mod && e.key.toLowerCase() === "z") {
+        // In a text field the browser's own undo handles the typing; story undo is for everything else.
+        if (typing) return;
+        e.preventDefault();
+        stepHistory(e.shiftKey ? "redo" : "undo");
+      } else if (mod && e.key.toLowerCase() === "y") {
+        if (typing) return;
+        e.preventDefault();
+        stepHistory("redo");
+      } else if (e.key === "Delete" && !typing && !confirmState && !jumpOpen) {
+        e.preventDefault();
+        document.getElementById("delete-scene-button")?.click();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [confirmState, jumpOpen, stepHistory]);
+
+  const leave = () => {
+    // Flush the debounce so nothing typed in the last half second is lost.
+    void saveNow().finally(onHome);
+  };
+
+  if (width < MIN_WIDTH) {
+    return (
+      <div className="flex h-full flex-col">
+        <Empty className="flex-none">
+          <EmptyHeader>
+            <EmptyTitle>Open the Studio on a larger screen</EmptyTitle>
+            <EmptyDescription>
+              The editor needs at least {MIN_WIDTH}px of width. You can still play "{story.meta.title}" below.
+            </EmptyDescription>
+          </EmptyHeader>
+          <Button variant="outline" onClick={leave}>
+            <ArrowLeft /> Back to projects
+          </Button>
+        </Empty>
+        <div className="min-h-0 flex-1">
+          <PreviewFrame story={previewStory} playKey={playKey} title="Play your story" />
+        </div>
+      </div>
+    );
+  }
+
+  const centre = (
+    <Tabs value={tab} onValueChange={(v) => { setTab(v); if (v === "map") setMapWide(true); }} className="h-full min-h-0 gap-0">
+      <div className="flex items-center justify-between gap-2 border-b px-4 py-2">
+        <TabsList>
+          <TabsTrigger value="scene">
+            <BookOpen /> Scene
+          </TabsTrigger>
+          <TabsTrigger value="cast">
+            <Users /> Cast
+          </TabsTrigger>
+          <TabsTrigger value="assets">
+            <Film /> Assets
+          </TabsTrigger>
+          <TabsTrigger value="variables">
+            <Variable /> Variables
+          </TabsTrigger>
+          <TabsTrigger value="map">
+            <MapIcon /> Map
+          </TabsTrigger>
+        </TabsList>
+        {tab === "map" && (
+          <IconTip label={mapWide ? "Show the side panels" : "Give the map the whole window"}>
+            <Button variant="outline" size="sm" onClick={() => setMapWide((w) => !w)} aria-pressed={mapWide}>
+              {mapWide ? <Minimize2 /> : <Maximize2 />} {mapWide ? "Shrink" : "Expand"}
+            </Button>
+          </IconTip>
+        )}
+      </div>
+      <TabsContent value="scene" className="min-h-0">
+        <ScrollArea className="h-full">
+          <div className="p-4">
+            <SceneEditor story={story} id={current} update={update} onSelect={select} onPlayFrom={playFrom} confirm={setConfirm} deleteScene={deleteScene} />
+          </div>
+        </ScrollArea>
+      </TabsContent>
+      <TabsContent value="cast" className="min-h-0">
+        <ScrollArea className="h-full">
+          <div className="p-4">
+            <CastTab story={story} update={update} confirm={setConfirm} />
+          </div>
+        </ScrollArea>
+      </TabsContent>
+      <TabsContent value="assets" className="min-h-0">
+        <ScrollArea className="h-full">
+          <div className="p-4">
+            <AssetsTab story={story} update={update} projectBytes={bytes} confirm={setConfirm} onAdd={addAssetFile} />
+          </div>
+        </ScrollArea>
+      </TabsContent>
+      <TabsContent value="variables" className="min-h-0">
+        <ScrollArea className="h-full">
+          <div className="p-4">
+            <VariablesTab story={story} update={update} />
+          </div>
+        </ScrollArea>
+      </TabsContent>
+      <TabsContent value="map" className="min-h-0 p-3">
+        <StoryGraph story={story} selected={current} diagnostics={diagnostics} onSelect={select} onOpen={selectAndShow} />
+      </TabsContent>
+    </Tabs>
+  );
+
+  return (
+    <div className="flex h-full flex-col">
+      <header className="flex h-14 shrink-0 items-center gap-3 border-b px-4">
+        <IconTip label="Back to your stories">
+          <Button variant="ghost" size="sm" onClick={leave} aria-label="Back to projects">
+            <ArrowLeft /> Projects
+          </Button>
+        </IconTip>
+        <Separator orientation="vertical" className="h-6" />
+        <Input
+          aria-label="Story title"
+          className="h-9 w-60 font-semibold"
+          maxLength={LIMITS.name}
+          value={story.meta.title}
+          onChange={(e) => update((s) => ({ ...s, meta: { ...s.meta, title: e.target.value } }), "title")}
+        />
+        <span role="status" data-testid="save-state" className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <span className={cn("size-1.5 rounded-full", saved === "saved" ? "bg-emerald-400" : "animate-pulse bg-amber-400")} />
+          {saved === "saved" ? "Saved in this browser" : "Saving…"}
+        </span>
+        <div data-testid="size-state" data-state={sizeState} className="flex w-44 items-center gap-2" title="Project size. Warns at 4 MB, stops at 8 MB.">
+          <Progress aria-label="Project size" value={Math.min(100, (bytes / LIMITS.projectMax) * 100)} className={cn("h-1.5", sizeState === "warn" && "[&>div]:bg-amber-400", sizeState === "over" && "[&>div]:bg-red-400")} />
+          <span className={cn("shrink-0 text-xs tabular-nums", sizeState === "ok" ? "text-muted-foreground" : sizeState === "warn" ? "text-amber-400" : "text-red-400")}>{fmtMb(bytes)}</span>
+        </div>
+        <div className="ml-auto flex items-center gap-2">
+          <ButtonGroup>
+            <IconTip label="Undo" shortcut="Ctrl Z">
+              <Button variant="outline" size="icon" aria-label="Undo" disabled={h.past.length === 0} onClick={() => stepHistory("undo")}>
+                <Undo2 />
+              </Button>
+            </IconTip>
+            <IconTip label="Redo" shortcut="Shift Ctrl Z">
+              <Button variant="outline" size="icon" aria-label="Redo" disabled={h.future.length === 0} onClick={() => stepHistory("redo")}>
+                <Redo2 />
+              </Button>
+            </IconTip>
+          </ButtonGroup>
+          <Button variant="outline" size="sm" onClick={() => setJumpOpen(true)}>
+            <Search /> Jump <Kbd>Ctrl K</Kbd>
+          </Button>
+          <input ref={fileInput} type="file" tabIndex={-1} accept=".json,application/json" className="sr-only" aria-label="Import story.json" onChange={(e) => { void doImport(e.target.files?.[0]); e.target.value = ""; }} />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm">
+                File <ChevronDown />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => fileInput.current?.click()}>
+                <FileUp /> Import story.json…
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={doExport} disabled={sizeState === "over"}>
+                <Download /> Export story.json
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button size="sm" onClick={doExport} disabled={sizeState === "over"}>
+            <Download /> Export story.json
+          </Button>
+        </div>
+      </header>
+
+      <main className="min-h-0 flex-1">
+        <h1 className="sr-only">Grimoire Studio editor: {story.meta.title}</h1>
+        {mapWide ? (
+          <div className="h-full">{centre}</div>
+        ) : (
+          <ResizablePanelGroup orientation="horizontal">
+            <ResizablePanel id="scenes" defaultSize="20%" minSize={200} maxSize="32%">
+              <SceneList story={story} selected={current} onSelect={selectAndShow} onAdd={addScene} diagnostics={diagnostics} />
+            </ResizablePanel>
+            <ResizableHandle withHandle />
+            <ResizablePanel id="editor" defaultSize="46%" minSize={420}>
+              {centre}
+            </ResizablePanel>
+            <ResizableHandle withHandle />
+            <ResizablePanel id="preview" defaultSize="34%" minSize={412} maxSize="50%">
+              <aside className="flex h-full min-h-0 flex-col gap-3 p-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-semibold">Live preview</h2>
+                  <div className="flex items-center gap-1.5">
+                    {pinned && <Badge variant="secondary">from "{pinned}"</Badge>}
+                    {pinned && (
+                      <Button size="sm" variant="ghost" onClick={() => { setPinned(null); setPlayKey((k) => k + 1); }}>
+                        From start
+                      </Button>
+                    )}
+                    <Button size="sm" variant="outline" onClick={() => setPlayKey((k) => k + 1)} aria-label="Restart preview">
+                      <RotateCcw /> Restart
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => setFullOpen(true)} aria-label="Play full window">
+                      <Maximize2 /> Full window
+                    </Button>
+                  </div>
+                </div>
+                <Card className="shrink-0 overflow-hidden py-0" data-testid="preview-box">
+                  <CardContent className="aspect-video min-h-[360px] w-full p-0">
+                    <PreviewFrame story={previewStory} playKey={playKey} title="Story preview" />
+                  </CardContent>
+                </Card>
+                {blocking ? <p className="text-xs text-amber-400">Preview shows your last working version. Fix the errors below to update it.</p> : <p className="text-xs text-muted-foreground">The preview restarts when you edit.</p>}
+                <Separator />
+                <ValidatorPanel diagnostics={diagnostics} stats={stats} onSelect={selectAndShow} />
+              </aside>
+            </ResizablePanel>
+          </ResizablePanelGroup>
+        )}
+      </main>
+
+      <datalist id="studio-vars">
+        {Object.keys(story.variables).map((v) => (
+          <option key={v} value={v} />
+        ))}
+      </datalist>
+
+      <JumpPalette
+        open={jumpOpen}
+        onOpenChange={setJumpOpen}
+        story={story}
+        onPick={selectAndShow}
+        onAdd={addScene}
+        onMap={() => setTab("map")}
+        onExport={doExport}
+      />
+      <Dialog open={fullOpen} onOpenChange={setFullOpen}>
+        <DialogContent className="flex h-[92vh] w-[96vw] max-w-none flex-col gap-2 p-3 sm:max-w-none">
+          <DialogHeader>
+            <DialogTitle>Play "{story.meta.title}"</DialogTitle>
+            <DialogDescription>The same player as the preview, at full size. Escape closes it.</DialogDescription>
+          </DialogHeader>
+          <div className="min-h-0 flex-1 overflow-hidden rounded-lg border">
+            <PreviewFrame story={previewStory} playKey={playKey} title="Story preview, full window" />
+          </div>
+        </DialogContent>
+      </Dialog>
+      <Confirm state={confirmState} onClose={() => setConfirm(null)} />
+    </div>
+  );
+}
