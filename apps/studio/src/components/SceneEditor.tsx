@@ -172,7 +172,7 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-end gap-3">
-        <Field label="Scene id (links are rewritten when you rename)" className="w-64">
+        <Field label="Scene id" hint="Renaming rewrites every link to this scene." className="w-64">
           {(fid) => <CommitInput id={fid} validate="id" value={id} maxLength={LIMITS.name} onCommit={rename} />}
         </Field>
         <div className="ml-auto flex flex-wrap gap-2">

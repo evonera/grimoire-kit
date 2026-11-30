@@ -107,7 +107,7 @@ export function AssetsTab({ story, update, projectBytes, confirm }: { story: Sto
                     <p className="truncate text-sm font-medium">{key}</p>
                     <p className="text-xs text-muted-foreground">
                       {url.startsWith("data:") ? fmt(approxBytes(url)) : "linked"}
-                      {k.group !== "images" || k.kind === "background" ? ` · used in ${used(k.group, key)}` : ""}
+                      {k.group !== "images" || k.kind === "background" ? ` · used ${used(k.group, key)}x` : ""}
                     </p>
                   </div>
                   <Button

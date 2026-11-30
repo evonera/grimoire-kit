@@ -36,7 +36,7 @@ export function CastTab({ story, update, confirm }: { story: Story; update: Upda
       >
         {speakers.length === 0 && <Empty>No speakers yet. Add one, then pick them on a line. Lines with no speaker are narration.</Empty>}
         {speakers.map(([id, sp]) => (
-          <div key={id} className="grid grid-cols-[150px_1fr_150px_190px_auto] items-start gap-3 rounded-md border bg-background/40 p-3">
+          <div key={id} className="grid grid-cols-2 gap-3 rounded-md border bg-background/40 p-3">
             <Field label="Id">
               {(fid) => (
                 <CommitInput
@@ -94,9 +94,9 @@ export function CastTab({ story, update, confirm }: { story: Story; update: Upda
               )}
             </Field>
             <Button
-              className="mt-5"
+              className="col-span-2 justify-self-end"
               variant="ghost"
-              size="icon"
+              size="sm"
               aria-label={`Delete speaker ${sp.name}`}
               onClick={() =>
                 confirm({
@@ -107,7 +107,7 @@ export function CastTab({ story, update, confirm }: { story: Story; update: Upda
                 })
               }
             >
-              <Trash2 />
+              <Trash2 /> Delete speaker
             </Button>
           </div>
         ))}

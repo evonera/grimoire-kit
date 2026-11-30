@@ -77,7 +77,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
         <h2 id="start-h" className="text-sm font-semibold">
           Start a new story
         </h2>
-        <div className="grid grid-cols-4 gap-3">
+        <div className="grid grid-cols-4 items-start gap-3">
           {TEMPLATES.map((t) => (
             <button key={t.id} type="button" onClick={() => void fromTemplate(t)} className="grid gap-2 rounded-lg border bg-card/60 p-4 text-left transition hover:border-primary/70 hover:bg-accent/40" data-testid={`template-${t.id}`}>
               <BookOpen className="size-5 text-primary" />

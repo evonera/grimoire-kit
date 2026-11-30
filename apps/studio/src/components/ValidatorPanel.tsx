@@ -18,7 +18,7 @@ export function ValidatorPanel({ diagnostics, stats, onSelect }: { diagnostics: 
         {ready ? (warnings.length ? `Ready to play · ${warnings.length} warning${warnings.length > 1 ? "s" : ""}` : "Ready to play") : `${errors.length} error${errors.length > 1 ? "s" : ""} to fix`}
       </div>
       <p className="text-xs text-muted-foreground">
-        {stats.nodeCount} scenes · {stats.endingCount} endings · {stats.wordCount} words · about {Math.max(1, Math.round(stats.estimatedMinutes))} min
+        {stats.nodeCount} scenes · {stats.endingCount} {stats.endingCount === 1 ? "ending" : "endings"} · {stats.wordCount} words · about {Math.max(1, Math.round(stats.estimatedMinutes))} min
       </p>
       <ul className="min-h-0 flex-1 overflow-y-auto">
         {[...errors, ...warnings].map((d, i) => {
