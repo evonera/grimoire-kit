@@ -8,9 +8,9 @@ import type { WorkerLike } from "../src/lib/ai/client.ts";
 import { redact, looksLikeKey } from "../src/lib/ai/redact.ts";
 import { estimate, formatUsd, imageCost, textCost } from "../src/lib/ai/cost.ts";
 import { SpendGuard, DEFAULT_CAPS } from "../src/lib/ai/spend.ts";
-import { draftStory, improveScene, problemsOf, sanitize, sceneDiff, MAX_ROUNDS } from "../src/lib/ai/agent.ts";
+import { draftPrompt, draftStory, improveScene, problemsOf, sanitize, sceneDiff, MAX_ROUNDS } from "../src/lib/ai/agent.ts";
 import type { Idea } from "../src/lib/ai/agent.ts";
-import { fakeStory } from "../src/lib/ai/fake.ts";
+import { fakeStory, fakeTitle, parseDraftPrompt } from "../src/lib/ai/fake.ts";
 import { STORY_SCHEMA } from "../src/lib/ai/schema.ts";
 import { falImageCall, geminiImageCall, geminiTextCall, parseFalImage, parseGeminiImage, parseGeminiText } from "../src/lib/ai/providers.ts";
 import { isAllowedHost } from "../src/lib/ai/models.ts";
@@ -411,7 +411,7 @@ describe("fix round: fences inside the worker", () => {
     const r = await improveScene(story, "dock", "end it here", async () => ({ json: { lines: [{ text: "The end, suddenly." }], ending: { title: "Abrupt" } }, provider: "fake", model: "f" }));
     expect(r.ok).toBe(false);
     expect(!r.ok && r.message).toMatch(/new problem/);
-    expect(!r.ok && r.message).toMatch(/island|tower|light|morning/);
+    expect(!r.ok && r.message).toMatch(/scene_2|scene_3|ending_1|ending_2/);
   });
 
   it("the model cannot set the author", () => {
@@ -473,5 +473,34 @@ describe("fix round: disclosure travels with the export", () => {
     expect(nameFromPrompt('<img src=x onerror=alert(1)><script>alert(2)</script> A misty harbour')).toBe("alert 2 A misty");
     expect(nameFromPrompt("A lighthouse in thick fog at dusk")).toBe("A lighthouse in thick");
     expect(nameFromPrompt("<b></b>")).toBe("generated");
+  });
+});
+
+describe("fake AI follows the form", () => {
+  const prompt = (idea: string, scenes: number, endings: number) => draftPrompt({ ...idea0, idea, scenes, endings });
+  const idea0: Idea = { idea: "", genre: "mystery", setting: "", length: "short", scenes: 8, endings: 3, quizQuestions: 0 };
+  const endingsOf = (s: ReturnType<typeof fakeStory>) => Object.values(s.nodes).filter((n) => n.ending).length;
+
+  it("titles the story from the idea", () => {
+    expect(parseDraftPrompt(prompt("a librarian finds a cursed index card", 8, 3)).idea).toBe("a librarian finds a cursed index card");
+    expect(fakeTitle("a librarian finds a cursed index card")).toBe("A Librarian Finds A Cursed");
+    expect(fakeTitle("")).toBe("The Lantern Keeper");
+    expect(parseDraftPrompt(prompt("", 8, 3)).idea).toBeUndefined();
+  });
+
+  it.each([[3, 1], [3, 2], [8, 3], [12, 6], [30, 6], [30, 1], [4, 5]])("%i scenes, %i endings: exact counts, valid story", (scenes, endings) => {
+    const o = parseDraftPrompt(prompt("x", scenes, endings));
+    const s = fakeStory(3, o);
+    const e = Math.min(endings, scenes - 1, Math.floor((scenes + 2) / 2));
+    expect(Object.keys(s.nodes)).toHaveLength(scenes);
+    expect(endingsOf(s)).toBe(e);
+    expect(problemsOf(s).problems).toEqual([]);
+    expect(problemsOf(fakeStory(1, o)).problems).toHaveLength(3);
+    expect(problemsOf(fakeStory(2, o)).problems).toHaveLength(1);
+  });
+
+  it("the Studio's own defaults (8 scenes, 3 endings) are honoured", () => {
+    const s = fakeStory(3, parseDraftPrompt(prompt("x", 8, 3)));
+    expect([Object.keys(s.nodes).length, endingsOf(s)]).toEqual([8, 3]);
   });
 });

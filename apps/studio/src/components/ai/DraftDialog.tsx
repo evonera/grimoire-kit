@@ -38,6 +38,7 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
   const [confirming, setConfirming] = useState(false);
   const [running, setRunning] = useState(false);
   const [log, setLog] = useState<string[]>([]);
+  const [draftReady, setDraftReady] = useState<{ story: Story; by: string; rounds: number } | null>(null);
   const [error, setError] = useState<{ message: string; problems: string[] } | null>(null);
   const ctl = useRef<AbortController | null>(null);
 
@@ -46,6 +47,7 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
       setLog([]);
       setError(null);
       setConfirming(false);
+      setDraftReady(null);
     }
   }, [open]);
 
@@ -72,8 +74,8 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
       if (res.ok) {
         // Disclosure: the story says it was drafted with AI unless an author is already set.
         const by = client.status.fake ? "Drafted with fake AI (demo)" : `Drafted with AI (${GEMINI.textModel})`;
-        onCreate({ ...res.story, meta: { ...res.story.meta, author: by } }, by);
-        onOpenChange(false);
+        // Hold on a review step so the checks (and any repair) stay visible; the user opens the story.
+        setDraftReady({ story: { ...res.story, meta: { ...res.story.meta, author: by } }, by, rounds: res.rounds });
       } else setError({ message: res.message, problems: res.problems });
     } catch (e) {
       if (!(e instanceof AiError && e.cancelled)) setError({ message: (e as Error).message, problems: [] });
@@ -187,6 +189,11 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
                 ))}
               </ol>
             )}
+            {draftReady && (
+              <p role="status" className="text-sm" data-testid="draft-summary">
+                {draftReady.rounds === 1 ? "The first draft passed the validator." : `The first draft failed the validator and was repaired. Draft ${draftReady.rounds} is valid.`} “{draftReady.story.meta.title}”: {Object.keys(draftReady.story.nodes).length} scenes, {Object.values(draftReady.story.nodes).filter((n) => n.ending).length} endings.
+              </p>
+            )}
             {error && (
               <Alert variant="destructive" role="alert">
                 <AlertCircle />
@@ -230,6 +237,18 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
                   </div>
                 </AlertDescription>
               </Alert>
+            ) : draftReady ? (
+              <DialogFooter>
+                <Button
+                  autoFocus
+                  onClick={() => {
+                    onCreate(draftReady.story, draftReady.by);
+                    onOpenChange(false);
+                  }}
+                >
+                  Open the story
+                </Button>
+              </DialogFooter>
             ) : (
               <DialogFooter>
                 {running ? (
