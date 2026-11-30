@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { GrimoirePlayer } from "@grimoire/ui";
@@ -24,7 +25,7 @@ if (!root) throw new Error("No #root element found");
 
 createRoot(root).render(
   <React.StrictMode>
-    <GrimoirePlayer story={story as Story} theme={dungeonTheme} autoStart assetBase="/" renderHud={Hud}
+    <GrimoirePlayer story={story as Story} theme={dungeonTheme} autoStart assetBase={import.meta.env.BASE_URL} renderHud={Hud}
       showMap={false}
       intro={{ title: "Exam Dungeon", tagline: "Answer to climb. Wrong answers cost you torchlight.", credit: "Built on Grimoire Kit" }}
     />
