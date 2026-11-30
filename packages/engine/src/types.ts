@@ -195,7 +195,7 @@ export type Event =
 export type DiagnosticCode =
   | "E001" | "E002" | "E003" | "E004" | "E005"
   | "E006" | "E007" | "E008" | "E009" | "E010"
-  | "E011" | "W001" | "W002" | "W003";
+  | "E011" | "E000" | "W001" | "W002" | "W003";
 
 export interface Diagnostic {
   code: DiagnosticCode;

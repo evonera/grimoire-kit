@@ -147,6 +147,7 @@ The JSON Schema is `packages/engine/schema/story.schema.json`. Every node has `l
 
 | Code | Meaning |
 |---|---|
+| E000 | The story is structurally malformed (wrong top-level shape, missing `nodes`, `lines` not an array, and so on) |
 | E001 | A `next`, choice `go` target is not a node |
 | E002 | A node does not have exactly one of `choices`, `next`, `ending` |
 | E003 | A node is unreachable from `meta.start` |
@@ -164,7 +165,7 @@ The JSON Schema is `packages/engine/schema/story.schema.json`. Every node has `l
 
 ## Property-based tests
 
-`packages/engine/test/pbt.test.ts` uses [fast-check](https://github.com/dubzzz/fast-check) to generate random stories and check seven properties:
+`packages/engine/test/pbt.test.ts` uses [fast-check](https://github.com/dubzzz/fast-check) to generate random stories and check eight properties:
 
 1. Validator soundness: a story `validate()` accepts always plays to an ending with defined state.
 2. Save and load round-trip: `load(save(s))` equals `s` at any point.
@@ -173,11 +174,13 @@ The JSON Schema is `packages/engine/schema/story.schema.json`. Every node has `l
 5. Warp safety: `start()` never throws, for valid or invalid node ids.
 6. Determinism: the same story and choices give the same events.
 7. Generator sanity: every generated story passes the JSON Schema.
+8. Validator never throws: for any JSON value, and for stories with random keys deleted or replaced, `validate()` and `stats()` return results instead of throwing.
 
 Real bugs found while writing these and the apps:
 
 - Property 3 failed on its second run: `cloneSnapshot` dropped the `ended` field.
 - A long retry-loop playthrough ran out of a 4 GB heap. Each history entry held a copy of all earlier history, so size roughly doubled every 1.4 steps. History entries are now flat and capped at 200. Tests are in `packages/engine/test/history.test.ts`.
+- `validate()` threw `TypeError` on stories without `variables` or `nodes`. Found by reading the worker report, fixed with Property 8. Property 8 also caught a deleted array element (a hole in `choices`) that crashed the validator.
 - A generated question containing `{a}` failed E004, because the engine reads it as a variable. The Exam Dungeon compiler now inserts an invisible U+2060 after `{`.
 
 ## Repo layout

@@ -1,7 +1,9 @@
 /**
  * Node-only entry (`@grimoire/engine/node`). Reads files and runs the JSON
  * Schema check. Never import this from browser code.
- * AJV is a devDependency at the workspace root, not a runtime dependency.
+ * ajv is an optional peer dependency (see package.json), not a runtime
+ * dependency. If a consumer has not installed it, the import below fails and
+ * loadStory returns a warning diagnostic instead of crashing.
  */
 import { readFileSync } from "node:fs";
 import type { Diagnostic } from "./types.ts";
@@ -35,7 +37,7 @@ export async function loadStory(
     diags.push({
       code: "W001",
       severity: "warning",
-      message: `Schema check skipped: ${(err as Error).message}`,
+      message: `Schema check skipped (is the optional peer "ajv" installed?): ${(err as Error).message}`,
     });
   }
   return { story: loaded.story, diagnostics: diags };
