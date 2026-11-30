@@ -135,14 +135,18 @@ export interface Story {
 /** All variable runtime values */
 export type VarMap = Record<Id, Scalar>;
 
-/** Serialisable snapshot of a single moment in a playthrough. */
-export interface Snapshot {
+/** One past moment in a playthrough. Never contains history of its own. */
+export interface HistoryEntry {
   nodeId: Id;
   lineIndex: number;
   vars: VarMap;
-  history: Snapshot[];
   /** True once the ending event has been emitted. */
   ended: boolean;
+}
+
+/** Serialisable snapshot: the current moment plus at most MAX_HISTORY past ones. */
+export interface Snapshot extends HistoryEntry {
+  history: HistoryEntry[];
 }
 
 // ─── Events emitted by step/choose ───────────────────────────────────────────

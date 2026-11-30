@@ -1,4 +1,4 @@
-import type { Effect, Variables, VarMap, Snapshot } from "./types.ts";
+import type { Effect, Variables, VarMap, HistoryEntry } from "./types.ts";
 
 /**
  * Apply one effect, returning a NEW var map (never mutating).
@@ -76,12 +76,11 @@ export function cloneVars(vars: VarMap): VarMap {
   return { ...vars };
 }
 
-export function cloneSnapshot(s: Snapshot): Snapshot {
+export function cloneEntry(s: HistoryEntry): HistoryEntry {
   return {
     nodeId: s.nodeId,
     lineIndex: s.lineIndex,
     vars: { ...s.vars },
-    history: s.history.map(cloneSnapshot),
     ended: s.ended,
   };
 }

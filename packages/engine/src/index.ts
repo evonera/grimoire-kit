@@ -2,10 +2,11 @@
  * Grimoire Kit engine — public API surface.
  */
 
-export { create } from "./interpreter.ts";
+export { create, MAX_HISTORY } from "./interpreter.ts";
 export { validate } from "./validate.ts";
 export { stats } from "./stats.ts";
-export { loadStory } from "./load.ts";
+export { loadStoryFromObject } from "./load.ts";
+export type { LoadResult } from "./load.ts";
 export { createLocalStorageAdapter, createMemoryAdapter } from "./save.ts";
 export type {
   Story,
@@ -14,6 +15,7 @@ export type {
   Condition,
   Effect,
   Snapshot,
+  HistoryEntry,
   Event,
   LineEvent,
   SceneEvent,

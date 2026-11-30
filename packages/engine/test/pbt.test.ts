@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import * as fc from "fast-check";
-import { create } from "../src/interpreter.ts";
+import { create, MAX_HISTORY } from "../src/interpreter.ts";
 import { validate } from "../src/validate.ts";
 import type { Story, Node, Event, Snapshot } from "../src/types.ts";
 import Ajv2020 from "ajv/dist/2020";
@@ -206,12 +206,13 @@ describe("Property 2 — save/load round-trip", () => {
 });
 
 describe("Property 3 — rollback exactness", () => {
-  it("after k calls, rollback(k) restores the state before those calls", () => {
+  it("after k calls (k within MAX_HISTORY), rollback(k) restores the state before those calls", () => {
     fc.assert(
       fc.property(validStoryArb, picksArb, fc.integer({ min: 1, max: 8 }), (story, picks, k) => {
         const e = create(story);
         const before = JSON.stringify(e.save());
         const delta = driveCalls(e, picks, k);
+        expect(delta).toBeLessThanOrEqual(MAX_HISTORY);
         e.rollback(delta);
         expect(JSON.stringify(e.save())).toBe(before);
       }),
