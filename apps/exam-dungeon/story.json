@@ -34,10 +34,10 @@
   },
   "assets": {
     "images": {
-      "bg_resolver_crypt": "assets/img/bg_resolver_crypt.webp",
-      "bg_gatehouse_http": "assets/img/bg_gatehouse_http.webp",
-      "bg_markup_catacombs": "assets/img/bg_markup_catacombs.webp",
-      "bg_script_sanctum": "assets/img/bg_script_sanctum.webp"
+      "bg_resolver_crypt": "assets/img/bg_resolver_crypt.svg",
+      "bg_gatehouse_http": "assets/img/bg_gatehouse_http.svg",
+      "bg_markup_catacombs": "assets/img/bg_markup_catacombs.svg",
+      "bg_script_sanctum": "assets/img/bg_script_sanctum.svg"
     }
   },
   "nodes": {

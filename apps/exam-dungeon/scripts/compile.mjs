@@ -82,7 +82,7 @@ export function compile(bank) {
 
   bank.forEach((q, i) => {
     const key = roomImageKey(q.room);
-    images[key] = `assets/img/${key}.webp`;
+    images[key] = `assets/img/${key}.svg`;
     const correctGo = i + 1 < n ? qId(i + 1) : "finale";
     const correctEffects = [{ op: "add", var: "score", value: 1 }];
     if ((i + 1) % KEY_EVERY === 0) correctEffects.push({ op: "add", var: "keys", value: 1 });
