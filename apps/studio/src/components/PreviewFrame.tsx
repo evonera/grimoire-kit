@@ -4,51 +4,36 @@ import { isFromPreview } from "../lib/protocol";
 import type { ToPreview } from "../lib/protocol";
 
 /**
- * Hosts preview.html in an iframe (own document, no Tailwind) and keeps it in
- * sync by postMessage, debounced to 120 ms.
+ * Hosts preview.html in a sandboxed iframe (scripts allowed, no same-origin:
+ * the page gets an opaque origin, so it cannot reach the editor's DOM, storage
+ * or any key typed there). Kept in sync by postMessage, debounced to 120 ms.
+ * The frame only ever receives the story, so "*" as target origin is safe.
  */
-export function PreviewFrame({
-  view,
-  story,
-  playKey,
-  selected,
-  onSelect,
-  title,
-}: {
-  view: "player" | "map";
-  story: Story;
-  playKey: number;
-  selected?: string;
-  onSelect?: (id: string) => void;
-  title: string;
-}) {
+export function PreviewFrame({ story, playKey, title }: { story: Story; playKey: number; title: string }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const ready = useRef(false);
-  const latest = useRef<ToPreview>({ type: "studio:state", story, playKey, selected });
-  latest.current = { type: "studio:state", story, playKey, selected };
+  const latest = useRef<ToPreview>({ type: "studio:state", story, playKey });
+  latest.current = { type: "studio:state", story, playKey };
 
   const send = () => {
-    if (ready.current) frame.current?.contentWindow?.postMessage(latest.current, location.origin);
+    if (ready.current) frame.current?.contentWindow?.postMessage(latest.current, "*");
   };
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
-      if (e.origin !== location.origin || e.source !== frame.current?.contentWindow || !isFromPreview(e.data)) return;
-      if (e.data.type === "studio:ready") {
-        ready.current = true;
-        send();
-      } else onSelect?.(e.data.id);
+      // A sandboxed frame without allow-same-origin reports its origin as the string "null".
+      if (e.source !== frame.current?.contentWindow || e.origin !== "null" || !isFromPreview(e.data)) return;
+      ready.current = true;
+      send();
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onSelect]);
+  }, []);
 
   useEffect(() => {
     const t = setTimeout(send, 120);
     return () => clearTimeout(t);
-  }, [story, playKey, selected]);
+  }, [story, playKey]);
 
-  const src = `${import.meta.env.BASE_URL}preview.html${view === "map" ? "?view=map" : ""}`;
-  return <iframe ref={frame} src={src} title={title} className="h-full w-full border-0 bg-black" />;
+  return <iframe ref={frame} src={`${import.meta.env.BASE_URL}preview.html`} sandbox="allow-scripts" title={title} className="h-full w-full border-0 bg-black" />;
 }

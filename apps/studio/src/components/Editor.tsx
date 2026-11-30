@@ -58,6 +58,17 @@ function useWidth(): number {
   return w;
 }
 
+/**
+ * Which scene to open first. Usually the start. In a small story whose start has no
+ * choices (the Blank template), open the first scene that does, so the main thing
+ * the Studio does is in front of the user at once.
+ */
+function firstSceneToShow(story: Story): Id {
+  const ids = Object.keys(story.nodes);
+  if (story.nodes[story.meta.start]?.choices || ids.length > 8) return story.meta.start;
+  return ids.find((id) => story.nodes[id]?.choices) ?? story.meta.start;
+}
+
 function IconTip({ label, shortcut, children }: { label: string; shortcut?: string; children: React.ReactNode }) {
   return (
     <Tooltip>
@@ -114,7 +125,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
     toast(`${dir === "undo" ? "Undid" : "Redid"}: ${label || "edit"}`, { duration: 2500 });
   }, []);
 
-  const [selected, setSelected] = useState<Id>(story.meta.start);
+  const [selected, setSelected] = useState<Id>(() => firstSceneToShow(story));
   const [tab, setTab] = useState("scene");
   const [mapWide, setMapWide] = useState(false);
   const [pinned, setPinned] = useState<Id | null>(null);
@@ -289,14 +300,14 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
           </Button>
         </Empty>
         <div className="min-h-0 flex-1">
-          <PreviewFrame view="player" story={previewStory} playKey={playKey} title="Play your story" />
+          <PreviewFrame story={previewStory} playKey={playKey} title="Play your story" />
         </div>
       </div>
     );
   }
 
   const centre = (
-    <Tabs value={tab} onValueChange={setTab} className="h-full min-h-0 gap-0">
+    <Tabs value={tab} onValueChange={(v) => { setTab(v); if (v === "map") setMapWide(true); }} className="h-full min-h-0 gap-0">
       <div className="flex items-center justify-between gap-2 border-b px-4 py-2">
         <TabsList>
           <TabsTrigger value="scene">
@@ -378,7 +389,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
           {saved === "saved" ? "Saved in this browser" : "Saving…"}
         </span>
         <div data-testid="size-state" data-state={sizeState} className="flex w-44 items-center gap-2" title="Project size. Warns at 4 MB, stops at 8 MB.">
-          <Progress value={Math.min(100, (bytes / LIMITS.projectMax) * 100)} className={cn("h-1.5", sizeState === "warn" && "[&>div]:bg-amber-400", sizeState === "over" && "[&>div]:bg-red-400")} />
+          <Progress aria-label="Project size" value={Math.min(100, (bytes / LIMITS.projectMax) * 100)} className={cn("h-1.5", sizeState === "warn" && "[&>div]:bg-amber-400", sizeState === "over" && "[&>div]:bg-red-400")} />
           <span className={cn("shrink-0 text-xs tabular-nums", sizeState === "ok" ? "text-muted-foreground" : sizeState === "warn" ? "text-amber-400" : "text-red-400")}>{fmtMb(bytes)}</span>
         </div>
         <div className="ml-auto flex items-center gap-2">
@@ -394,10 +405,10 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
               </Button>
             </IconTip>
           </ButtonGroup>
-          <Button variant="outline" size="sm" onClick={() => setJumpOpen(true)} aria-label="Jump to scene (Ctrl or Cmd K)">
+          <Button variant="outline" size="sm" onClick={() => setJumpOpen(true)}>
             <Search /> Jump <Kbd>Ctrl K</Kbd>
           </Button>
-          <input ref={fileInput} type="file" accept=".json,application/json" className="sr-only" aria-label="Import story.json" onChange={(e) => { void doImport(e.target.files?.[0]); e.target.value = ""; }} />
+          <input ref={fileInput} type="file" tabIndex={-1} accept=".json,application/json" className="sr-only" aria-label="Import story.json" onChange={(e) => { void doImport(e.target.files?.[0]); e.target.value = ""; }} />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm">
@@ -421,6 +432,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
       </header>
 
       <main className="min-h-0 flex-1">
+        <h1 className="sr-only">Grimoire Studio editor: {story.meta.title}</h1>
         {mapWide ? (
           <div className="h-full">{centre}</div>
         ) : (
@@ -454,7 +466,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
                 </div>
                 <Card className="shrink-0 overflow-hidden py-0" data-testid="preview-box">
                   <CardContent className="aspect-video min-h-[360px] w-full p-0">
-                    <PreviewFrame view="player" story={previewStory} playKey={playKey} title="Story preview" />
+                    <PreviewFrame story={previewStory} playKey={playKey} title="Story preview" />
                   </CardContent>
                 </Card>
                 {blocking ? <p className="text-xs text-amber-400">Preview shows your last working version. Fix the errors below to update it.</p> : <p className="text-xs text-muted-foreground">The preview restarts when you edit.</p>}
@@ -488,7 +500,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
             <DialogDescription>The same player as the preview, at full size. Escape closes it.</DialogDescription>
           </DialogHeader>
           <div className="min-h-0 flex-1 overflow-hidden rounded-lg border">
-            <PreviewFrame view="player" story={previewStory} playKey={playKey} title="Story preview, full window" />
+            <PreviewFrame story={previewStory} playKey={playKey} title="Story preview, full window" />
           </div>
         </DialogContent>
       </Dialog>

@@ -94,7 +94,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
           <h2 id="start-h" className="text-sm font-semibold">
             Start a new story
           </h2>
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 items-start gap-3 min-[480px]:grid-cols-2 lg:grid-cols-4">
             {TEMPLATES.map((t) => (
               <Card key={t.id} size="sm" className="group cursor-pointer gap-0 py-0 transition hover:ring-primary/60" data-testid={`template-${t.id}`} role="button" tabIndex={0} aria-label={`New story from ${t.title}`} onClick={() => void fromTemplate(t)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && void fromTemplate(t)}>
                 <img src={`${import.meta.env.BASE_URL}${t.cover}`} alt="" className="h-24 w-full object-cover" />
@@ -111,7 +111,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
                 <CardDescription>Open a story exported from the Studio or written by hand.</CardDescription>
               </CardHeader>
             </Card>
-            <input ref={file} type="file" accept=".json,application/json" className="sr-only" aria-label="Import story.json file" onChange={(e) => { void fromFile(e.target.files?.[0]); e.target.value = ""; }} />
+            <input ref={file} type="file" tabIndex={-1} accept=".json,application/json" className="sr-only" aria-label="Import story.json file" onChange={(e) => { void fromFile(e.target.files?.[0]); e.target.value = ""; }} />
           </div>
         </section>
 

@@ -68,7 +68,7 @@ export function AssetsTab({ story, update, projectBytes, confirm, onAdd }: { sto
           <span className="text-muted-foreground">Uploads are stored inside the story, so one exported <code>story.json</code> holds everything.</span>
           <span className="tabular-nums">{fmt(projectBytes)} of 8 MB</span>
         </div>
-        <Progress value={Math.min(100, (projectBytes / LIMITS.projectMax) * 100)} className="h-1.5" />
+        <Progress aria-label="Project size" value={Math.min(100, (projectBytes / LIMITS.projectMax) * 100)} className="h-1.5" />
         <p className="text-xs text-muted-foreground">It warns at 4 MB and stops at 8 MB.</p>
       </div>
       <div aria-live="polite" className="grid gap-2">
@@ -88,7 +88,7 @@ export function AssetsTab({ story, update, projectBytes, confirm, onAdd }: { sto
             title={k.title}
             action={
               <label className="inline-flex">
-                <input type="file" multiple accept={k.accept} className="sr-only peer" aria-label={`Upload ${k.title.toLowerCase()}`} onChange={(e) => { void upload(k, e.target.files); e.target.value = ""; }} />
+                <input type="file" tabIndex={-1} multiple accept={k.accept} className="sr-only peer" aria-label={`Upload ${k.title.toLowerCase()}`} onChange={(e) => { void upload(k, e.target.files); e.target.value = ""; }} />
                 <span className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-input bg-background px-3 text-sm font-medium hover:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
                   <Upload className="size-4" /> Upload
                 </span>

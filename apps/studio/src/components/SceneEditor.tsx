@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { toast } from "sonner";
 import { ArrowDown, ArrowUp, Play, Plus, Star, Trash2, X } from "lucide-react";
 import type { Choice, Condition, Effect, Id, Node, Scalar, Story } from "@grimoire/engine";
 import { Button } from "./ui/button";
@@ -10,7 +12,9 @@ import { ToggleGroup, ToggleGroupItem } from "./ui/toggle-group";
 import { Counter, CommitInput, Empty, Field, Pick, Section } from "./kit";
 import type { Update } from "./kit";
 import type { ConfirmState } from "./Confirm";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
 import { LIMITS } from "../lib/limits";
+import { slugId } from "../lib/ids";
 import { addNode, declareMissing, defaultVar, exitTypeOf, incomingLinks, moveNodeStart, renameNode, setExit, updateNode } from "../lib/ops";
 import type { ExitType } from "../lib/ops";
 
@@ -107,6 +111,8 @@ function ConditionRow({ story, c, onChange, onRemove, n }: { story: Story; c: Co
 }
 
 export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, deleteScene }: Props) {
+  const [naming, setNaming] = useState<{ apply: (id: Id) => void } | null>(null);
+  const [newName, setNewName] = useState("new_scene");
   const node = story.nodes[id];
   if (!node) return <Empty>Pick a scene on the left, or add one.</Empty>;
   const ids = Object.keys(story.nodes);
@@ -119,11 +125,18 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
   const setChoice = (i: number, f: (c: Choice) => Choice, key?: string) =>
     patch((n) => ({ ...n, choices: n.choices?.map((c, j) => (j === i ? f(c) : c)) }), key);
 
-  const addScene = (): Id | null => {
-    const r = addNode(story);
-    if (!r.ok) return null;
-    update(() => r.value.story);
-    return r.value.id;
+  // "+ New scene…" asks for a name first; `apply` receives the id that was created.
+  const askForScene = (apply: (id: Id) => void): void => {
+    setNewName("new_scene");
+    setNaming({ apply });
+  };
+  const createScene = (): void => {
+    const wanted = slugId(newName, "scene");
+    const r = addNode(story, wanted);
+    if (!r.ok) return void toast.error(r.message);
+    update(() => r.value.story, undefined, "add scene");
+    naming?.apply(r.value.id);
+    setNaming(null);
   };
 
   const rename = (to: string): string | void => {
@@ -324,7 +337,7 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
 
         {exit === "next" && (
           <Field label="Next scene">
-            {(fid) => <TargetSelect id={fid} story={story} value={node.next ?? ""} onChange={(v) => patch((n) => ({ ...n, next: v }))} onNew={addScene} />}
+            {(fid) => <TargetSelect id={fid} story={story} value={node.next ?? ""} onChange={(v) => patch((n) => ({ ...n, next: v }))} onNew={askForScene} />}
           </Field>
         )}
 
@@ -360,7 +373,7 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
                         <Counter value={c.text} max={LIMITS.choiceText} />
                       </div>
                     </div>
-                    <TargetSelect label={`${n} target`} story={story} value={c.go} onChange={(v) => setChoice(i, (x) => ({ ...x, go: v }))} onNew={addScene} />
+                    <TargetSelect label={`${n} target`} story={story} value={c.go} onChange={(v) => setChoice(i, (x) => ({ ...x, go: v }))} onNew={askForScene} />
                     <Button variant="ghost" size="icon" aria-label={`Delete ${n}`} disabled={(node.choices?.length ?? 0) <= 1} onClick={() => patch((nn) => ({ ...nn, choices: nn.choices?.filter((_, j) => j !== i) }))}>
                       <Trash2 />
                     </Button>
@@ -428,6 +441,26 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
           </div>
         )}
       </Section>
+
+      <Dialog open={naming !== null} onOpenChange={(o) => !o && setNaming(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Name the new scene</DialogTitle>
+            <DialogDescription>Short and lowercase, like "cellar" or "good_ending". You can rename it later and links follow.</DialogDescription>
+          </DialogHeader>
+          <Input
+            autoFocus
+            aria-label="New scene name"
+            value={newName}
+            maxLength={LIMITS.name}
+            onChange={(e) => setNewName(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && createScene()}
+          />
+          <DialogFooter>
+            <Button onClick={createScene}>Create scene</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -442,7 +475,7 @@ function swap<T>(a: T[], i: number, j: number): T[] {
 
 const NEW = "__new__";
 
-function TargetSelect({ story, value, onChange, onNew, label, id }: { story: Story; value: Id; onChange: (v: Id) => void; onNew: () => Id | null; label?: string; id?: string }) {
+function TargetSelect({ story, value, onChange, onNew, label, id }: { story: Story; value: Id; onChange: (v: Id) => void; onNew: (apply: (id: Id) => void) => void; label?: string; id?: string }) {
   const ids = Object.keys(story.nodes);
   return (
     <Pick
@@ -451,8 +484,7 @@ function TargetSelect({ story, value, onChange, onNew, label, id }: { story: Sto
       value={value}
       onChange={(e) => {
         if (e.target.value === NEW) {
-          const made = onNew();
-          if (made) onChange(made);
+          onNew(onChange);
         } else onChange(e.target.value);
       }}
     >

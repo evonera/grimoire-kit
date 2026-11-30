@@ -71,7 +71,11 @@ export function StoryGraph({ story, selected, diagnostics, onSelect, onOpen }: {
   useEffect(() => {
     if (!fitted.current && size.w > 0) {
       fitted.current = true;
-      fit(size.w, size.h);
+      // Big maps open at a readable size on the selected scene; the Fit button shows everything.
+      const whole = Math.min(size.w / graph.width, size.h / graph.height);
+      const n = byId.get(selected);
+      if (whole < 0.8 && n) setView({ k: 0.95, x: size.w / 2 - (n.x + NODE_W / 2) * 0.95, y: size.h / 2 - (n.y + NODE_H / 2) * 0.95 });
+      else fit(size.w, size.h);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [size]);
