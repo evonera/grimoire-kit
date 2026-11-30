@@ -136,7 +136,7 @@ export function compileQuiz(spec: QuizSpec): Story {
   nodes.rank_perfect = { lines: [{ speaker: "host", text: `Every question right the first time. {score} of ${n}.` }], ending: { title: "Perfect score", kind: "secret" } };
   nodes.rank_pass = { lines: [{ speaker: "host", text: `You passed with {score} of ${n}.` }], ending: { title: "Passed", kind: "good" } };
   nodes.rank_finished = { lines: [{ speaker: "host", text: `You finished with {score} of ${n}. The pass mark is ${spec.passMark}. Try again to beat it.` }], ending: { title: "Finished", kind: "neutral" } };
-  nodes.out_of_lives = { lines: [{ speaker: "host", text: "No lives left. Read the explanations and try again." }, { text: "Score: {score}." }], ending: { title: "Out of lives", kind: "bad" } };
+  nodes.out_of_lives = { lines: [{ speaker: "host", text: "The quiz ends here. Read the explanations and try again." }, { text: "Score: {score}. Lives left: {lives}." }], ending: { title: "Quiz over", kind: "bad" } };
 
   const images = Object.fromEntries(Object.entries(spec.backdrops ?? {}).filter(([k]) => used.has(k)));
   return {
