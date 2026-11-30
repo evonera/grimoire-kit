@@ -60,3 +60,12 @@ Fix: add `ended: s.ended` to `cloneSnapshot`.
 **What was done:** Engine complete and shipped. 98/98 tests green, `tsc --noEmit` clean, `node tools/validate.mjs apps/the-hollow/story.json` exits 0 (0 errors, 0 warnings). Added `@types/node` (dep gate misread `pnpm add -D @types/node` as an exfil form, so edited package.json directly) and fixed strict-mode types in the PBT generator. CI workflow `.github/workflows/ci.yml` runs typecheck + tests on pushes to `engine-core` and PRs.
 **Skipped:** task 9.3 (optional `tools/mcp-validator.mjs`) — marked optional in tasks.md.
 **Evidence:** PR #1 on evonera/grimoire-kit, branch `engine-core`, commits dcc60b5 + 7dc69af.
+
+## 2026-11-30 (Monday) — ui-shell build
+
+**Date / time (IST):** 2026-11-30, ~04:49 – 10:24
+**Surface used:** Crew (kirocrew-worker, two sessions — hit monthly limit on `auto`, resumed on `sonnet`)
+**What I asked for:** `packages/ui` React shell: GrimoirePlayer, DialogueBox, ChoiceMenu, SceneLayer, AudioManager, StoryMap, HistoryPanel, SettingsPanel, SaveSlots, useEngine hook, theme.css. Plus The Hollow demo app.
+**What worked / what didn't:** All components built first-pass. tsc --noEmit on both packages/ui and apps/the-hollow exits 0. 98/98 engine tests still pass. The Hollow mounts GrimoirePlayer with the dark hollow theme (deep navy `#0d0f1a`, amber `#c9a227`). StoryMap SVG BFS layout, back-edges as curved arrows, convergence diamonds, terminal double-border, all under 200 lines.
+**Credits (rough):** one Crew worker session (two model segments: auto → sonnet).
+**Evidence:** PR #2 on evonera/grimoire-kit, branch `ui-shell`, commits 6176f5e + 1796a69 + c905660.
