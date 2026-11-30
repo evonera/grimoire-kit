@@ -20,7 +20,7 @@ import { Separator } from "./ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 import { cn } from "../lib/utils";
-import { putProject } from "../lib/db";
+import { putProject, stashProject } from "../lib/db";
 import type { Project } from "../lib/db";
 import { commit, initHistory, redo, undo } from "../lib/history";
 import type { History } from "../lib/history";
@@ -91,7 +91,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
     const now = Date.now();
     const co = !!key && lastEdit.current.key === key && now - lastEdit.current.t < 1000;
     lastEdit.current = { key: key ?? "", t: now };
-    setH((prev) => commit(prev, f(prev.present), LIMITS.undoSteps, co, label));
+    setH((prev) => commit(prev, f(prev.present), LIMITS.undoSteps, co, label ?? (key ? "typing" : "edit")));
   }, []);
   // Uploaded files enter through here: the key is picked from the story as it is at that moment.
   const pendingMeta = useRef(new Map<number, { key: string; meta: AssetMeta }>());
@@ -155,11 +155,12 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
 
   // ── autosave, 500 ms debounce, plus a flush when the tab is hidden or closed ──
   const first = useRef(true);
-  const dirty = useRef(false);
+  // What was last written, so a flush can tell whether anything is unsaved without waiting for effects.
+  const lastSaved = useRef({ story: project.story, assetMeta: project.assetMeta ?? {} });
   const latest = useRef({ story, assetMeta });
   latest.current = { story, assetMeta };
   const saveNow = useCallback(() => {
-    dirty.current = false;
+    lastSaved.current = { story: latest.current.story, assetMeta: latest.current.assetMeta };
     return putProject({ id: project.id, story: latest.current.story, updatedAt: Date.now(), assetMeta: latest.current.assetMeta });
   }, [project.id]);
   useEffect(() => {
@@ -168,7 +169,6 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
       return;
     }
     setSaved("saving");
-    dirty.current = true;
     const t = setTimeout(() => {
       saveNow().then(
         () => setSaved("saved"),
@@ -179,7 +179,9 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
   }, [story, assetMeta, saveNow]);
   useEffect(() => {
     const flush = () => {
-      if (dirty.current) void saveNow();
+      if (latest.current.story === lastSaved.current.story && latest.current.assetMeta === lastSaved.current.assetMeta) return;
+      stashProject({ id: project.id, story: latest.current.story, updatedAt: Date.now(), assetMeta: latest.current.assetMeta });
+      void saveNow();
     };
     const onVisibility = () => document.visibilityState === "hidden" && flush();
     window.addEventListener("pagehide", flush);
@@ -494,7 +496,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
         onExport={doExport}
       />
       <Dialog open={fullOpen} onOpenChange={setFullOpen}>
-        <DialogContent className="h-[92vh] w-[96vw] max-w-none gap-2 p-3 sm:max-w-none">
+        <DialogContent className="flex h-[92vh] w-[96vw] max-w-none flex-col gap-2 p-3 sm:max-w-none">
           <DialogHeader>
             <DialogTitle>Play "{story.meta.title}"</DialogTitle>
             <DialogDescription>The same player as the preview, at full size. Escape closes it.</DialogDescription>
