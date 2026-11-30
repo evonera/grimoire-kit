@@ -18,12 +18,15 @@
 <path d="M200 120H1400M200 210H1400" stroke="#0a0714" stroke-width="12" opacity=".6"/>
 <rect x="0" y="300" width="1600" height="600" fill="#150f26"/><rect y="640" width="1600" height="260" fill="#0a0714"/>
 <g stroke="#241c40" stroke-width="3"><path d="M0 700H1600M0 780H1600M200 640L-200 900M600 640L400 900M1000 640L1200 900M1400 640L1800 900"/></g>
-<circle cx="520" cy="300" r="200" fill="#b8b0ff" opacity="0.3" filter="url(#b50)"/>
+<g transform="translate(150 -40)"><circle cx="520" cy="300" r="200" fill="#b8b0ff" opacity="0.3" filter="url(#b50)"/>
 <circle cx="520" cy="300" r="100" fill="#07040e"/><circle cx="520" cy="300" r="86" fill="#c4cef2"/><path d="M434 300H606M520 214V386" stroke="#07040e" stroke-width="8"/><circle cx="520" cy="300" r="100" fill="none" stroke="#07040e" stroke-width="14"/>
 <path d="M440 380L600 380L1000 760L560 760Z" fill="url(#beam)" filter="url(#b8)"/>
-<g><rect x="1020" y="260" width="200" height="420" rx="100" fill="#3a2a1c"/><rect x="1040" y="280" width="160" height="380" rx="80" fill="url(#mir)"/><path d="M1060 300Q1120 330 1060 470" stroke="#fff" stroke-width="6" opacity=".3" fill="none"/><path d="M1090 680L1070 760M1150 680L1170 760" stroke="#3a2a1c" stroke-width="12"/></g>
-<g fill="#b8b0d0"><path d="M720 540Q720 480 820 480Q900 480 920 540L980 710Q850 730 700 710Z"/><path d="M300 560Q310 520 360 520Q410 520 420 560L440 700H280Z" opacity=".75"/></g>
+</g>
+<g transform="translate(-200 -50)"><g><rect x="1020" y="260" width="200" height="420" rx="100" fill="#3a2a1c"/><rect x="1040" y="280" width="160" height="380" rx="80" fill="url(#mir)"/><path d="M1060 300Q1120 330 1060 470" stroke="#fff" stroke-width="6" opacity=".3" fill="none"/><path d="M1090 680L1070 760M1150 680L1170 760" stroke="#3a2a1c" stroke-width="12"/></g>
+</g>
+<g transform="translate(-130 -110)"><g fill="#b8b0d0"><path d="M720 540Q720 480 820 480Q900 480 920 540L980 710Q850 730 700 710Z"/><path d="M300 560Q310 520 360 520Q410 520 420 560L440 700H280Z" opacity=".75"/></g>
 <path d="M730 560Q750 620 740 706M800 540Q800 630 810 716M880 560Q870 630 890 716" stroke="#07040e" stroke-width="6" opacity=".3" fill="none"/>
+</g>
 <g fill="#cfc8d8" opacity=".4" filter="url(#b3)"><circle cx="640" cy="520" r="3"/><circle cx="700" cy="460" r="2"/><circle cx="580" cy="580" r="2"/><circle cx="760" cy="440" r="3"/></g>
 <g fill="#8b7fc0" opacity="0.12" filter="url(#b20)"><ellipse cx="392" cy="691.9" rx="392" ry="40.6"/><ellipse cx="1140.5" cy="719.1" rx="314.4" ry="46.3"/><ellipse cx="333.2" cy="724.2" rx="308.1" ry="39.6"/><ellipse cx="130.6" cy="716.6" rx="314.6" ry="32"/></g>
 <rect x="0" y="480" width="1600" height="420" fill="url(#low)"/>
