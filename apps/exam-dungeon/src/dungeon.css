@@ -1,0 +1,23 @@
+/* Exam Dungeon look. App-level only; packages/ui is untouched. */
+.gk-player {
+  background-image: radial-gradient(ellipse at 50% 100%, rgba(224, 123, 57, 0.18), transparent 60%);
+  letter-spacing: 0.01em;
+}
+
+.gk-player button {
+  border-radius: 2px !important;
+  font-family: ui-monospace, "Courier New", monospace;
+}
+
+/* The app decides what the opaque fx name "torchflicker" looks like. */
+.gk-fx-torchflicker {
+  animation: dungeon-torch 0.9s ease-in-out infinite;
+}
+@keyframes dungeon-torch {
+  0%, 100% { filter: brightness(1) sepia(0.2); }
+  35%      { filter: brightness(0.7) sepia(0.5); }
+  60%      { filter: brightness(1.1) sepia(0.3); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gk-fx-torchflicker { animation: none; }
+}
