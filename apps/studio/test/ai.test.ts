@@ -18,8 +18,8 @@ import { exportStory } from "../src/lib/io.ts";
 import { addAsset } from "../src/lib/addAsset.ts";
 import { blankStory } from "../src/lib/ops.ts";
 
-const GEMINI_KEY = "AIzaSyD-fakefakefakefakefakefakefake12345";
-const FAL_KEY = "0123abcd-0123-4567-89ab-0123456789ab:0123456789abcdef0123456789abcdef";
+const FAKE_GEMINI = "AIzaSyD-fakefakefakefakefakefakefake12345";
+const FAKE_FAL = "0123abcd-0123-4567-89ab-0123456789ab:0123456789abcdef0123456789abcdef";
 const PNG_DATA = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
 /** A worker shim: the page client talks to an in-process core, like the real worker. */
@@ -49,10 +49,10 @@ const idea: Idea = { idea: "a lighthouse", genre: "mystery", setting: "coast", l
 
 describe("redaction", () => {
   it("hides Google keys, fal keys and Authorization values", () => {
-    const t = `failed with ${GEMINI_KEY} and ${FAL_KEY}; header Authorization: Key ${FAL_KEY}`;
+    const t = `failed with ${FAKE_GEMINI} and ${FAKE_FAL}; header Authorization: Key ${FAKE_FAL}`;
     const r = redact(t);
-    expect(r).not.toContain(GEMINI_KEY);
-    expect(r).not.toContain(FAL_KEY);
+    expect(r).not.toContain(FAKE_GEMINI);
+    expect(r).not.toContain(FAKE_FAL);
     expect(looksLikeKey(r)).toBe(false);
     expect(redact("my secret sk-123456789", ["sk-123456789"])).toBe("my secret [key hidden]");
     expect(redact("nothing here")).toBe("nothing here");
@@ -100,18 +100,18 @@ describe("spend guard", () => {
 describe("provider requests", () => {
   const req = { provider: "gemini" as const, kind: "backdrop" as const, prompt: "a crypt", style: "dark_fantasy" as const };
   it("Gemini uses the x-goog-api-key header, never ?key=", () => {
-    const c = geminiImageCall(req, GEMINI_KEY);
-    expect(c.init.headers["x-goog-api-key"]).toBe(GEMINI_KEY);
+    const c = geminiImageCall(req, FAKE_GEMINI);
+    expect(c.init.headers["x-goog-api-key"]).toBe(FAKE_GEMINI);
     expect(c.url).not.toContain("key=");
     expect(c.url).toContain("gemini-nano-banana-2.1:generateContent");
     expect(JSON.parse(c.init.body).generationConfig.imageConfig).toEqual({ aspectRatio: "16:9", imageSize: "1K" });
-    const t = geminiTextCall({ prompt: "x", schema: STORY_SCHEMA, attempt: 1, purpose: "draft" }, GEMINI_KEY);
+    const t = geminiTextCall({ prompt: "x", schema: STORY_SCHEMA, attempt: 1, purpose: "draft" }, FAKE_GEMINI);
     expect(JSON.parse(t.init.body).generationConfig).toMatchObject({ responseMimeType: "application/json" });
-    expect(t.init.body).not.toContain(GEMINI_KEY);
+    expect(t.init.body).not.toContain(FAKE_GEMINI);
   });
   it("fal uses Authorization: Key and asks for inline data", () => {
-    const c = falImageCall({ ...req, provider: "fal", kind: "sprite" }, FAL_KEY);
-    expect(c.init.headers.authorization).toBe(`Key ${FAL_KEY}`);
+    const c = falImageCall({ ...req, provider: "fal", kind: "sprite" }, FAKE_FAL);
+    expect(c.init.headers.authorization).toBe(`Key ${FAKE_FAL}`);
     expect(c.url).toBe("https://fal.run/fal-ai/flux/schnell");
     expect(JSON.parse(c.init.body)).toMatchObject({ sync_mode: true, image_size: { width: 832, height: 1248 }, output_format: "png" });
   });
@@ -134,31 +134,31 @@ describe("the worker core keeps the key", () => {
   it("sends the key only in the header, and no reply contains it", async () => {
     const fetchImpl = vi.fn(async () => json({ candidates: [{ content: { parts: [{ inlineData: { mimeType: "image/png", data: "iVBORw0KGgo=" } }] } }] }));
     const { client, replies } = wire(fetchImpl as unknown as typeof fetch);
-    await client.setKey("gemini", GEMINI_KEY, false);
+    await client.setKey("gemini", FAKE_GEMINI, false);
     expect(client.status.gemini).toBe(true);
     const r = await client.image({ provider: "gemini", kind: "backdrop", prompt: "a crypt", style: "dark_fantasy" });
     expect(r.model).toBe("gemini-nano-banana-2.1");
     const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).not.toContain("key=");
-    expect((init.headers as Record<string, string>)["x-goog-api-key"]).toBe(GEMINI_KEY);
+    expect((init.headers as Record<string, string>)["x-goog-api-key"]).toBe(FAKE_GEMINI);
     expect(init.credentials).toBe("omit");
-    expect(JSON.stringify(replies)).not.toContain(GEMINI_KEY);
+    expect(JSON.stringify(replies)).not.toContain(FAKE_GEMINI);
   });
 
   it("redacts the key from provider errors", async () => {
-    const fetchImpl = vi.fn(async () => json({ error: { message: `API key ${GEMINI_KEY} not valid` } }, 400));
+    const fetchImpl = vi.fn(async () => json({ error: { message: `API key ${FAKE_GEMINI} not valid` } }, 400));
     const { client } = wire(fetchImpl as unknown as typeof fetch);
-    await client.setKey("gemini", GEMINI_KEY, false);
+    await client.setKey("gemini", FAKE_GEMINI, false);
     const err = await client.image({ provider: "gemini", kind: "backdrop", prompt: "a crypt", style: "anime" }).catch((e: Error) => e);
     expect(err).toBeInstanceOf(AiError);
-    expect((err as Error).message).not.toContain(GEMINI_KEY);
+    expect((err as Error).message).not.toContain(FAKE_GEMINI);
     expect((err as Error).message).toMatch(/answered 400/);
   });
 
   it("refuses hosts outside the allowlist", async () => {
     const fetchImpl = vi.fn(async () => json({ images: [{ url: "https://evil.example/x.png" }] }));
     const { client } = wire(fetchImpl as unknown as typeof fetch);
-    await client.setKey("fal", FAL_KEY, false);
+    await client.setKey("fal", FAKE_FAL, false);
     const err = await client.image({ provider: "fal", kind: "backdrop", prompt: "a crypt", style: "anime" }).catch((e: Error) => e);
     expect((err as Error).message).toMatch(/unexpected host/);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
@@ -175,8 +175,8 @@ describe("the worker core keeps the key", () => {
 
   it("remember stores the key under its own name; forget clears memory and device", async () => {
     const { client, store } = wire();
-    await client.setKey("fal", FAL_KEY, true);
-    expect(store.get(REMEMBER_KEY("fal"))).toBe(FAL_KEY);
+    await client.setKey("fal", FAKE_FAL, true);
+    expect(store.get(REMEMBER_KEY("fal"))).toBe(FAKE_FAL);
     expect([...store.keys()].every((k) => k.startsWith("grimoire-studio-ai-key:"))).toBe(true);
     await client.forget();
     expect(store.size).toBe(0);
@@ -292,16 +292,16 @@ describe("export after a generation", () => {
   it("has no key-like string in the file", async () => {
     const { client } = wire(undefined, true, 1);
     await new Promise((r) => setTimeout(r, 5));
-    await client.setKey("gemini", GEMINI_KEY, true);
-    await client.setKey("fal", FAL_KEY, false);
+    await client.setKey("gemini", FAKE_GEMINI, true);
+    await client.setKey("fal", FAKE_FAL, false);
     const img = await client.image({ provider: "gemini", kind: "backdrop", prompt: "a crypt", style: "anime" });
     const draft = await draftStory(idea, (req) => client.text(req));
     expect(draft.ok).toBe(true);
     if (!draft.ok) return;
     const withArt = addAsset(draft.story, "background", "crypt.png", img.dataUrl).story;
     const file = exportStory(withArt);
-    expect(file).not.toContain(GEMINI_KEY);
-    expect(file).not.toContain(FAL_KEY);
+    expect(file).not.toContain(FAKE_GEMINI);
+    expect(file).not.toContain(FAKE_FAL);
     expect(looksLikeKey(file)).toBe(false);
     expect(looksLikeKey(exportStory(blankStory()))).toBe(false);
   });

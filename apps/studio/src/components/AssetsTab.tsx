@@ -118,15 +118,15 @@ export function AssetsTab({ story, update, projectBytes, confirm, onAdd, assetMe
                     <audio src={url} controls preload="none" className="h-9 w-40 shrink-0" aria-label={`Play ${key}`} />
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-1.5 truncate text-sm font-medium">
+                    <p className="truncate text-sm font-medium" title={key}>
                       {key}
+                    </p>
+                    <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                       {isAiMeta(assetMeta[metaKey(k.group, key)]) && (
                         <Badge variant="secondary" className="gap-1 px-1.5 text-[10px]" title={`AI-generated with ${assetMeta[metaKey(k.group, key)]?.model ?? "AI"}`}>
-                          <Sparkles className="size-3" /> AI
+                          <Sparkles className="size-3" aria-hidden /> AI
                         </Badge>
                       )}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
                       {url.startsWith("data:") ? fmt(approxBytes(url)) : "linked"}
                       {k.group !== "images" || k.kind === "background" ? ` · used ${used(k.group, key)}x` : ""}
                     </p>
