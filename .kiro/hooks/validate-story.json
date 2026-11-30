@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Validate story on save",
+      "description": "Runs the story validator when a story.json is saved. A shell command, not an agent call, so it costs no credits.",
+      "trigger": "PostFileSave",
+      "matcher": "apps/.+/story\\.json$",
+      "action": { "type": "command", "command": "pnpm validate" },
+      "timeout": 60
+    }
+  ]
+}

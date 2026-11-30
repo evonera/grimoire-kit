@@ -50,7 +50,7 @@
 - [x] 9. Tools
   - [x] 9.1 `tools/validate.mjs` CLI that prints diagnostics and exits non-zero on errors
   - [x] 9.2 Add `pnpm validate` script (the hook calls it)
-  - [ ] 9.3 Optional: `tools/mcp-validator.mjs` exposing validate() as an MCP tool
+  - [x] 9.3 `tools/mcp-validator.mjs` exposing validate() and stats() as MCP tools (tested in `tools/mcp-validator.test.ts`)
   - _Requirements: 6.1_
 
 - [x] 10. UI shell hand-off

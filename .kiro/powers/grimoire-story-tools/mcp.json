@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "grimoire-validator": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["${GRIMOIRE_REPO}/tools/mcp-validator.mjs"]
+    }
+  }
+}

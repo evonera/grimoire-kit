@@ -35,7 +35,7 @@ interface GrimoirePlayerProps {
   /** Base URL for asset paths (default ""). Applied as prefix to img/audio src. */
   assetBase?: string;
   /**
-   * Slot for app-specific heads-up display (torch bar, score, ...).
+   * Slot for app-specific heads-up display (status bars, counters, ...).
    * Called on every state change; the result is drawn in a top overlay.
    * The UI package knows nothing about what the variables mean.
    */
