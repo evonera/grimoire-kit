@@ -2,19 +2,18 @@
 
 Kiroween 2026, Skeleton Crew category.
 
-Grimoire Kit is a skeleton for story games. A story is one JSON file. A small typed engine with no runtime dependencies plays it, a React shell draws it, and an app is a thin folder that supplies a story, a theme and its art. Two apps share the same foundation with no engine changes between them: **The Hollow**, a hand-written horror story with synthesised sound, and **Exam Dungeon**, a study game compiled from a list of questions.
+Grimoire Kit is a skeleton for story games. A story is one JSON file. A small typed engine with no runtime dependencies plays it, and a React shell draws it. Three apps stand on the same public APIs: **The Hollow**, a horror story; **Exam Dungeon**, a study game; and **Grimoire Studio**, a no-code editor where a teacher or writer picks a template, edits it, checks it, plays it and exports it in the browser. The Studio can draft and illustrate a story with AI if you bring your own key. The key stays in memory only.
 
-## Live demo
+## Live demo (no login)
 
 - Landing page: [grimoire-kit.pages.dev](https://grimoire-kit.pages.dev/)
+- Grimoire Studio: [grimoire-kit.pages.dev/studio](https://grimoire-kit.pages.dev/studio/) (desktop; add `?ai=fake` to see the AI flow with no key: [grimoire-kit.pages.dev/studio/?ai=fake](https://grimoire-kit.pages.dev/studio/?ai=fake))
 - The Hollow: [grimoire-kit.pages.dev/the-hollow](https://grimoire-kit.pages.dev/the-hollow/) (has sound: open it with sound on)
 - Exam Dungeon: [grimoire-kit.pages.dev/exam-dungeon](https://grimoire-kit.pages.dev/exam-dungeon/) (no audio)
-- Grimoire Studio: [grimoire-kit.pages.dev/studio](https://grimoire-kit.pages.dev/studio/) (make your own story game in the browser, desktop)
 
-[![The Hollow, a scene](docs/screenshots/hollow-scene-1280x800.png)](https://grimoire-kit.pages.dev/the-hollow/)
-[![Exam Dungeon, a question room](docs/screenshots/art-dungeon-question-1280x800.png)](https://grimoire-kit.pages.dev/exam-dungeon/)
-
-Published with `pnpm deploy:pages`: both apps are built locally with a per-app `--base` and pushed to the `gh-pages` branch (no CI). To take it down, delete the `gh-pages` branch or disable Pages in the repo settings.
+[![Grimoire Studio editing the Mystery template](docs/screenshots/studio-templates-mystery.png)](https://grimoire-kit.pages.dev/studio/)
+[![The Hollow, a choice](docs/screenshots/ux-after-hollow-choice-1280x800.jpg)](https://grimoire-kit.pages.dev/the-hollow/)
+[![Exam Dungeon, a question room](docs/screenshots/ux-after-dungeon-choice-1280x800.jpg)](https://grimoire-kit.pages.dev/exam-dungeon/)
 
 ## What the skeleton is
 
@@ -31,16 +30,50 @@ Published with `pnpm deploy:pages`: both apps are built locally with a per-app `
   | packages/ui   (React)                |   dialogue, choices, audio,
   |   <GrimoirePlayer story theme />     |   history, saves, story map
   +--------------------------------------+
-            ^                    ^
-            |                    |
-   apps/the-hollow       apps/exam-dungeon       apps/<yours>
-   (story + theme)       (compiler + story       (pnpm create-app)
-                          + theme)
+        ^                ^                 ^                 ^
+        |                |                 |                 |
+  apps/the-hollow  apps/exam-dungeon  apps/studio      apps/<yours>
+  (story + theme)  (compiler + story  (editor: uses     (pnpm create-app)
+                    + theme)           validate(), the
+                                       player and the
+                                       public exports only)
 ```
 
-The engine is a state machine: you call `step()` or `choose(i)` and get events back (line, scene, choices, ending, variables changed). It knows nothing about genre. The UI turns events into screens. Apps configure both with data, CSS variables and one optional HUD slot.
+The engine is a state machine: you call `step()` or `choose(i)` and get events back (line, scene, choices, ending, variables changed). It knows nothing about genre. The UI turns events into screens. Apps configure both with data, CSS variables and one optional HUD slot. The Studio imports only `@grimoire/engine` and `@grimoire/ui` (by package name, never by file path into `packages/`), and no Studio PR changed the engine. The genre-word test `tools/boundary.test.ts` still covers the engine and UI sources.
 
-## The two apps
+## Grimoire Studio
+
+A story editor that runs in the browser. Nothing is uploaded: projects live in your browser (IndexedDB) and export as one `story.json`.
+
+**Make a game**
+- **8 starting points.** Six starters: Blank (4 scenes), Mystery (13), Romance (10), Adventure (10), Sci-fi (11) and Study quiz (12). Their text is `[fill-in]` guidance. Two full games open as templates: The Hollow (27 scenes) and Exam Dungeon (46).
+- **Scene editor.** Lines with speakers, choices with targets, conditions and effects in plain words, backdrop, music, sound effect and effects per scene. Renaming a scene rewrites every link.
+- **Snippets.** Insert a dialogue exchange, a choice fork, a gated choice, a quiz question, a score-check ending or an explore-and-return hub after the current scene.
+- **Cast presets.** Detective, Rival, Mentor, Companion, Antagonist and Ship AI, with names to fill in.
+- **Quiz builder.** Paste questions as CSV (quoted cells and line breaks inside quotes work, errors are listed with row numbers) or type them in. It writes a quiz game with lives, retry rooms that show your explanation, a score and one ending per passing score.
+- **Assets.** Upload backdrops, sprites and audio. Files are checked by their first bytes, and SVG is refused.
+- **Variables, Map, Jump.** A variables table, a story map, and a Jump palette (Ctrl or Cmd + K) to any scene.
+- **Validator, live.** The engine's `validate()` runs as you type: broken links, unreachable scenes, dead ends. A Studio-only check counts `[guidance]` text you have not replaced, and Export asks you to confirm if any is left.
+- **Play from here.** The preview restarts at the scene you are editing, or play it full window. Undo and redo work for 30 steps.
+- **Export** `story.json` (the same format the games use; `pnpm validate` takes it).
+
+**Draft with AI (your own key)**
+- **Draft a story** from a one-line idea (Gemini). The Studio checks the draft with `validate()` and sends the problems back to the model for a fix, up to 3 drafts in all. You see the result before it is used.
+- **Improve this scene.** The rewrite is refused if it adds a validator error anywhere in the story.
+- **Generate art:** backdrops and character sprites with Gemini (`gemini-nano-banana-2.1`) or fal (`fal-ai/flux/schnell`, with `fal-ai/birefnet/v2` to cut out sprites). The story model is `gemini-3.8-flash`. They are named in `apps/studio/src/lib/ai/models.ts`; check that file for the current names and prices.
+- Every request shows an estimated cost and waits for you to confirm.
+- **Try it with no key:** open `/studio/?ai=fake`. It runs the same flow with placeholder images and sample text, and costs $0.
+- **Labelled.** An AI-drafted story is marked in `meta.author`, and exported `meta.description` lists the AI-made assets with model, date and prompt.
+
+**Key safety, in plain words**
+- Your key goes into a separate Web Worker and stays in its memory. It is not saved: no localStorage, no IndexedDB, no export, no URL. Reload and you type it again.
+- Only the worker talks to Google or fal. It refuses any other host and any key in a URL.
+- Spend limits live inside the worker: 20 images and 10 story requests per session by default, one request at a time. You can lower the limits, not raise them. Page script cannot get around them.
+- Errors are cleaned of anything that looks like a key before you see them.
+- **Limit:** browser extensions and other scripts on the same page could still see what you type before it reaches the worker. Use a key with a spending limit and revoke it afterwards.
+- **Other limits:** the estimates are estimates; the provider bills the truth. The Studio does not moderate generated content. It is built for desktop (it edits from 1024 px wide; the Home page works on a phone). The fake mode (`?ai=fake`) ships in production on purpose.
+
+## The two games
 
 | | The Hollow | Exam Dungeon |
 |---|---|---|
@@ -51,7 +84,7 @@ The engine is a state machine: you call `step()` or `choose(i)` and get events b
 | Art and sound | 9 SVG backdrops, 7 synthesised sounds | 4 SVG backdrops, no audio |
 | Engine changes | None | None |
 
-Both use only the public story format. Exam Dungeon shows that the format can carry a different kind of app: the compiler writes ordinary nodes, and `validate()` checks the result like any other story.
+Both use only the public story format. Exam Dungeon shows that the format can carry a different kind of app: the compiler writes ordinary nodes, and `validate()` checks the result like any other story. Both games also open as Studio templates.
 
 ## Quickstart
 
@@ -59,18 +92,19 @@ Needs Node 22.18 or later and pnpm 11 or later (the `engines` field in `package.
 
 ```bash
 pnpm install
-pnpm check                      # typecheck, tests, validate, build both apps
+pnpm check                      # typecheck, tests, validate, build all three apps
 pnpm --filter the-hollow dev    # http://localhost:5173
 pnpm --filter exam-dungeon dev
+pnpm --filter studio dev        # the editor
 ```
 
 Other commands:
 
 ```bash
-pnpm test                       # engine, UI and tool tests
+pnpm test                       # engine, UI, Studio, app and tool tests (368 in all)
 pnpm validate                   # validate every apps/*/story.json
 pnpm validate apps/the-hollow/story.json   # validate given files
-pnpm typecheck                  # tsc --noEmit in engine, ui and every app
+pnpm typecheck                  # tsc --noEmit in engine, ui and every app (Studio too)
 pnpm build:apps                 # vite build in every app
 pnpm --filter exam-dungeon compile   # rebuild its story.json from questions.json
 ```
@@ -197,6 +231,27 @@ Real bugs found while writing these and the apps:
 - A long retry-loop playthrough ran out of a 4 GB heap. Each history entry held a copy of all earlier history, so size roughly doubled every 1.4 steps. History entries are now flat and capped at 200. Tests are in `packages/engine/test/history.test.ts`.
 - `validate()` threw `TypeError` on stories without `variables` or `nodes`. Found by reading the worker report, fixed with Property 8. Property 8 also caught a deleted array element (a hole in `choices`) that crashed the validator.
 - A generated question containing `{a}` failed E004, because the engine reads it as a variable. The Exam Dungeon compiler now inserts an invisible U+2060 after `{`.
+- The Studio's quiz builder has its own property test (`apps/studio/test/templates.test.ts`, fast-check): any generated question list must compile to a story that `validate()` accepts and that plays to an ending. While building it (PR #25) a quiz with 0 lives could retry forever; a retry with 0 lives can now only end the run. The brace escaping that fixes `{` can also double a text's length, so the length limits count the escaped text.
+
+## Security
+
+- **Headers** (Cloudflare Pages, from `_headers`, written by `tools/deploy-cloudflare.mjs` and checked in `tools/deploy-cloudflare.test.ts`): on every page `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, and no wildcard CORS header (except for the Studio's own built files, which the sandboxed preview needs). Under `/studio/` also a Content-Security-Policy and `X-Frame-Options: DENY`.
+- **Studio CSP:** `default-src 'self'; script-src 'self'` (no inline or remote script), `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`, `frame-ancestors 'none'`, `worker-src 'self'`, and `connect-src` only to `generativelanguage.googleapis.com`, `fal.run` and `fal.media`. Read live with `curl -sI https://grimoire-kit.pages.dev/studio/`.
+- **Sandboxed preview.** Your story plays inside an iframe with `sandbox="allow-scripts"` and no `allow-same-origin`. It has no network (`connect-src 'none'`), cannot read the Studio's storage and may only be framed by the Studio. Story text is rendered as text, never as HTML.
+- **Upload and import checks.** Magic-byte checks (PNG, JPEG, WebP, MP3, OGG), size and pixel limits, SVG refused, decode check for images, import shape check plus the validator, asset URLs restricted, project size cap 8 MB.
+- **BYOK.** See "Key safety" above. Review and audit reports for each Studio PR are in [`docs/reviews/`](docs/reviews/README.md).
+- The games call no server. Saves use `localStorage`.
+
+## Hosting
+
+The site is on Cloudflare Pages: [grimoire-kit.pages.dev](https://grimoire-kit.pages.dev/) (landing page, `/the-hollow/`, `/exam-dungeon/`, `/studio/`). It moved from GitHub Pages because GitHub Pages cannot set response headers, so the Studio's CSP could only be a meta tag.
+
+```bash
+pnpm deploy:cloudflare --dry-run   # build everything into a staging folder, print it, do not deploy
+pnpm deploy:cloudflare             # deploy with the wrangler login on your machine
+```
+
+The old GitHub Pages address (`evonera.github.io/grimoire-kit/`) now serves a small "moved" page that links to the new site (`pnpm deploy:pages` publishes only those pages). To take the site down, delete the `grimoire-kit` project in the Cloudflare dashboard (Workers & Pages) and delete the `gh-pages` branch.
 
 ## Repo layout
 
@@ -205,25 +260,38 @@ packages/engine/    story engine, JSON Schema, validator, tests
 packages/ui/        React shell: GrimoirePlayer and its parts
 apps/the-hollow/    App 1: horror story
 apps/exam-dungeon/  App 2: question bank compiler and story
-tools/              validate, create-app, deploy-pages, preflight, gen-audio,
-                    mcp-validator, and their tests
-docs/               submission texts, Kiro write-up, plans, screenshots
+apps/studio/        App 3: the no-code editor (templates, quiz builder, BYOK AI)
+tools/              validate, create-app, deploy-cloudflare, deploy-pages,
+                    preflight, gen-audio, mcp-validator, and their tests
+docs/               submission texts, Kiro write-up, plans, screenshots, reviews/
 .kiro/              specs, steering, hooks, agent, power, skills
 KIRO.md             log of how Kiro was used
 ```
 
 ## Third-party libraries
 
-| Library | Where | Use |
-|---|---|---|
-| react, react-dom | UI shell and apps | Rendering |
-| vite, @vitejs/plugin-react | Apps | Dev server and build |
-| typescript, @types/react, @types/react-dom, @types/node | Dev | Type checking |
-| vitest | Dev | Test runner |
-| fast-check | Dev | Property-based tests |
-| ajv | Dev | JSON Schema check in `tools/validate.mjs`, `@grimoire/engine/node` and the property tests |
+Versions are the installed ones (`pnpm-lock.yaml`); licences are from each package's `package.json`.
 
-`packages/engine` has no runtime dependencies.
+| Library | Licence | Where | Use |
+|---|---|---|---|
+| react, react-dom 19 | MIT | UI shell, all apps | Rendering |
+| vite 6, @vitejs/plugin-react | MIT | Apps | Dev server and build |
+| typescript, @types/* | Apache-2.0, MIT | Dev | Type checking |
+| vitest 3, fast-check 4, ajv 8 | MIT | Dev | Tests, property tests, JSON Schema check |
+| tailwindcss 4, @tailwindcss/vite | MIT | Studio (build) | Styles |
+| radix-ui | MIT | Studio | Accessible dialogs, menus, toggles |
+| shadcn (CLI, copied components) | MIT | Studio (dev) | Component source in `apps/studio/src/components/ui` |
+| class-variance-authority | Apache-2.0 | Studio | Component variants |
+| cn | MIT | Studio | Class-name helper |
+| cmdk | MIT | Studio | The Jump palette |
+| react-resizable-panels | MIT | Studio | Resizable panes |
+| sonner | MIT | Studio | Toasts |
+| lucide-react | ISC | Studio | Icons |
+| tw-animate-css | MIT | Studio | Animations |
+| @fontsource-variable/inter | OFL-1.1 | Studio | Font, served from our own site |
+| jsdom | MIT | Studio (dev) | DOM for tests |
+
+`packages/engine` has no runtime dependencies. The Studio calls Google (Gemini) and fal.ai APIs only when the user adds a key; they are services, not libraries.
 
 ## Design inspiration, no code copied
 
@@ -231,17 +299,18 @@ KIRO.md             log of how Kiro was used
 - [Vangard Studio](https://github.com/bluemoonfoundry/bmf-vangard-renpy-ide) (AGPL): no code reused. Its diagnostic categories and story-map idea shaped the validator codes and the story-map view.
 - [Ren'Py](https://www.renpy.org): the feature checklist (say, menu, jump, variables, save slots, skip, rollback).
 
-## Art and audio, and what is AI-made
+## Disclosure: what is AI-made
 
-- **Art.** The 13 scene backdrops (`apps/the-hollow/public/assets/img/`, 9 files, and `apps/exam-dungeon/public/assets/img/`, 4 files; 110,189 bytes together) are SVG written as code by an AI model (Claude) through Kiro Crew on 2026-11-30. No external images, fonts or generators were used.
+- **Art in the games.** The 13 scene backdrops (`apps/the-hollow/public/assets/img/`, 9 files, and `apps/exam-dungeon/public/assets/img/`, 4 files; 110,189 bytes together) are SVG written as code by an AI model (Claude) through Kiro Crew on 2026-11-30. The Studio's template covers (`apps/studio/public/covers/*.svg`, 7 files) are SVG written the same way. No external images, fonts or generators were used.
 - **Audio.** The 7 Hollow sounds (`apps/the-hollow/public/assets/audio/*.wav`, 1,411,708 bytes) are synthesised by `tools/gen-audio.mjs` (`pnpm gen:audio`). The generator is deterministic and uses no samples or recordings. Exam Dungeon has no audio.
-- **No fal.ai or ElevenLabs content is used, and no key for either was ever used.** `.kiro/specs/asset-pipeline/` is the original design for generating art and sound with those services. It is superseded for art and audio by hand-authored SVG and synthesis. Its licence research is why: FLUX.2 dev weights are non-commercial, and the ElevenLabs free tier is non-commercial and needs attribution. The spec was not edited.
+- **No AI service was used to make any asset in this repo.** No fal.ai, ElevenLabs or Gemini content is in it, and no key was used to build it. `.kiro/specs/asset-pipeline/` is the original design for generating art and sound with fal.ai and ElevenLabs. Hand-authored SVG and synthesis superseded it, because FLUX.2 dev weights are non-commercial and the ElevenLabs free tier is non-commercial and needs attribution. The spec was not edited.
+- **AI features in the Studio** (story drafts, scene rewrites, generated backdrops and sprites) create content only for a user who enters their own key, in that user's browser, at that user's cost. Output is labelled in the exported story (see above). No demo game made with these features is in the repo yet. If one is added, it will be listed here with its model and date.
 - **Code and story text** were written by Kiro Crew AI agents under the owner's direction.
-- **Pre-existing code:** none copied. Libraries are listed above. Tuesday JS, Ren'Py and Vangard Studio were read for ideas only (Vangard Studio is AGPL, so no code was taken).
+- **Pre-existing code:** none copied. Libraries are listed above.
 
 ## Built with Kiro
 
-`.kiro/` holds the specs, steering files, hooks and skills used during development. `KIRO.md` logs each session.
+`.kiro/` holds the specs, steering files, hooks, agent, power and skills. `KIRO.md` logs each session and `docs/KIRO-WRITEUP.md` explains it. All 25 merged pull requests before this one were built by Kiro Crew workers, and every Studio PR went through an independent code review and an independent UX and security audit before merge. The reports are in [`docs/reviews/`](docs/reviews/README.md).
 
 ## License
 

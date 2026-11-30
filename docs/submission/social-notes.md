@@ -23,6 +23,9 @@ Pick one or two you actually agree with. Drop the rest. Change the wording.
 4. **Reading the current docs first changed the output.** The scaffold used old formats for hooks and powers. Reading the live Kiro docs showed new ones, so files were replaced. Evidence: `KIRO.md` "Kiro depth" entry, `.kiro/hooks/validate-story.json`.
 5. **Writing a spec for the asset pipeline before code changed two decisions.** The price and licence check showed FLUX.2 dev and the ElevenLabs free tier are non-commercial. In the end the art became SVG written as code and the sound became a deterministic synthesiser, so no service was used. Evidence: `.kiro/specs/asset-pipeline/design.md`, `tools/gen-audio.mjs`.
 
+6. **An auditor with a real browser found a crash a reader could not.** On the Studio PR the audit worker clicked Jump three times and the editor went blank three times. The code review had approved. Evidence: `docs/reviews/review-pr21-code.md` against `docs/reviews/audit-pr21-ux-security.md`.
+7. **`localStorage` is per origin, not per page.** A remembered AI key on a GitHub Pages project site was readable by every other project page of the same account. That is why the key is memory-only now and why the site moved to Cloudflare. Evidence: `docs/reviews/audit-pr23-ux-security.md`.
+
 Others, if none of those fit: a retry loop used 4 GB of memory because history doubled every 1.4 steps (PR #4); CI was waived and a local `pnpm check` took its place (`package.json`).
 
 ## Two rough starting sentences (rough, do not post as is)

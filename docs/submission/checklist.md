@@ -2,7 +2,7 @@
 
 Deadline: **Dec 4 2026, 2:00 PM PT = Dec 5 03:30 IST**. Internal deadline: **Dec 3, about 23:00 IST**. Dec 4 and the early hours of Dec 5 are buffer only.
 
-Run `pnpm preflight` (add `--offline` without a network). It prints PASS, WARN or FAIL per check and exits non-zero on any FAIL. State on 2026-11-30 (`2f35357` plus `docs-final`): 10 PASS, 1 WARN, 0 FAIL online. The one WARN is the Kiro write-up markers.
+Run `pnpm preflight` (add `--offline` without a network). It prints PASS, WARN or FAIL per check and exits non-zero on any FAIL. State on 2026-12-01 (`f5222e5` plus `docs-pass-3`), online: 11 PASS, 1 WARN, 0 FAIL. The one WARN is the Kiro write-up markers. Preflight now also checks the Studio page, the Studio's `preview.html`, and that the old GitHub Pages address points to the new site.
 
 The rules below are paraphrased from the brief. I could not fetch the Devpost rules page (HTTP 403). Re-read https://kiroween.devpost.com/rules once and check this list against it.
 
@@ -15,8 +15,8 @@ Tick when `pnpm preflight` shows PASS on submission day.
 - [x] At least 2 directories under `apps/`, each with `package.json` and `story.json`: `the-hollow`, `exam-dungeon`. Rule: Skeleton Crew needs 2 separate folders for 2 applications.
 - [x] Every `apps/*/story.json` passes the validator with 0 errors and 0 warnings.
 - [x] `packages/engine/package.json` has no `dependencies` (skeleton stays lean).
-- [x] README mentions the three live URLs.
-- [x] The three live URLs return 200 (online run only).
+- [x] README mentions the four live page URLs (landing, The Hollow, Exam Dungeon, Studio).
+- [x] The four pages and `/studio/preview.html` return 200, and `https://evonera.github.io/grimoire-kit/` shows a page that links to the new site (online run only).
 - [x] No genre words in `packages/engine/src` or `packages/ui/src`.
 - [x] No tracked `.env` files and no key-looking strings (`FAL_KEY=value`, `sk_...`, `xi-api-key` with a value).
 - [ ] WARN: `docs/KIRO-WRITEUP.md` has 6 "Owner to do" markers left (the draft notice and 5 open tasks). Goes to PASS at 0.
@@ -24,7 +24,7 @@ Tick when `pnpm preflight` shows PASS on submission day.
 
 Not covered by preflight (checked by hand during this task):
 
-- [x] `pnpm check` exits 0 (typecheck, tests, validate, build both apps).
+- [x] `pnpm check` exits 0 (typecheck, tests, validate, build all apps).
 - [x] English: README, docs and story text are in English.
 - [x] Project created in the submission period: first commit 2026-11-29 (`git log`).
 
@@ -34,9 +34,10 @@ Not covered by preflight (checked by hand during this task):
 
 - [ ] Listen to The Hollow with sound on, start to end. Nobody has listened to the synthesised audio yet.
 - [ ] Re-read `docs/submission/video-script.md`. Rehearse the narration against a timer.
-- [ ] Record the third-app clip (`pnpm create-app demo-third ...`) and delete the folder afterwards. Never commit it.
+- [ ] Record the clips in `docs/submission/video-script.md` (Studio demo, broken-link import, quiz CSV, mirror scene, wrong answer, third app). Delete `demo-third` afterwards. Never commit it.
+- [ ] **Decide the AI demo.** `?ai=fake` (placeholder output, say so) or a real run with your own key. No real Gemini or fal call has been made while building, so a real run is untested.
 - [ ] Record the Crew dashboard screen (conductor and workers). No copy exists in the repo.
-- [ ] Record the full video: about 2:40, never over 3:00. No music unless licensed (the Hollow's own synthesised sound is ours). No third-party trademarks.
+- [ ] Record the full video: about 2:45 as scripted, never over 3:00. No music unless licensed (the Hollow's own synthesised sound is ours). No third-party trademarks.
 - [ ] Check the exported length (under 180 s).
 - [ ] Upload to YouTube, visibility **Public**. Open the URL in a logged-out window and confirm it plays.
 - [ ] Video URL: ______________________
@@ -46,10 +47,11 @@ Not covered by preflight (checked by hand during this task):
 - [ ] Open `docs/submission/devpost-text.md`. Paste each field. Match field names to the real form.
 - [ ] Team members and roles (not in the repo): ______________________
 - [ ] Add the video URL.
-- [ ] Add "Try it out" links and the repo URL.
+- [ ] Add "Try it out" links (four pages) and the repo URL.
+- [ ] Paste the judges' testing steps, including `?ai=fake`.
 - [ ] Choose category: Skeleton Crew.
 - [ ] Confirm GitHub shows "MIT license" in the repo's About panel (the repo is public, `LICENSE` is MIT).
-- [ ] Upload screenshots from `docs/screenshots/` (32 files; the `art-*` set shows the SVG backdrops, the `live-*` pair shows the deployed apps).
+- [ ] Upload screenshots from `docs/screenshots/` (119 files; start with `studio-templates-mystery.png`, `studio-templates-quiz-builder.png`, `studio-ai-draft-confirm.png`, `ux-after-hollow-choice-1280x800.jpg` and `ux-after-dungeon-choice-1280x800.jpg`).
 - [ ] Submit. Keep the confirmation.
 
 ### Kiro write-up (5 open tasks, 6 marker phrases in `docs/KIRO-WRITEUP.md`)
@@ -63,8 +65,10 @@ Not covered by preflight (checked by hand during this task):
 
 ### AI-generated assets
 
-- [x] Done and disclosed: 13 SVG backdrops written as code, 7 synthesised sounds, no fal.ai or ElevenLabs content. Text is in `README.md` and `docs/submission/devpost-text.md` (Disclosure).
+- [x] Done and disclosed: 13 SVG backdrops and 7 template covers written as code, 7 synthesised sounds, no fal.ai, ElevenLabs or Gemini content. The Studio's AI features make content only for a user's own key. Text is in `README.md` and `docs/submission/devpost-text.md` (Disclosure).
 - [ ] Read the disclosure once and confirm it matches how you want to describe your part.
+- [ ] If you add a demo game made with the Studio's AI features, add it to the disclosure in `README.md` and `docs/submission/devpost-text.md` with the model and date.
+- [ ] After this PR merges, run `pnpm deploy:cloudflare` so the live site is the merged `main`.
 
 ### Bonus prizes (all optional)
 
@@ -77,25 +81,25 @@ Not covered by preflight (checked by hand during this task):
 ### Final
 
 - [ ] Day-of: `git pull`, `pnpm install`, `pnpm check`, `pnpm preflight` (online).
-- [ ] Open the three live URLs in a logged-out private window and play each for a minute.
+- [ ] Open the four live URLs in a logged-out private window and use each for a minute (Studio: Mystery, quiz builder, `?ai=fake` draft).
 - [ ] Check the repo is public and `/.kiro` shows in the file list on GitHub.
 - [ ] Confirm no secrets: `git log -p | grep -i "api_key\|FAL_KEY\|xi-api-key"` shows no values.
 
 ## Timeline (IST, working back from Dec 3 23:00)
 
-Today is Mon Nov 30 (about 12:35 IST when this was written).
+Today is Tue Dec 1 (about 02:00 IST when this was written).
 
 | When (IST) | What |
 |---|---|
-| Mon Nov 30 | Merge this PR. Listen to The Hollow with sound on. Start the Kiro IDE or CLI to-dos. |
+| Tue Dec 1 | Merge this PR. Run `pnpm deploy:cloudflare`. Listen to The Hollow with sound on. Decide the AI demo (fake or a real key). Start the Kiro IDE or CLI to-dos. |
 | Tue Dec 1, evening | Re-run `pnpm check` and `pnpm preflight`. |
 | Wed Dec 2, morning | Kiro to-dos done. Write-up markers removed. Capture the Crew screen. |
-| Wed Dec 2, afternoon | Rehearse the script. Record the third-app clip and the screen takes. |
+| Wed Dec 2, afternoon | Rehearse the script. Record the Studio, games and third-app clips. |
 | Wed Dec 2, evening | Edit. Export. Check length. |
 | Thu Dec 3, 10:00 | Upload to YouTube as Public. Check it logged-out. |
 | Thu Dec 3, 12:00 | Blog drafted in your own words. |
 | Thu Dec 3, 15:00 | Blog published. Social post published. Both URLs noted. |
 | Thu Dec 3, 17:00 | Devpost form filled from `devpost-text.md`. Save as draft. |
-| Thu Dec 3, 20:00 | `pnpm preflight` online, all PASS. Final look at live URLs. |
+| Thu Dec 3, 20:00 | `pnpm preflight` online, all PASS. Final look at the four live URLs. |
 | Thu Dec 3, 23:00 | **Submit.** Keep the confirmation. |
 | Fri Dec 4 to Sat Dec 5 03:30 | Buffer. The real deadline is Dec 5 03:30 IST (Dec 4 2:00 PM PT). Do not plan work here. |
