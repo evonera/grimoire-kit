@@ -223,8 +223,8 @@ export function parseQuizCsv(text: string): CsvResult {
 /** A starting point for the builder and the Study quiz template, with guidance in brackets. */
 export function sampleQuestions(): QuizQuestion[] {
   return [
-    { prompt: "[Write your first question, e.g. What is the capital of France?]", answers: ["[Right answer, e.g. Paris]", "[Wrong answer 1]", "[Wrong answer 2]", "[Wrong answer 3]"], correct: 0, explain: "[One line that explains the right answer]" },
-    { prompt: "[Second question]", answers: ["[Wrong answer]", "[Right answer]", "[Another wrong answer]", "[A tempting wrong answer]"], correct: 1, explain: "[Why the right answer is right]" },
-    { prompt: "[Third question]", answers: ["[Answer A]", "[Answer B]", "[Answer C, the right one]", "[Answer D]"], correct: 2, explain: "[A short reminder for next time]" },
+    { prompt: "[Write your first question, e.g. What is the capital of France?]", answers: ["[Wrong answer, e.g. Rome]", "[Right answer, e.g. Paris]", "[Wrong answer, e.g. Madrid]", "[Wrong answer, e.g. Berlin]"], correct: 1, explain: "[One line that explains the right answer]" },
+    { prompt: "[Second question]", answers: ["[Wrong answer]", "[Another wrong answer]", "[Right answer]", "[A tempting wrong answer]"], correct: 2, explain: "[Why the right answer is right]" },
+    { prompt: "[Third question]", answers: ["[Answer A]", "[Answer B]", "[Answer C]", "[Answer D, the right one]"], correct: 3, explain: "[A short reminder for next time]" },
   ];
 }

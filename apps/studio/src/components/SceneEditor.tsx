@@ -19,6 +19,7 @@ import { LIMITS } from "../lib/limits";
 import { slugId } from "../lib/ids";
 import { addNode, declareMissing, defaultVar, exitTypeOf, incomingLinks, moveNodeStart, renameNode, setExit, updateNode } from "../lib/ops";
 import type { ExitType } from "../lib/ops";
+import { hasGuidance } from "../lib/guidance";
 
 /** fx names the player ships with. Other names (used by templates) are kept as chips. */
 const BUILTIN_FX = ["glitch", "flicker", "shake"];
@@ -234,9 +235,10 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
       >
         {node.lines.length === 0 && <Empty>No lines yet. Add one to start the scene.</Empty>}
         {node.lines.map((line, i) => (
-          <div key={i} className="grid grid-cols-[150px_1fr_auto] items-start gap-2">
+          <div key={i} className="grid grid-cols-[180px_1fr_auto] items-start gap-2">
             <Pick
               aria-label={`Line ${i + 1} speaker`}
+              title={line.speaker ? (story.speakers?.[line.speaker]?.name ?? line.speaker) : "Narrator"}
               value={line.speaker ?? ""}
               onChange={(e) =>
                 patch((n) => ({
@@ -265,7 +267,8 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
                 value={line.text}
                 onChange={(e) => patch((n) => ({ ...n, lines: n.lines.map((l, j) => (j === i ? { ...l, text: e.target.value } : l)) }), `line${i}`)}
               />
-              <div className="text-right">
+              <div className="flex items-center justify-end gap-2">
+                {(hasGuidance(line.text) || hasGuidance(line.speaker ? story.speakers?.[line.speaker]?.name : undefined)) && <span className="mr-auto text-xs text-amber-300">Replace the [guidance] with your words.</span>}
                 <Counter value={line.text} max={LIMITS.lineText} />
               </div>
             </div>

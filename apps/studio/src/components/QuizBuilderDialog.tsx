@@ -10,7 +10,7 @@ import { Switch } from "./ui/switch";
 import { Textarea } from "./ui/textarea";
 import { absolutizeAssets } from "../lib/assetUrls";
 import { LIMITS } from "../lib/limits";
-import { QUIZ_LIMITS, compileQuiz, parseQuizCsv, quizProblems, sampleQuestions } from "../lib/quiz";
+import { QUIZ_LIMITS, compileQuiz, parseQuizCsv, quizProblems } from "../lib/quiz";
 import type { QuizQuestion } from "../lib/quiz";
 import { siblingAppUrl } from "../lib/urls";
 
@@ -21,14 +21,16 @@ const BACKDROPS = {
   bg_script_sanctum: "assets/img/bg_script_sanctum.svg",
 };
 
-const blankQuestion = (): QuizQuestion => ({ prompt: "", answers: ["", "", "", ""], correct: 0, explain: "" });
+// Starts empty: the examples live in placeholders, so a teacher has nothing to clear.
+const blankQuestion = (): QuizQuestion => ({ prompt: "", answers: ["", "", "", ""], correct: 1, explain: "" });
+const ANSWER_HINTS = ["e.g. Rome", "e.g. Paris", "e.g. Madrid", "e.g. Berlin"];
 
 /** A form for teachers: questions in, a playable quiz story out (as a new project). */
 export function QuizBuilderDialog({ open, onOpenChange, onCreate }: { open: boolean; onOpenChange: (o: boolean) => void; onCreate: (s: Story) => void }) {
-  const [title, setTitle] = useState("My quiz");
-  const [questions, setQuestions] = useState<QuizQuestion[]>(sampleQuestions);
+  const [title, setTitle] = useState("");
+  const [questions, setQuestions] = useState<QuizQuestion[]>(() => [blankQuestion()]);
   const [lives, setLives] = useState(3);
-  const [passMark, setPassMark] = useState(2);
+  const [passMark, setPassMark] = useState(1);
   const [art, setArt] = useState(true);
   const [csv, setCsv] = useState("");
   const [csvErrors, setCsvErrors] = useState<string[]>([]);
@@ -77,7 +79,7 @@ export function QuizBuilderDialog({ open, onOpenChange, onCreate }: { open: bool
             <Label htmlFor="qb-title" className="text-xs text-muted-foreground">
               Title
             </Label>
-            <Input id="qb-title" maxLength={LIMITS.name} value={title} onChange={(e) => setTitle(e.target.value)} />
+            <Input id="qb-title" placeholder="e.g. Capitals of Europe" maxLength={LIMITS.name} value={title} onChange={(e) => setTitle(e.target.value)} />
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="qb-lives" className="text-xs text-muted-foreground">
@@ -157,7 +159,7 @@ export function QuizBuilderDialog({ open, onOpenChange, onCreate }: { open: bool
               <Label htmlFor={`qb-q${i}`} className="sr-only">
                 Question {i + 1}
               </Label>
-              <Textarea id={`qb-q${i}`} rows={2} maxLength={QUIZ_LIMITS.prompt} placeholder="Write the question" value={q.prompt} onChange={(e) => setQ(i, (x) => ({ ...x, prompt: e.target.value }))} />
+              <Textarea id={`qb-q${i}`} rows={2} maxLength={QUIZ_LIMITS.prompt} placeholder={i === 0 ? "Write the question, e.g. What is the capital of France?" : "Write the question"} value={q.prompt} onChange={(e) => setQ(i, (x) => ({ ...x, prompt: e.target.value }))} />
               <fieldset className="grid grid-cols-2 gap-2">
                 <legend className="mb-1 text-xs text-muted-foreground">Answers (pick the right one)</legend>
                 {q.answers.map((a, j) => (
@@ -166,14 +168,14 @@ export function QuizBuilderDialog({ open, onOpenChange, onCreate }: { open: bool
                     <Label htmlFor={`qb-a${i}-${j}`} className="w-4 text-xs text-muted-foreground">
                       {"ABCD"[j]}
                     </Label>
-                    <Input id={`qb-a${i}-${j}`} maxLength={LIMITS.choiceText} value={a} onChange={(e) => setQ(i, (x) => ({ ...x, answers: x.answers.map((y, k) => (k === j ? e.target.value : y)) as QuizQuestion["answers"] }))} />
+                    <Input id={`qb-a${i}-${j}`} aria-label={`Question ${i + 1}, answer ${"ABCD"[j]}`} placeholder={i === 0 ? ANSWER_HINTS[j] : undefined} maxLength={LIMITS.choiceText} value={a} onChange={(e) => setQ(i, (x) => ({ ...x, answers: x.answers.map((y, k) => (k === j ? e.target.value : y)) as QuizQuestion["answers"] }))} />
                   </div>
                 ))}
               </fieldset>
               <Label htmlFor={`qb-e${i}`} className="text-xs text-muted-foreground">
                 Explanation shown after a wrong answer
               </Label>
-              <Input id={`qb-e${i}`} maxLength={QUIZ_LIMITS.explain} value={q.explain} onChange={(e) => setQ(i, (x) => ({ ...x, explain: e.target.value }))} />
+              <Input id={`qb-e${i}`} placeholder={i === 0 ? "e.g. Paris has been the capital since 987." : "One line that explains the right answer"} maxLength={QUIZ_LIMITS.explain} value={q.explain} onChange={(e) => setQ(i, (x) => ({ ...x, explain: e.target.value }))} />
             </li>
           ))}
         </ol>

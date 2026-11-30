@@ -233,6 +233,8 @@ body {
   min-height: 0;
   display: flex;
   align-items: center;
+  /* safe: a menu taller than the stage starts at its top and scrolls, instead of being cut. */
+  align-items: safe center;
   justify-content: center;
   padding: var(--gk-s-6) 0 var(--gk-s-5);
   overflow-y: auto;

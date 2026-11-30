@@ -164,3 +164,18 @@ Q4,a,,c,d,A,
     expect(parseQuizCsv("\n\n").ok).toBe(false);
   });
 });
+
+describe("unfilled [guidance]", () => {
+  it("lists scenes with bracketed text or a bracketed speaker name, and clears when filled", async () => {
+    const { guidanceScenes, storyHasGuidance } = await import("../src/lib/guidance.ts");
+    const mystery = TEMPLATES.find((t) => t.id === "mystery")!;
+    const s = await mystery.load();
+    expect(guidanceScenes(s).length).toBe(Object.keys(s.nodes).length);
+    const filled: Story = { meta: { title: "T", version: 1, start: "a" }, variables: {}, speakers: { d: { name: "[Detective name]" } }, nodes: { a: { lines: [{ text: "Plain." }], next: "b" }, b: { lines: [{ speaker: "d", text: "Hi." }], ending: { title: "End" } } } };
+    expect(guidanceScenes(filled)).toEqual(["b"]);
+    const done: Story = { ...filled, speakers: { d: { name: "Ada" } } };
+    expect(guidanceScenes(done)).toEqual([]);
+    expect(storyHasGuidance(done)).toBe(false);
+    expect(storyHasGuidance({ ...done, meta: { ...done.meta, title: "[Your title]" } })).toBe(true);
+  });
+});

@@ -31,6 +31,7 @@ import type { Project } from "../lib/db";
 import { commit, initHistory, redo, undo } from "../lib/history";
 import type { History } from "../lib/history";
 import { exportStory, importStory, storyBytes } from "../lib/io";
+import { guidanceScenes, storyHasGuidance } from "../lib/guidance";
 import { LIMITS } from "../lib/limits";
 import { addAsset, metaKey } from "../lib/addAsset";
 import type { AssetMeta } from "../lib/addAsset";
@@ -149,6 +150,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
 
   // ── validation ──
   const all = useMemo(() => validate(story), [story]);
+  const guidance = useMemo(() => guidanceScenes(story), [story]);
   const stats = useMemo(() => engineStats(story), [story]);
   const diagnostics = useMemo<Diagnostic[]>(() => {
     // Sprites live in assets.images (so export is one file) and are used by speakers, not scenes.
@@ -244,6 +246,15 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
   // ── import / export ──
   const fileInput = useRef<HTMLInputElement>(null);
   const doExport = () => {
+    if (!storyHasGuidance(story)) return exportNow();
+    setConfirm({
+      title: "Export anyway?",
+      action: "Export anyway",
+      body: `Some text still has [guidance]${guidance.length ? ` (${guidance.length} scene${guidance.length > 1 ? "s" : ""})` : ""}. Players will see the brackets as they are.`,
+      run: exportNow,
+    });
+  };
+  const exportNow = () => {
     // AI disclosure travels with the file: see lib/ai/disclosure.ts.
     const url = URL.createObjectURL(new Blob([exportStory(withCredits(story, assetMeta))], { type: "application/json" }));
     const a = document.createElement("a");
@@ -473,7 +484,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
         ) : (
           <ResizablePanelGroup orientation="horizontal">
             <ResizablePanel id="scenes" defaultSize="20%" minSize={200} maxSize="32%">
-              <SceneList story={story} selected={current} onSelect={selectAndShow} onAdd={addScene} onSnippet={addSnippet} diagnostics={diagnostics} />
+              <SceneList story={story} selected={current} onSelect={selectAndShow} onAdd={addScene} onSnippet={addSnippet} diagnostics={diagnostics} guidance={guidance} />
             </ResizablePanel>
             <ResizableHandle withHandle />
             <ResizablePanel id="editor" defaultSize="46%" minSize={420}>
@@ -500,13 +511,13 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
                   </div>
                 </div>
                 <Card className="shrink-0 overflow-hidden py-0" data-testid="preview-box">
-                  <CardContent className="aspect-video min-h-[360px] w-full p-0">
+                  <CardContent className="aspect-video min-h-[480px] w-full p-0">
                     <PreviewFrame story={previewStory} playKey={playKey} title="Story preview" />
                   </CardContent>
                 </Card>
                 {blocking ? <p className="text-xs text-amber-400">Preview shows your last working version. Fix the errors below to update it.</p> : <p className="text-xs text-muted-foreground">The preview restarts when you edit.</p>}
                 <Separator />
-                <ValidatorPanel diagnostics={diagnostics} stats={stats} onSelect={selectAndShow} />
+                <ValidatorPanel diagnostics={diagnostics} stats={stats} onSelect={selectAndShow} guidance={guidance} />
               </aside>
             </ResizablePanel>
           </ResizablePanelGroup>
