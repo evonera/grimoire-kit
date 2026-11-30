@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, Play, Plus, Star, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Play, Plus, Sparkles, Star, Trash2, X } from "lucide-react";
 import type { Choice, Condition, Effect, Id, Node, Scalar, Story } from "@grimoire/engine";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -31,6 +31,10 @@ interface Props {
   onPlayFrom: (id: Id) => void;
   confirm: (c: ConfirmState) => void;
   deleteScene: (id: Id) => void;
+  /** Opens AI art generation; the new backdrop is set on this scene. */
+  onGenerateBackdrop?: () => void;
+  /** Opens "Improve this scene". */
+  onImprove?: () => void;
 }
 
 const imageKeys = (s: Story): string[] => Object.keys(s.assets?.images ?? {}).filter((k) => !k.startsWith("sprite_"));
@@ -110,7 +114,7 @@ function ConditionRow({ story, c, onChange, onRemove, n }: { story: Story; c: Co
   );
 }
 
-export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, deleteScene }: Props) {
+export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, deleteScene, onGenerateBackdrop, onImprove }: Props) {
   const [naming, setNaming] = useState<{ apply: (id: Id) => void } | null>(null);
   const [newName, setNewName] = useState("new_scene");
   const node = story.nodes[id];
@@ -204,6 +208,11 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
           <Button variant="outline" onClick={() => onPlayFrom(id)}>
             <Play /> Play from this scene
           </Button>
+          {onImprove && (
+            <Button variant="outline" onClick={onImprove} aria-label="Improve this scene with AI">
+              <Sparkles /> Improve with AI
+            </Button>
+          )}
           <Button id="delete-scene-button" variant="outline" className="text-destructive" onClick={requestDelete} aria-label={`Delete scene ${id}`}>
             <Trash2 /> Delete
           </Button>
@@ -277,13 +286,20 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
         <div className="grid grid-cols-3 gap-3">
           <Field label="Backdrop">
             {(fid) => (
-              <Pick id={fid} value={node.scene?.image ?? ""} onChange={(e) => setScene({ image: e.target.value })}>
-                <option value="">None</option>
-                {imageKeys(story).map((k) => (
-                  <option key={k}>{k}</option>
-                ))}
-                {node.scene?.image && !imageKeys(story).includes(node.scene.image) && <option value={node.scene.image}>{node.scene.image} (missing)</option>}
-              </Pick>
+              <div className="flex gap-1">
+                <Pick id={fid} value={node.scene?.image ?? ""} onChange={(e) => setScene({ image: e.target.value })}>
+                  <option value="">None</option>
+                  {imageKeys(story).map((k) => (
+                    <option key={k}>{k}</option>
+                  ))}
+                  {node.scene?.image && !imageKeys(story).includes(node.scene.image) && <option value={node.scene.image}>{node.scene.image} (missing)</option>}
+                </Pick>
+                {onGenerateBackdrop && (
+                  <Button variant="outline" size="icon" onClick={onGenerateBackdrop} aria-label="Generate a backdrop with AI" title="Generate a backdrop with AI">
+                    <Sparkles />
+                  </Button>
+                )}
+              </div>
             )}
           </Field>
           <Field label="Music">

@@ -19,6 +19,8 @@ import { LIMITS } from "../lib/limits";
 import { TEMPLATES } from "../templates";
 import type { Template } from "../templates";
 import { Confirm } from "./Confirm";
+import { DraftDialog } from "./ai/DraftDialog";
+import { useAi } from "./ai/AiContext";
 import type { ConfirmState } from "./Confirm";
 
 /** A stored project plus, when it fails the import checks, why it cannot be opened. */
@@ -39,6 +41,9 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
     });
   }, []);
   useEffect(refresh, [refresh]);
+
+  const [draftOpen, setDraftOpen] = useState(false);
+  const { openSettings, client: ai } = useAi();
 
   const create = async (story: Story) => {
     const p: Project = { id: newProjectId(), story, updatedAt: Date.now() };
@@ -89,6 +94,20 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
+
+        <Card size="sm" className="flex-row items-center gap-4 px-4 ring-primary/30">
+          <Sparkles className="size-6 shrink-0 text-primary" aria-hidden />
+          <div className="grid min-w-0 flex-1 gap-0.5">
+            <h2 className="text-sm font-semibold">Draft with AI</h2>
+            <p className="text-sm text-muted-foreground">Describe an idea and get a playable first draft, checked by the validator. Uses your own Gemini key{ai.status.fake ? " (fake AI is on: no key, no cost)" : ""}.</p>
+          </div>
+          <Button variant="outline" size="sm" onClick={openSettings}>
+            AI settings
+          </Button>
+          <Button size="sm" onClick={() => setDraftOpen(true)}>
+            <Sparkles /> Draft with AI
+          </Button>
+        </Card>
 
         <section aria-labelledby="start-h" className="grid gap-3">
           <h2 id="start-h" className="text-sm font-semibold">
@@ -222,6 +241,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
         </DialogContent>
       </Dialog>
       <Confirm state={confirm} onClose={() => setConfirm(null)} />
+      <DraftDialog open={draftOpen} onOpenChange={setDraftOpen} onCreate={(story) => void create(story)} />
     </div>
   );
 }
