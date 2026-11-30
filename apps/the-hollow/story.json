@@ -2,8 +2,8 @@
   "$schema": "../../packages/engine/schema/story.schema.json",
   "meta": {
     "title": "The Hollow",
-    "author": "Grimoire Kit sample",
-    "description": "A five-minute horror story used as the reference example for the story format.",
+    "author": "Grimoire Kit",
+    "description": "A five-minute horror story: Mara visits her late grandmother's house, and the house speaks.",
     "version": 1,
     "theme": "hollow",
     "start": "arrival"
@@ -18,6 +18,20 @@
     "has_key": {
       "type": "boolean",
       "initial": false
+    },
+    "has_locket": {
+      "type": "boolean",
+      "initial": false
+    },
+    "heard_name": {
+      "type": "boolean",
+      "initial": false
+    },
+    "trust_house": {
+      "type": "number",
+      "initial": 0,
+      "min": 0,
+      "max": 3
     }
   },
   "speakers": {
@@ -28,6 +42,10 @@
     "house": {
       "name": "The House",
       "color": "#8b0000"
+    },
+    "gran": {
+      "name": "Odile",
+      "color": "#b8c4d6"
     }
   },
   "assets": {
@@ -35,33 +53,40 @@
       "bg_porch": "assets/img/bg_porch.webp",
       "bg_garden": "assets/img/bg_garden.webp",
       "bg_hallway": "assets/img/bg_hallway.webp",
+      "bg_kitchen": "assets/img/bg_kitchen.webp",
       "bg_cellar": "assets/img/bg_cellar.webp",
       "bg_attic": "assets/img/bg_attic.webp",
-      "bg_closet": "assets/img/bg_closet.webp"
+      "bg_nursery": "assets/img/bg_nursery.webp",
+      "bg_closet": "assets/img/bg_closet.webp",
+      "bg_mirror": "assets/img/bg_mirror.webp"
     },
     "music": {
-      "ambient_low": "assets/audio/ambient_low.mp3"
+      "ambient_low": "assets/audio/ambient_low.mp3",
+      "ambient_dread": "assets/audio/ambient_dread.mp3"
     },
     "sfx": {
       "wind": "assets/audio/wind.mp3",
       "creak": "assets/audio/creak.mp3",
-      "whisper": "assets/audio/whisper.mp3"
+      "whisper": "assets/audio/whisper.mp3",
+      "kettle": "assets/audio/kettle.mp3",
+      "music_box": "assets/audio/music_box.mp3"
     }
   },
   "nodes": {
     "arrival": {
       "lines": [
         {
-          "text": "The porch light is on. Nobody has lived here for thirty years."
+          "text": "The porch light is on. Nobody has paid the bill in thirty years."
         },
         {
           "speaker": "mara",
-          "text": "Grandmother's house. Just a quick look, then home."
+          "text": "Grandmother's house. A quick look, then home."
         }
       ],
       "scene": {
         "image": "bg_porch",
-        "music": "ambient_low"
+        "music": "ambient_low",
+        "sfx": "wind"
       },
       "choices": [
         {
@@ -84,11 +109,11 @@
     "garden": {
       "lines": [
         {
-          "text": "Something brass glints between the dead roses."
+          "text": "Dead roses, black at the edges. Something brass glints between the stems."
         },
         {
           "speaker": "house",
-          "text": "Take it."
+          "text": "Take it. It is yours."
         }
       ],
       "scene": {
@@ -99,7 +124,7 @@
       },
       "choices": [
         {
-          "text": "Take the brass key",
+          "text": "Pick up the brass key",
           "go": "hallway",
           "effects": [
             {
@@ -110,15 +135,81 @@
           ]
         },
         {
-          "text": "Leave it and go inside",
+          "text": "Kneel at the old well",
+          "go": "well"
+        },
+        {
+          "text": "Go inside without the key",
           "go": "hallway"
         }
       ]
     },
+    "well": {
+      "lines": [
+        {
+          "text": "The well cover is rotten. Cold air rises through the gaps."
+        },
+        {
+          "speaker": "house",
+          "text": "Somebody dropped a name down here. Odile. Odile. Odile."
+        }
+      ],
+      "scene": {
+        "image": "bg_garden",
+        "sfx": "whisper"
+      },
+      "choices": [
+        {
+          "text": "Lean in and listen",
+          "go": "garden",
+          "effects": [
+            {
+              "op": "set",
+              "var": "heard_name",
+              "value": true
+            },
+            {
+              "op": "add",
+              "var": "sanity",
+              "value": -1
+            }
+          ]
+        },
+        {
+          "text": "Back away from the well",
+          "go": "garden"
+        }
+      ]
+    },
+    "front_door": {
+      "lines": [
+        {
+          "text": "The knob turns. You step out. The porch light is on."
+        },
+        {
+          "speaker": "house",
+          "text": "The moths on the bulb have not moved. Again, Mara?"
+        }
+      ],
+      "scene": {
+        "image": "bg_porch",
+        "fx": [
+          "flicker"
+        ]
+      },
+      "onEnter": [
+        {
+          "op": "add",
+          "var": "sanity",
+          "value": -1
+        }
+      ],
+      "next": "arrival"
+    },
     "hallway": {
       "lines": [
         {
-          "text": "The door swings open before you touch it. The hallway smells of wet earth."
+          "text": "The door swings open before you touch it. The hall smells of wet earth."
         },
         {
           "speaker": "mara",
@@ -131,6 +222,10 @@
       },
       "choices": [
         {
+          "text": "Go to the kitchen",
+          "go": "kitchen"
+        },
+        {
           "text": "Unlock the cellar door",
           "go": "cellar",
           "if": {
@@ -141,7 +236,7 @@
         },
         {
           "text": "Climb the stairs",
-          "go": "attic"
+          "go": "landing"
         },
         {
           "text": "Hide in the closet",
@@ -151,6 +246,164 @@
             "op": "<=",
             "value": 8
           }
+        },
+        {
+          "text": "Try the front door",
+          "go": "front_door"
+        }
+      ]
+    },
+    "hallway_loud": {
+      "lines": [
+        {
+          "text": "The walls breathe in. The wallpaper peels into the shape of a mouth."
+        },
+        {
+          "speaker": "house",
+          "text": "{sanity}. {sanity}. {sanity}. Count down with me, Mara."
+        }
+      ],
+      "scene": {
+        "image": "bg_hallway",
+        "music": "ambient_dread",
+        "sfx": "whisper",
+        "fx": [
+          "glitch",
+          "shake"
+        ]
+      },
+      "choices": [
+        {
+          "text": "Follow the kettle's whistle",
+          "go": "kitchen_loud"
+        },
+        {
+          "text": "Unlock the cellar door",
+          "go": "cellar",
+          "if": {
+            "var": "has_key",
+            "op": "==",
+            "value": true
+          }
+        },
+        {
+          "text": "Stumble up the stairs",
+          "go": "landing"
+        },
+        {
+          "text": "Hide in the closet",
+          "go": "closet"
+        },
+        {
+          "text": "Try the front door",
+          "go": "front_door"
+        },
+        {
+          "text": "Answer the walls",
+          "go": "ending_swallowed",
+          "if": {
+            "var": "sanity",
+            "op": "<=",
+            "value": 2
+          }
+        }
+      ]
+    },
+    "kitchen": {
+      "lines": [
+        {
+          "text": "A kettle ticks on a cold stove. Two cups are set out. One is warm."
+        },
+        {
+          "speaker": "mara",
+          "text": "Somebody was just here."
+        }
+      ],
+      "scene": {
+        "image": "bg_kitchen",
+        "sfx": "kettle"
+      },
+      "choices": [
+        {
+          "text": "Drink from the warm cup",
+          "go": "kitchen_cup"
+        },
+        {
+          "text": "Back to the hallway",
+          "go": "hallway"
+        },
+        {
+          "text": "Bolt for the hallway",
+          "go": "hallway_loud",
+          "if": {
+            "var": "sanity",
+            "op": "<=",
+            "value": 4
+          }
+        }
+      ]
+    },
+    "kitchen_cup": {
+      "lines": [
+        {
+          "text": "Cloves and milk. It tastes like being seven."
+        },
+        {
+          "speaker": "house",
+          "text": "Good girl."
+        }
+      ],
+      "scene": {
+        "image": "bg_kitchen"
+      },
+      "onEnter": [
+        {
+          "op": "add",
+          "var": "trust_house",
+          "value": 1
+        },
+        {
+          "op": "add",
+          "var": "sanity",
+          "value": -1
+        }
+      ],
+      "next": "kitchen"
+    },
+    "kitchen_loud": {
+      "lines": [
+        {
+          "text": "Every cup is warm. Every cup is full. The kettle screams without steam."
+        },
+        {
+          "speaker": "house",
+          "text": "Drink, Mara. You are so thin now. {sanity} of ten."
+        }
+      ],
+      "scene": {
+        "image": "bg_kitchen",
+        "music": "ambient_dread",
+        "sfx": "kettle",
+        "fx": [
+          "glitch",
+          "flicker"
+        ]
+      },
+      "choices": [
+        {
+          "text": "Smash the cups",
+          "go": "hallway_loud",
+          "effects": [
+            {
+              "op": "add",
+              "var": "sanity",
+              "value": -1
+            }
+          ]
+        },
+        {
+          "text": "Drink them all",
+          "go": "ending_swallowed"
         }
       ]
     },
@@ -173,8 +426,8 @@
       },
       "choices": [
         {
-          "text": "Descend",
-          "go": "ending_descent"
+          "text": "Go down to the dinner table",
+          "go": "cellar_table"
         },
         {
           "text": "Run back upstairs",
@@ -189,13 +442,97 @@
         }
       ]
     },
+    "cellar_table": {
+      "lines": [
+        {
+          "text": "A long table is laid for two. One plate bears your name in her handwriting."
+        },
+        {
+          "speaker": "house",
+          "text": "She saved you the good chair."
+        }
+      ],
+      "scene": {
+        "image": "bg_cellar",
+        "music": "ambient_dread"
+      },
+      "choices": [
+        {
+          "text": "Sit in the good chair",
+          "go": "ending_descent"
+        },
+        {
+          "text": "Set the locket on the plate and say her name",
+          "go": "ending_secret",
+          "if": {
+            "all": [
+              {
+                "var": "has_locket",
+                "op": "==",
+                "value": true
+              },
+              {
+                "var": "heard_name",
+                "op": "==",
+                "value": true
+              }
+            ]
+          }
+        },
+        {
+          "text": "Climb back up the stairs",
+          "go": "hallway",
+          "effects": [
+            {
+              "op": "add",
+              "var": "sanity",
+              "value": -1
+            }
+          ]
+        }
+      ]
+    },
+    "landing": {
+      "lines": [
+        {
+          "text": "The stairs complain at every step. Two doors wait at the top: one low, one narrow."
+        }
+      ],
+      "scene": {
+        "image": "bg_hallway",
+        "sfx": "creak"
+      },
+      "choices": [
+        {
+          "text": "Climb to the attic",
+          "go": "attic"
+        },
+        {
+          "text": "Open the nursery door",
+          "go": "nursery"
+        },
+        {
+          "text": "Go back down",
+          "go": "hallway"
+        },
+        {
+          "text": "Bolt downstairs",
+          "go": "hallway_loud",
+          "if": {
+            "var": "sanity",
+            "op": "<=",
+            "value": 4
+          }
+        }
+      ]
+    },
     "attic": {
       "lines": [
         {
-          "text": "Dust sheets cover the furniture. A tall mirror leans against the far wall."
+          "text": "Dust sheets cover the furniture. A tall mirror leans on the far wall."
         },
         {
-          "text": "A small round window lets in a sliver of moonlight."
+          "text": "A round window lets in a coin of moonlight."
         }
       ],
       "scene": {
@@ -203,8 +540,8 @@
       },
       "choices": [
         {
-          "text": "Open the window",
-          "go": "ending_escape"
+          "text": "Try the round window",
+          "go": "window"
         },
         {
           "text": "Look into the mirror",
@@ -216,6 +553,40 @@
               "value": -3
             }
           ]
+        },
+        {
+          "text": "Go back down",
+          "go": "landing"
+        }
+      ]
+    },
+    "window": {
+      "lines": [
+        {
+          "text": "The frame is painted shut. Under the paint, the wood is soft as a bruise."
+        },
+        {
+          "speaker": "mara",
+          "text": "It will give. If my hands stop shaking."
+        }
+      ],
+      "scene": {
+        "image": "bg_attic",
+        "sfx": "wind"
+      },
+      "choices": [
+        {
+          "text": "Force the frame",
+          "go": "ending_escape",
+          "if": {
+            "var": "sanity",
+            "op": ">=",
+            "value": 3
+          }
+        },
+        {
+          "text": "Step back from the window",
+          "go": "attic"
         }
       ]
     },
@@ -230,7 +601,7 @@
         }
       ],
       "scene": {
-        "image": "bg_attic",
+        "image": "bg_mirror",
         "sfx": "whisper",
         "fx": [
           "glitch"
@@ -243,7 +614,133 @@
         },
         {
           "text": "Keep staring",
+          "go": "mirror_deep",
+          "effects": [
+            {
+              "op": "add",
+              "var": "sanity",
+              "value": -2
+            }
+          ]
+        }
+      ]
+    },
+    "mirror_deep": {
+      "lines": [
+        {
+          "text": "The glass runs like water. Behind your face, a second face leans out."
+        },
+        {
+          "speaker": "house",
+          "text": "{sanity}. {sanity}. Hold still. I will do the rest."
+        }
+      ],
+      "scene": {
+        "image": "bg_mirror",
+        "music": "ambient_dread",
+        "fx": [
+          "glitch",
+          "shake"
+        ]
+      },
+      "choices": [
+        {
+          "text": "Tear your eyes away",
+          "go": "attic",
+          "effects": [
+            {
+              "op": "add",
+              "var": "sanity",
+              "value": -1
+            }
+          ]
+        },
+        {
+          "text": "Smile back",
           "go": "ending_madness"
+        }
+      ]
+    },
+    "nursery": {
+      "lines": [
+        {
+          "text": "Paper stars peel from the ceiling. A music box sits open on the sill."
+        },
+        {
+          "text": "The cradle rocks by itself, one slow inch at a time."
+        }
+      ],
+      "scene": {
+        "image": "bg_nursery",
+        "sfx": "music_box"
+      },
+      "choices": [
+        {
+          "text": "Look in the cradle",
+          "go": "cradle"
+        },
+        {
+          "text": "Wind the music box",
+          "go": "nursery",
+          "effects": [
+            {
+              "op": "add",
+              "var": "trust_house",
+              "value": 1
+            },
+            {
+              "op": "add",
+              "var": "sanity",
+              "value": -1
+            }
+          ]
+        },
+        {
+          "text": "Back to the landing",
+          "go": "landing"
+        }
+      ]
+    },
+    "cradle": {
+      "lines": [
+        {
+          "text": "Under the yellowed blanket lies a silver locket, warm as skin."
+        },
+        {
+          "speaker": "house",
+          "text": "You have been kind {trust_house} times. I keep count."
+        }
+      ],
+      "scene": {
+        "image": "bg_nursery",
+        "fx": [
+          "flicker"
+        ]
+      },
+      "choices": [
+        {
+          "text": "Take the locket",
+          "go": "nursery",
+          "effects": [
+            {
+              "op": "set",
+              "var": "has_locket",
+              "value": true
+            }
+          ]
+        },
+        {
+          "text": "Promise to stay, as she did",
+          "go": "ending_keeper",
+          "if": {
+            "var": "trust_house",
+            "op": ">=",
+            "value": 2
+          }
+        },
+        {
+          "text": "Tuck the blanket back",
+          "go": "nursery"
         }
       ]
     },
@@ -263,12 +760,56 @@
           "shake"
         ]
       },
-      "next": "ending_hidden"
+      "choices": [
+        {
+          "text": "Hold your breath and wait",
+          "go": "closet_wait"
+        },
+        {
+          "text": "Slip back out",
+          "go": "hallway"
+        }
+      ]
+    },
+    "closet_wait": {
+      "lines": [
+        {
+          "text": "The footsteps stop. A fingernail taps the door, once for each breath you take."
+        },
+        {
+          "speaker": "house",
+          "text": "I know you are in there. You are so small."
+        }
+      ],
+      "scene": {
+        "image": "bg_closet",
+        "sfx": "whisper",
+        "fx": [
+          "shake"
+        ]
+      },
+      "choices": [
+        {
+          "text": "Hold still until dawn",
+          "go": "ending_hidden"
+        },
+        {
+          "text": "Burst out",
+          "go": "hallway_loud",
+          "effects": [
+            {
+              "op": "add",
+              "var": "sanity",
+              "value": -2
+            }
+          ]
+        }
+      ]
     },
     "ending_descent": {
       "lines": [
         {
-          "text": "The stairs end in a room set for dinner. Your place is already laid."
+          "text": "The chair fits. The plate fills. Upstairs, the porch light goes out."
         }
       ],
       "scene": {
@@ -282,7 +823,10 @@
     "ending_escape": {
       "lines": [
         {
-          "text": "You squeeze through the window and run until the porch light is a dot behind you."
+          "text": "The frame cracks. You drop into wet grass and run."
+        },
+        {
+          "text": "Behind you the porch light is a dot, then nothing."
         }
       ],
       "scene": {
@@ -297,10 +841,13 @@
       "lines": [
         {
           "text": "The reflection smiles first. Then you do."
+        },
+        {
+          "text": "Your face keeps smiling after you stop."
         }
       ],
       "scene": {
-        "image": "bg_attic",
+        "image": "bg_mirror",
         "fx": [
           "glitch"
         ]
@@ -313,7 +860,10 @@
     "ending_hidden": {
       "lines": [
         {
-          "text": "Dawn finds you in the closet, alive, and unwilling to ever say what you heard."
+          "text": "Dawn finds you in the closet, alive."
+        },
+        {
+          "text": "You never say what you heard."
         }
       ],
       "scene": {
@@ -322,6 +872,65 @@
       "ending": {
         "title": "Held Breath",
         "kind": "neutral"
+      }
+    },
+    "ending_keeper": {
+      "lines": [
+        {
+          "text": "You tuck the blanket and promise. The house settles around you like a held hand."
+        },
+        {
+          "text": "Every night, you light the porch lamp."
+        }
+      ],
+      "scene": {
+        "image": "bg_nursery"
+      },
+      "ending": {
+        "title": "The Keeper",
+        "kind": "neutral"
+      }
+    },
+    "ending_swallowed": {
+      "lines": [
+        {
+          "text": "The walls lean in. They are gentle about it."
+        },
+        {
+          "text": "Nobody comes. The light stays on."
+        }
+      ],
+      "scene": {
+        "image": "bg_hallway",
+        "fx": [
+          "glitch"
+        ]
+      },
+      "ending": {
+        "title": "Warm Walls",
+        "kind": "bad"
+      }
+    },
+    "ending_secret": {
+      "lines": [
+        {
+          "speaker": "mara",
+          "text": "Odile."
+        },
+        {
+          "speaker": "gran",
+          "text": "There you are. Leave the light on for me, and go."
+        },
+        {
+          "text": "The house exhales. The front door opens onto morning."
+        }
+      ],
+      "scene": {
+        "image": "bg_porch"
+      },
+      "ending": {
+        "title": "Odile",
+        "kind": "secret"
       }
     }
   }
