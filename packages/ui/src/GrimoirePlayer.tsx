@@ -4,18 +4,24 @@
  * The theme is applied as inline CSS custom properties (`--gk-*`), so apps
  * never need to touch theme.css. All styling lives in theme.css.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import type { Story, VarMap } from "@grimoire/engine";
 import { useEngine } from "./useEngine.ts";
 import { usePersisted } from "./usePersisted.ts";
 import { AudioManager } from "./AudioManager.tsx";
 import { SceneLayer } from "./SceneLayer.tsx";
+import { SpriteLayer } from "./SpriteLayer.tsx";
 import { DialogueBox } from "./DialogueBox.tsx";
 import type { DialogueApi } from "./DialogueBox.tsx";
 import { ChoiceMenu } from "./ChoiceMenu.tsx";
+import { Panel } from "./Panel.tsx";
+import { QuickMenu } from "./QuickMenu.tsx";
+import type { QuickItem } from "./QuickMenu.tsx";
+import { DEFAULT_AUTO_SPEED, autoAdvanceDelay, textScale, volumeOf } from "./settings.ts";
 import { HistoryPanel } from "./HistoryPanel.tsx";
 import { SettingsPanel } from "./SettingsPanel.tsx";
+import { Icon } from "./icons.tsx";
 import { SaveSlots } from "./SaveSlots.tsx";
 import { StoryMap } from "./StoryMap.tsx";
 import { TitleScreen } from "./TitleScreen.tsx";
@@ -75,29 +81,19 @@ function usePrefersReducedMotion(): boolean {
   return reduced;
 }
 
-interface ToolButtonProps {
-  icon: string;
-  label: string;
-  onClick: () => void;
-  pressed?: boolean;
-  disabled?: boolean;
-  title?: string;
-}
-
-function ToolButton({ icon, label, onClick, pressed, disabled, title }: ToolButtonProps) {
-  return (
-    <button
-      type="button"
-      className="gk-btn gk-tool"
-      onClick={onClick}
-      aria-pressed={pressed}
-      disabled={disabled}
-      title={title}
-    >
-      <span aria-hidden>{icon}</span>
-      <span>{label}</span>
-    </button>
-  );
+/** Backdrop for the title screen: the start node's scene image, else the first scene image found. */
+function titleBackdrop(story: Story): string | undefined {
+  const pick = (id: string) => {
+    const img = story.nodes[id]?.scene?.image;
+    return img ? story.assets?.images?.[img] : undefined;
+  };
+  const fromStart = pick(story.meta.start);
+  if (fromStart) return fromStart;
+  for (const id of Object.keys(story.nodes)) {
+    const found = pick(id);
+    if (found) return found;
+  }
+  return undefined;
 }
 
 export function GrimoirePlayer({
@@ -125,13 +121,21 @@ export function GrimoirePlayer({
   const [panel, setPanel] = useState<Panel>("none");
   const [muted, setMuted] = usePersisted<boolean>("muted", false);
   const [skip, setSkip] = usePersisted<boolean>("skip", false);
+  const [auto, setAuto] = usePersisted<boolean>("auto", false);
   const [charsPerSec, setCharsPerSec] = usePersisted<number>("speed", DEFAULT_CHARS_PER_SEC);
-  const reducedMotion = usePrefersReducedMotion();
+  const [autoSpeed, setAutoSpeed] = usePersisted<number>("autospeed", DEFAULT_AUTO_SPEED);
+  const [master, setMaster] = usePersisted<number>("vol-master", 100);
+  const [music, setMusic] = usePersisted<number>("vol-music", 100);
+  const [sfx, setSfx] = usePersisted<number>("vol-sfx", 100);
+  const [reduceSetting, setReduceSetting] = usePersisted<boolean>("reduce-motion", false);
+  const [textSize, setTextSize] = usePersisted<number>("text-size", 0);
+  const reducedMotion = usePrefersReducedMotion() || reduceSetting;
   const dialogueApi = useRef<DialogueApi | null>(null);
   const [revealed, setRevealed] = useState<LineView | null>(null);
   const ready = choicesReady(line, revealed, reducedMotion || skip);
 
   const togglePanel = (p: Panel) => setPanel((cur) => (cur === p ? "none" : p));
+  const closePanel = () => setPanel("none");
 
   /** Finish the typewriter first; a second press goes to the next line. */
   const advance = () => (dialogueApi.current ? dialogueApi.current.advance() : step());
@@ -144,14 +148,23 @@ export function GrimoirePlayer({
       setSkip(false);
       return;
     }
+    if (panel !== "none") return;
     const t = window.setTimeout(step, SKIP_DELAY_MS);
     return () => window.clearTimeout(t);
-  }, [skip, line, choices, ending, step, setSkip]);
+  }, [skip, line, choices, ending, step, setSkip, panel]);
+
+  // Auto: once a line is fully shown, wait a reading-time delay, then go on.
+  // It pauses at choices, endings and while a panel is open, and stays on.
+  useEffect(() => {
+    if (!auto || skip || showIntro || panel !== "none" || choices !== null || ending !== null || !line || !ready) return;
+    const t = window.setTimeout(step, autoAdvanceDelay(line.text.length, autoSpeed));
+    return () => window.clearTimeout(t);
+  }, [auto, skip, showIntro, panel, choices, ending, line, ready, autoSpeed, step]);
 
   // Keyboard: Space/Enter advance, 1-9 pick a choice.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || ending || showIntro) return;
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || ending || showIntro || panel !== "none") return;
       const el = e.target instanceof HTMLElement ? e.target : null;
       if (el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName))) return;
       if (choices) {
@@ -190,42 +203,119 @@ export function GrimoirePlayer({
     setStarted(true);
   };
 
-  const speakerColor = line?.speaker
-    ? Object.values(story.speakers ?? {}).find((sp) => sp.name === line.speaker)?.color
-    : undefined;
+  const speakerColors = useMemo(() => {
+    const out: Record<string, string> = {};
+    for (const sp of Object.values(story.speakers ?? {})) if (sp.color) out[sp.name] = sp.color;
+    return out;
+  }, [story]);
+  const spriteMap = useMemo(() => {
+    const out: Record<string, string> = {};
+    for (const sp of Object.values(story.speakers ?? {})) if (sp.sprite) out[sp.name] = sp.sprite;
+    return out;
+  }, [story]);
+  const speakerColor = line?.speaker ? speakerColors[line.speaker] : undefined;
+
+  // Choices that only exist because their `if` holds get a small marker.
+  const unlocked = useMemo(() => {
+    const set = new Set<number>();
+    if (!choices) return set;
+    const defs = story.nodes[nodeId]?.choices ?? [];
+    for (const c of choices) if (defs.find((d) => d.text === c.text)?.if) set.add(c.index);
+    return set;
+  }, [choices, story, nodeId]);
+
+  const backdrop = useMemo(() => {
+    const src = titleBackdrop(story);
+    return src ? `${assetBase}${src}` : undefined;
+  }, [story, assetBase]);
+
+  const items: QuickItem[] = [
+    { id: "back", icon: "back", label: "Back", onClick: rollback, disabled: !canRollback },
+    {
+      id: "skip",
+      icon: "skip",
+      label: "Skip",
+      onClick: () => {
+        setSkip(!skip);
+        if (!skip) setAuto(false);
+      },
+      pressed: skip,
+      disabled: !!ending,
+      title: "Fast-forward until a choice or ending",
+    },
+    {
+      id: "auto",
+      icon: "auto",
+      label: "Auto",
+      onClick: () => {
+        setAuto(!auto);
+        if (!auto) setSkip(false);
+      },
+      pressed: auto,
+      disabled: !!ending,
+      title: "Advance on its own after each line",
+    },
+    { id: "log", icon: "history", label: "Log", onClick: () => togglePanel("history"), pressed: panel === "history" },
+    ...(showMap ? [{ id: "map", icon: "map" as const, label: "Map", onClick: () => togglePanel("map"), pressed: panel === "map" }] : []),
+    { id: "saves", icon: "save", label: "Saves", onClick: () => togglePanel("saves"), pressed: panel === "saves" },
+    { id: "settings", icon: "settings", label: "Settings", onClick: () => togglePanel("settings"), pressed: panel === "settings" },
+  ];
+  const quick = <QuickMenu items={items} />;
+
+  const style = { ...(theme ?? {}), "--gk-text-scale": String(textScale(textSize)) } as CSSProperties;
 
   return (
-    <div className="gk-player" style={theme as CSSProperties | undefined}>
+    <div className="gk-player" style={style} data-reduce-motion={reducedMotion ? "true" : undefined}>
       <AudioManager
         musicSrc={musicSrc ? `${assetBase}${musicSrc}` : undefined}
         sfxKey={sfxTrigger(sceneEntry, scene?.sfx)}
         sfxSrc={sfxSrc ? `${assetBase}${sfxSrc}` : undefined}
         muted={muted}
+        musicVolume={volumeOf(master) * volumeOf(music)}
+        sfxVolume={volumeOf(master) * volumeOf(sfx)}
       />
 
-      <SceneLayer scene={scene} assets={story.assets} baseUrl={assetBase} />
+      <SceneLayer scene={scene} assets={story.assets} baseUrl={assetBase} reduceMotion={reducedMotion} />
+
+      <SpriteLayer sprites={spriteMap} speaker={line?.speaker} resetKey={sceneEntry ?? ""} baseUrl={assetBase} />
 
       {renderHud && <div className="gk-hud">{renderHud({ vars, nodeId })}</div>}
 
       {showIntro && intro && (
-        <TitleScreen intro={intro} canContinue={continueSnap !== null} onBegin={begin} onContinue={resume} />
+        <TitleScreen
+          intro={intro}
+          canContinue={continueSnap !== null}
+          onBegin={begin}
+          onContinue={resume}
+          backdrop={backdrop}
+          onSettings={() => setPanel("settings")}
+        />
       )}
 
       <div className="gk-ui" hidden={showIntro}>
-        {ending && (
-          <div className="gk-panel gk-ending" role="status">
-            <div className="gk-ending__label">The End</div>
-            <div className="gk-ending__title">{ending.title}</div>
-            {ending.kind && <div className="gk-ending__kind">{ending.kind} ending</div>}
-            <div className="gk-ending__actions">
-              <button type="button" className="gk-btn gk-btn--primary" autoFocus onClick={restart}>
-                Play again
-              </button>
-            </div>
-          </div>
-        )}
+        <div className="gk-scrim" aria-hidden />
+        <div className="gk-dim" aria-hidden data-on={choices && ready ? "true" : undefined} />
 
-        {!ending && (
+        <div className="gk-stage">
+          {ending && (
+            <div className="gk-ending" role="status">
+              <div className="gk-ending__label">The End</div>
+              <div className="gk-ending__title">{ending.title}</div>
+              {ending.kind && <div className="gk-ending__kind">{ending.kind} ending</div>}
+              <div className="gk-ending__actions">
+                <button type="button" className="gk-btn gk-btn--primary" autoFocus onClick={restart}>
+                  <Icon name="play" size={16} />
+                  <span>Play again</span>
+                </button>
+              </div>
+            </div>
+          )}
+          {!ending && <ChoiceMenu choices={choices} onChoose={choose} visible={ready} unlocked={unlocked} />}
+        </div>
+
+        {ending ? (
+          <div className="gk-dialogue gk-dialogue--bar">{quick}</div>
+        ) : (
           <DialogueBox
             line={line}
             speakerColor={speakerColor}
@@ -234,13 +324,20 @@ export function GrimoirePlayer({
             onNext={step}
             onRevealed={setRevealed}
             apiRef={dialogueApi}
+            nodeKey={nodeId}
+            continuePrompt={choices === null}
+            footer={quick}
           />
         )}
+      </div>
 
-        {!ending && <ChoiceMenu choices={choices} onChoose={choose} visible={ready} />}
-
-        {panel === "history" && <HistoryPanel history={history} />}
-        {panel === "map" && showMap && (
+      {panel === "history" && (
+        <Panel title="Log" onClose={closePanel}>
+          <HistoryPanel history={history} colors={speakerColors} />
+        </Panel>
+      )}
+      {panel === "map" && showMap && (
+        <Panel title="Story map" onClose={closePanel} className="gk-sheet--wide">
           <StoryMap
             story={story}
             currentNodeId={nodeId}
@@ -249,42 +346,41 @@ export function GrimoirePlayer({
               setPanel("none");
             }}
           />
-        )}
-        {panel === "saves" && (
-          <SaveSlots
-            engine={engine}
-            storyId={storyId}
-            onLoad={(snap) => load(snap)}
-          />
-        )}
-        {panel === "settings" && (
+        </Panel>
+      )}
+      {panel === "saves" && (
+        <Panel title="Saves" onClose={closePanel}>
+          <SaveSlots engine={engine} storyId={storyId} story={story} assetBase={assetBase} onLoad={(snap) => load(snap)} />
+        </Panel>
+      )}
+      {panel === "settings" && (
+        <Panel title="Settings" onClose={closePanel}>
           <SettingsPanel
             charsPerSec={charsPerSec}
             onCharsPerSec={setCharsPerSec}
             muted={muted}
             onMuted={setMuted}
             skip={skip}
-            onSkip={setSkip}
+            onSkip={(v) => {
+              setSkip(v);
+              if (v) setAuto(false);
+            }}
+            auto={auto}
+            onAuto={(v) => {
+              setAuto(v);
+              if (v) setSkip(false);
+            }}
+            autoSpeed={autoSpeed}
+            onAutoSpeed={setAutoSpeed}
+            volumes={{ master, music, sfx }}
+            onVolume={(kind, v) => (kind === "master" ? setMaster(v) : kind === "music" ? setMusic(v) : setSfx(v))}
+            reduceMotion={reduceSetting}
+            onReduceMotion={setReduceSetting}
+            textSize={textSize}
+            onTextSize={setTextSize}
           />
-        )}
-
-        <div className="gk-toolbar" role="toolbar" aria-label="Player controls">
-          {!ending && !choices && <ToolButton icon="▶" label="Next" onClick={advance} title="Next (Space)" />}
-          <ToolButton icon="←" label="Back" onClick={rollback} disabled={!canRollback} />
-          <ToolButton
-            icon="⏩"
-            label="Skip"
-            onClick={() => setSkip(!skip)}
-            pressed={skip}
-            disabled={!!ending}
-            title="Fast-forward until a choice or ending"
-          />
-          <ToolButton icon="📜" label="Log" onClick={() => togglePanel("history")} pressed={panel === "history"} />
-          {showMap && <ToolButton icon="🗺" label="Map" onClick={() => togglePanel("map")} pressed={panel === "map"} />}
-          <ToolButton icon="💾" label="Saves" onClick={() => togglePanel("saves")} pressed={panel === "saves"} />
-          <ToolButton icon="⚙" label="Settings" onClick={() => togglePanel("settings")} pressed={panel === "settings"} />
-        </div>
-      </div>
+        </Panel>
+      )}
     </div>
   );
 }

@@ -34,23 +34,19 @@
   background: radial-gradient(ellipse at 50% 45%, transparent 35%, rgba(0, 0, 0, 0.7) 100%);
 }
 
-.gk-player button {
-  border-radius: 2px !important;
+/* Stone and parchment voice: square corners, serif headings. */
+.gk-player {
+  --gk-radius: 2px;
 }
-.gk-dialogue__speaker,
+.gk-nameplate,
 .gk-ending__label,
-.gk-ending__title {
+.gk-ending__title,
+.gk-sheet__title {
   font-family: var(--dg-display);
   letter-spacing: 0.04em;
 }
-.gk-dialogue__speaker {
-  text-transform: uppercase;
-  font-size: 0.85rem;
-}
-.gk-dialogue,
-.gk-panel,
-.gk-choice {
-  border-radius: 2px;
+.gk-player button {
+  border-radius: 2px !important;
 }
 
 /* The app decides what the opaque fx name "torchflicker" looks like. */

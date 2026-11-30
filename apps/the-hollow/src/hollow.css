@@ -107,23 +107,20 @@
 }
 
 /* ── Text and panels ───────────────────────────────────────────────── */
+/* Structure comes from packages/ui tokens; The Hollow only sets the voice. */
 
-.gk-dialogue,
-.gk-panel,
-.gk-choice {
-  border-color: rgba(224, 160, 48, 0.55);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
-}
-.gk-dialogue__speaker,
+.gk-nameplate,
 .gk-ending__label,
-.gk-ending__title {
+.gk-ending__title,
+.gk-sheet__title {
   font-family: var(--hl-display);
-  letter-spacing: 0.06em;
 }
-.gk-dialogue__speaker[style*="139, 0, 0"] { color: #e8665a !important; } /* The House: lifted for contrast */
-.gk-dialogue__speaker {
-  text-transform: uppercase;
-  font-size: 0.85rem;
+.gk-dialogue__text,
+.gk-choice__text {
+  letter-spacing: 0.005em;
+}
+.gk-choice__text {
+  font-style: italic;
 }
 
 /* ── Fx ────────────────────────────────────────────────────────────── */
@@ -251,8 +248,8 @@
   from { transform: translateX(-8%); }
   to   { transform: translateX(8%); }
 }
-.gk-title > * { position: relative; z-index: 1; }
-.gk-title__credit { position: absolute; }
+.gk-title > :not(.gk-title__bg):not(.gk-title__settings):not(.gk-title__credit) { position: relative; z-index: 1; }
+.gk-title__credit { z-index: 1; }
 .gk-title__name {
   font-family: var(--hl-display);
   font-weight: 400;
@@ -263,7 +260,6 @@
 }
 .gk-title__tagline {
   font-style: italic;
-  color: var(--gk-muted);
 }
 .gk-title__tagline::before {
   content: "";
