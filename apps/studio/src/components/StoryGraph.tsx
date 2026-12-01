@@ -7,6 +7,7 @@ import { ButtonGroup } from "./ui/button-group";
 import { NODE_H, NODE_W, edgePath, layoutGraph } from "../lib/graph";
 import type { GNode, NodeKind } from "../lib/graph";
 import { SceneContextMenu } from "./SceneActions";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "./ui/hover-card";
 import type { SceneActionsFor } from "./SceneActions";
 
 /** Node kinds map to theme tokens. Colour is never the only cue: KIND_LABEL names each one. */
@@ -196,7 +197,7 @@ export function StoryGraph({ story, selected, actions, diagnostics, onSelect, on
             })}
             {graph.nodes.map((n) => (
               <SceneContextMenu key={n.id} id={n.id} actions={actions}>
-              <Node n={n} story={story} selected={n.id === selected} isStart={story.meta.start === n.id} status={status.get(n.id)} onSelect={onSelect} onOpen={onOpen} />
+              <PeekNode n={n} story={story} selected={n.id === selected} isStart={story.meta.start === n.id} status={status.get(n.id)} onSelect={onSelect} onOpen={onOpen} />
               </SceneContextMenu>
             ))}
           </g>
@@ -212,13 +213,46 @@ function labelPos(a: GNode, b: GNode, back: boolean): { x: number; y: number } {
   return { x: (a.x + NODE_W + b.x) / 2, y: (a.y + b.y) / 2 + NODE_H / 2 };
 }
 
-/** Extra props (from the right-click menu trigger) go onto the <g>. */
+type NodeProps = Parameters<typeof Node>[0];
+
+/** A map node with a preview card: opens on hover and on keyboard focus, and never takes the click. */
+function PeekNode(props: NodeProps) {
+  const [open, setOpen] = useState(false);
+  const node = props.story.nodes[props.n.id];
+  const first = node?.lines[0]?.text ?? "";
+  const choices = node?.choices?.length ?? 0;
+  return (
+    <HoverCard open={open} onOpenChange={setOpen} openDelay={300} closeDelay={100}>
+      <HoverCardTrigger asChild>
+        <Node
+          {...props}
+          onFocus={(e) => {
+            props.onFocus?.(e);
+            setOpen(true);
+          }}
+          onBlur={(e) => {
+            props.onBlur?.(e);
+            setOpen(false);
+          }}
+        />
+      </HoverCardTrigger>
+      <HoverCardContent side="top" className="pointer-events-none w-64 text-sm">
+        <p className="font-mono text-xs text-muted-foreground">{props.n.id}</p>
+        <p className="mt-1 line-clamp-3">{first ? clip(first, 60) : "No lines yet."}</p>
+        <p className="mt-2 text-xs text-muted-foreground">
+          {node?.ending ? `Ending: ${node.ending.title}` : choices ? `${choices} choice${choices === 1 ? "" : "s"}` : node?.next ? `Goes on to ${node.next}` : "No way out yet"}
+        </p>
+      </HoverCardContent>
+    </HoverCard>
+  );
+}
+
+/** Extra props (from the menu and card triggers) go onto the <g>. */
 function Node({ n, story, selected, isStart, status, onSelect, onOpen, ...rest }: { n: GNode; story: Story; selected: boolean; isStart: boolean; status?: "error" | "warning"; onSelect: (id: Id) => void; onOpen: (id: Id) => void } & Omit<React.SVGProps<SVGGElement>, "onSelect">) {
   const node = story.nodes[n.id];
   const first = node?.lines[0]?.text ?? "";
   const color = COLORS[n.kind];
   const ring = status === "error" ? "var(--destructive)" : selected ? "var(--primary)" : "var(--input)";
-  const title = `${n.id}: ${first}${node?.ending ? `\nEnding: ${node.ending.title}` : ""}`;
   return (
     <g
       {...rest}
@@ -240,7 +274,6 @@ function Node({ n, story, selected, isStart, status, onSelect, onOpen, ...rest }
         }
       }}
     >
-      <title>{title}</title>
       <rect width={NODE_W} height={NODE_H} rx={6} style={{ fill: "var(--card)", stroke: ring }} strokeWidth={selected || status === "error" ? 2.5 : 1.2} strokeDasharray={n.orphan ? "3 4" : undefined} />
       <rect width={5} height={NODE_H} rx={2.5} style={{ fill: color }} />
       <text x={16} y={22} fontSize={12.5} fontWeight={600} style={{ fill: "var(--foreground)" }}>
