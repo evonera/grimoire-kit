@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, BookOpen, ChevronDown, Download, FileUp, Film, Layers, Map as MapIcon, Maximize2, Minimize2, Plus, Redo2, RotateCcw, Search, Sparkles, Undo2, Users, Variable } from "lucide-react";
+import { ArrowLeft, BookOpen, Download, FileUp, Film, ImagePlus, Map as MapIcon, Maximize2, Minimize2, Play, Plus, Redo2, RotateCcw, Search, Settings2, Sparkles, Star, Trash2, Undo2, Users, Variable } from "lucide-react";
 import { toast } from "sonner";
 import { stats as engineStats, validate } from "@grimoire/engine";
 import type { Diagnostic, Id, Story } from "@grimoire/engine";
@@ -15,7 +15,9 @@ import { withCredits } from "../lib/ai/disclosure";
 import { GenerateDialog } from "./ai/GenerateDialog";
 import { ImproveDialog } from "./ai/ImproveDialog";
 import { useAi } from "./ai/AiContext";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
+import { Menubar, MenubarCheckboxItem, MenubarContent, MenubarItem, MenubarMenu, MenubarSeparator, MenubarShortcut, MenubarSub, MenubarSubContent, MenubarSubTrigger, MenubarTrigger } from "./ui/menubar";
+import { SNIPPET_ICONS } from "./SnippetMenu";
+import { inMenu } from "../lib/keys";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
 import { Input } from "./ui/input";
 import { Kbd } from "./ui/kbd";
@@ -36,7 +38,7 @@ import { LIMITS } from "../lib/limits";
 import { addAsset, metaKey } from "../lib/addAsset";
 import type { AssetMeta } from "../lib/addAsset";
 import type { AssetKind } from "../lib/limits";
-import { addNode, deleteNode } from "../lib/ops";
+import { addNode, deleteNode, incomingLinks, moveNodeStart } from "../lib/ops";
 import { Confirm } from "./Confirm";
 import type { ConfirmState } from "./Confirm";
 import { CastTab } from "./CastTab";
@@ -244,6 +246,32 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
     setPinned(id);
     setPlayKey((k) => k + 1);
   };
+  // Scene actions live here so the menubar, the scene panel and the Delete key share one path.
+  const setStart = (id: Id) => update((s) => moveNodeStart(s, id), undefined, `set ${id} as start`);
+  const requestDelete = (id: Id) => {
+    const links = incomingLinks(story, id);
+    setConfirm({
+      title: `Delete scene "${id}"?`,
+      action: "Delete scene",
+      run: () => deleteScene(id),
+      body: links.length ? (
+        <div className="grid gap-2">
+          <p>These links point here and will turn into errors until you fix them:</p>
+          <ul className="list-disc pl-5">
+            {links.map((l, i) => (
+              <li key={i}>
+                {l.from} ({l.kind === "next" ? "next" : `choice ${(l.index ?? 0) + 1}`})
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        "Nothing links to this scene."
+      ),
+    });
+  };
+  const improve = () => setImproveOpen(true);
+  const generateBackdrop = () => setGen({ kind: "backdrop", forScene: current });
 
   // ── import / export ──
   const fileInput = useRef<HTMLInputElement>(null);
@@ -287,6 +315,8 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
   };
 
   // ── keyboard ──
+  const deleteRef = useRef(() => {});
+  deleteRef.current = () => requestDelete(current);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const mod = e.metaKey || e.ctrlKey;
@@ -304,9 +334,10 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
         if (typing) return;
         e.preventDefault();
         stepHistory("redo");
-      } else if (e.key === "Delete" && !typing && !confirmState && !jumpOpen) {
+      } else if (e.key === "Delete" && !typing && !confirmState && !jumpOpen && !inMenu(e.target)) {
+        // Inside an open menu Delete is the menu's key, not "delete this scene".
         e.preventDefault();
-        document.getElementById("delete-scene-button")?.click();
+        deleteRef.current();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -376,10 +407,10 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
               update={update}
               onSelect={select}
               onPlayFrom={playFrom}
-              confirm={setConfirm}
-              deleteScene={deleteScene}
-              onGenerateBackdrop={() => setGen({ kind: "backdrop", forScene: current })}
-              onImprove={() => setImproveOpen(true)}
+              onDelete={requestDelete}
+              onSetStart={setStart}
+              onGenerateBackdrop={generateBackdrop}
+              onImprove={improve}
               onSnippet={addSnippet}
             />
           </div>
@@ -414,7 +445,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex h-14 shrink-0 items-center gap-3 border-b px-4">
+      <header className="flex h-14 shrink-0 items-center gap-2 border-b px-3 xl:gap-3 xl:px-4">
         <IconTip label="Back to your stories">
           <Button variant="ghost" size="sm" onClick={leave} aria-label="Back to projects">
             <ArrowLeft /> Projects
@@ -423,20 +454,132 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
         <Separator orientation="vertical" className="h-6" />
         <Input
           aria-label="Story title"
-          className="h-9 w-60 font-semibold"
+          className="h-9 w-40 font-semibold xl:w-60"
           maxLength={LIMITS.name}
           value={story.meta.title}
           onChange={(e) => update((s) => ({ ...s, meta: { ...s.meta, title: e.target.value } }), "title")}
         />
-        <span role="status" data-testid="save-state" className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <span role="status" data-testid="save-state" className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
           <span className={cn("size-1.5 rounded-full", saved === "saved" ? "bg-success" : "animate-pulse bg-warning")} />
-          {saved === "saved" ? "Saved in this browser" : "Saving…"}
+          {saved === "saved" ? (
+            <span>
+              Saved<span className="hidden xl:inline"> in this browser</span>
+            </span>
+          ) : (
+            "Saving…"
+          )}
         </span>
-        <div data-testid="size-state" data-state={sizeState} className="flex w-44 items-center gap-2" title="Project size. Warns at 4 MB, stops at 8 MB.">
-          <Progress aria-label="Project size" value={Math.min(100, (bytes / LIMITS.projectMax) * 100)} className={cn("h-1.5", sizeState === "warn" && "[&>div]:bg-warning", sizeState === "over" && "[&>div]:bg-destructive")} />
-          <span className={cn("shrink-0 text-xs tabular-nums", sizeState === "ok" ? "text-muted-foreground" : sizeState === "warn" ? "text-warning" : "text-destructive")}>{fmtMb(bytes)}</span>
-        </div>
+        <input ref={fileInput} type="file" tabIndex={-1} accept=".json,application/json" className="sr-only" aria-label="Import story.json" onChange={(e) => { void doImport(e.target.files?.[0]); e.target.value = ""; }} />
+        <Menubar className="ml-1 h-9 border-transparent bg-transparent shadow-none" aria-label="Editor menu">
+          <MenubarMenu>
+            <MenubarTrigger>File</MenubarTrigger>
+            <MenubarContent>
+              <MenubarItem onSelect={() => fileInput.current?.click()}>
+                <FileUp /> Import story.json…
+              </MenubarItem>
+              <MenubarItem onSelect={doExport} disabled={sizeState === "over"}>
+                <Download /> Export story.json
+              </MenubarItem>
+              <MenubarSeparator />
+              <MenubarItem onSelect={leave}>
+                <ArrowLeft /> Back to projects
+              </MenubarItem>
+            </MenubarContent>
+          </MenubarMenu>
+          <MenubarMenu>
+            <MenubarTrigger>Edit</MenubarTrigger>
+            <MenubarContent>
+              <MenubarItem onSelect={() => stepHistory("undo")} disabled={h.past.length === 0}>
+                <Undo2 /> Undo <MenubarShortcut>Ctrl Z</MenubarShortcut>
+              </MenubarItem>
+              <MenubarItem onSelect={() => stepHistory("redo")} disabled={h.future.length === 0}>
+                <Redo2 /> Redo <MenubarShortcut>Shift Ctrl Z</MenubarShortcut>
+              </MenubarItem>
+              <MenubarSeparator />
+              <MenubarItem onSelect={() => setJumpOpen(true)}>
+                <Search /> Jump to scene… <MenubarShortcut>Ctrl K</MenubarShortcut>
+              </MenubarItem>
+            </MenubarContent>
+          </MenubarMenu>
+          <MenubarMenu>
+            <MenubarTrigger>Scene</MenubarTrigger>
+            <MenubarContent className="min-w-56">
+              <MenubarItem onSelect={addScene}>
+                <Plus /> Add empty scene
+              </MenubarItem>
+              <MenubarSub>
+                <MenubarSubTrigger>
+                  <Plus /> Insert structure
+                </MenubarSubTrigger>
+                <MenubarSubContent className="w-72">
+                  {SNIPPETS.map((x) => (
+                    <MenubarItem key={x.id} onSelect={() => addSnippet(x.id)} className="items-start">
+                      {SNIPPET_ICONS[x.id]}
+                      <span className="grid">
+                        <span className="font-medium">{x.label}</span>
+                        <span className="text-xs text-muted-foreground">{x.hint}</span>
+                      </span>
+                    </MenubarItem>
+                  ))}
+                </MenubarSubContent>
+              </MenubarSub>
+              <MenubarSeparator />
+              <MenubarItem onSelect={() => playFrom(current)}>
+                <Play /> Play from this scene
+              </MenubarItem>
+              <MenubarItem onSelect={() => setStart(current)} disabled={story.meta.start === current}>
+                <Star /> Set as start scene
+              </MenubarItem>
+              <MenubarSeparator />
+              <MenubarItem variant="destructive" onSelect={() => requestDelete(current)}>
+                <Trash2 /> Delete scene… <MenubarShortcut>Del</MenubarShortcut>
+              </MenubarItem>
+            </MenubarContent>
+          </MenubarMenu>
+          <MenubarMenu>
+            <MenubarTrigger>
+              AI{ai.status.fake ? <Badge variant="secondary" className="ml-1.5 rounded-md">fake</Badge> : ai.status.gemini || ai.status.fal ? <span className="ml-1.5 size-1.5 rounded-full bg-success" aria-hidden /> : null}
+            </MenubarTrigger>
+            <MenubarContent className="min-w-56">
+              <MenubarItem onSelect={generateBackdrop}>
+                <ImagePlus /> Generate backdrop…
+              </MenubarItem>
+              <MenubarItem onSelect={improve}>
+                <Sparkles /> Improve this scene…
+              </MenubarItem>
+              <MenubarSeparator />
+              <MenubarItem onSelect={openSettings}>
+                <Settings2 /> {`AI settings…${ai.status.fake ? " (fake AI on)" : ""}`}
+              </MenubarItem>
+            </MenubarContent>
+          </MenubarMenu>
+          <MenubarMenu>
+            <MenubarTrigger>View</MenubarTrigger>
+            <MenubarContent className="min-w-56">
+              <MenubarCheckboxItem
+                checked={mapWide}
+                onCheckedChange={(on) => {
+                  if (on) setTab("map");
+                  setMapWide(on);
+                }}
+              >
+                Map fills window
+              </MenubarCheckboxItem>
+              <MenubarItem onSelect={() => setFullOpen(true)}>
+                <Maximize2 /> Full window preview
+              </MenubarItem>
+              <MenubarSeparator />
+              <MenubarItem onSelect={() => setPlayKey((k) => k + 1)}>
+                <RotateCcw /> Restart preview
+              </MenubarItem>
+            </MenubarContent>
+          </MenubarMenu>
+        </Menubar>
         <div className="ml-auto flex items-center gap-2">
+          <div data-testid="size-state" data-state={sizeState} className="flex items-center gap-2 xl:w-40" title="Project size. Warns at 4 MB, stops at 8 MB.">
+            <Progress aria-label="Project size" value={Math.min(100, (bytes / LIMITS.projectMax) * 100)} className={cn("hidden h-1.5 xl:block", sizeState === "warn" && "[&>div]:bg-warning", sizeState === "over" && "[&>div]:bg-destructive")} />
+            <span className={cn("shrink-0 text-xs tabular-nums", sizeState === "ok" ? "text-muted-foreground" : sizeState === "warn" ? "text-warning" : "text-destructive")}>{fmtMb(bytes)}</span>
+          </div>
           <ButtonGroup>
             <IconTip label="Undo" shortcut="Ctrl Z">
               <Button variant="outline" size="icon" aria-label="Undo" disabled={h.past.length === 0} onClick={() => stepHistory("undo")}>
@@ -449,32 +592,13 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
               </Button>
             </IconTip>
           </ButtonGroup>
-          <Button variant="outline" size="sm" onClick={() => setJumpOpen(true)}>
-            <Search /> Jump <Kbd>Ctrl K</Kbd>
-          </Button>
-          <input ref={fileInput} type="file" tabIndex={-1} accept=".json,application/json" className="sr-only" aria-label="Import story.json" onChange={(e) => { void doImport(e.target.files?.[0]); e.target.value = ""; }} />
-          <Button variant="outline" size="sm" onClick={openSettings} aria-label={`AI settings${ai.status.fake ? " (fake AI on)" : ""}`}>
-            <Sparkles /> AI
-            {ai.status.fake ? <Badge variant="secondary">fake</Badge> : ai.status.gemini || ai.status.fal ? <span className="size-1.5 rounded-full bg-success" aria-hidden /> : null}
-          </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm">
-                File <ChevronDown />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => fileInput.current?.click()}>
-                <FileUp /> Import story.json…
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={doExport} disabled={sizeState === "over"}>
-                <Download /> Export story.json
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <Button size="sm" onClick={doExport} disabled={sizeState === "over"}>
-            <Download /> Export story.json
+          <IconTip label="Jump to a scene" shortcut="Ctrl K">
+            <Button variant="outline" size="sm" onClick={() => setJumpOpen(true)}>
+              <Search /> Jump <Kbd className="hidden xl:inline-flex">Ctrl K</Kbd>
+            </Button>
+          </IconTip>
+          <Button size="sm" onClick={doExport} disabled={sizeState === "over"} aria-label="Export story.json">
+            <Download /> Export<span className="hidden xl:inline"> story.json</span>
           </Button>
         </div>
       </header>

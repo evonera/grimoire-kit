@@ -13,11 +13,10 @@ import { Counter, CommitInput, Empty, Field, Pick, Section } from "./kit";
 import { SnippetMenu } from "./SnippetMenu";
 import type { SnippetId } from "../lib/snippets";
 import type { Update } from "./kit";
-import type { ConfirmState } from "./Confirm";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
 import { LIMITS } from "../lib/limits";
 import { slugId } from "../lib/ids";
-import { addNode, declareMissing, defaultVar, exitTypeOf, incomingLinks, moveNodeStart, renameNode, setExit, updateNode } from "../lib/ops";
+import { addNode, declareMissing, defaultVar, exitTypeOf, renameNode, setExit, updateNode } from "../lib/ops";
 import type { ExitType } from "../lib/ops";
 import { hasGuidance } from "../lib/guidance";
 
@@ -32,8 +31,9 @@ interface Props {
   update: Update;
   onSelect: (id: Id) => void;
   onPlayFrom: (id: Id) => void;
-  confirm: (c: ConfirmState) => void;
-  deleteScene: (id: Id) => void;
+  /** Asks to delete a scene (the confirm lives in the Editor, shared with the menubar and the Delete key). */
+  onDelete: (id: Id) => void;
+  onSetStart: (id: Id) => void;
   /** Opens AI art generation; the new backdrop is set on this scene. */
   onGenerateBackdrop?: () => void;
   /** Opens "Improve this scene". */
@@ -119,7 +119,7 @@ function ConditionRow({ story, c, onChange, onRemove, n }: { story: Story; c: Co
   );
 }
 
-export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, deleteScene, onGenerateBackdrop, onImprove, onSnippet }: Props) {
+export function SceneEditor({ story, id, update, onSelect, onPlayFrom, onDelete, onSetStart, onGenerateBackdrop, onImprove, onSnippet }: Props) {
   const [naming, setNaming] = useState<{ apply: (id: Id) => void } | null>(null);
   const [newName, setNewName] = useState("new_scene");
   const node = story.nodes[id];
@@ -155,29 +155,6 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
     onSelect(to);
   };
 
-  const requestDelete = () => {
-    const links = incomingLinks(story, id);
-    confirm({
-      title: `Delete scene "${id}"?`,
-      action: "Delete scene",
-      run: () => deleteScene(id),
-      body: links.length ? (
-        <div className="grid gap-2">
-          <p>These links point here and will turn into errors until you fix them:</p>
-          <ul className="list-disc pl-5">
-            {links.map((l, i) => (
-              <li key={i}>
-                {l.from} ({l.kind === "next" ? "next" : `choice ${(l.index ?? 0) + 1}`})
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : (
-        "Nothing links to this scene."
-      ),
-    });
-  };
-
   const fx = node.scene?.fx ?? [];
   const setScene = (patchScene: Partial<NonNullable<Node["scene"]>>) =>
     patch((n) => {
@@ -206,7 +183,7 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
               <Star className="size-3.5" /> Start scene
             </Badge>
           ) : (
-            <Button variant="outline" onClick={() => update((s) => moveNodeStart(s, id))}>
+            <Button variant="outline" onClick={() => onSetStart(id)}>
               <Star /> Make start
             </Button>
           )}
@@ -219,7 +196,7 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
               <Sparkles /> Improve with AI
             </Button>
           )}
-          <Button id="delete-scene-button" variant="outline" className="text-destructive" onClick={requestDelete} aria-label={`Delete scene ${id}`}>
+          <Button variant="outline" className="text-destructive" onClick={() => onDelete(id)} aria-label={`Delete scene ${id}`}>
             <Trash2 /> Delete
           </Button>
         </div>
