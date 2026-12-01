@@ -22,6 +22,7 @@ import type { SceneActionsFor } from "./SceneActions";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
 import { Input } from "./ui/input";
 import { Kbd } from "./ui/kbd";
+import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { Progress } from "./ui/progress";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "./ui/resizable";
 import { ScrollArea } from "./ui/scroll-area";
@@ -581,10 +582,24 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
           </MenubarMenu>
         </Menubar>
         <div className="ml-auto flex items-center gap-2">
-          <div data-testid="size-state" data-state={sizeState} className="flex items-center gap-2 xl:w-40" title="Project size. Warns at 4 MB, stops at 8 MB.">
-            <Progress aria-label="Project size" value={Math.min(100, (bytes / LIMITS.projectMax) * 100)} className={cn("hidden h-1.5 xl:block", sizeState === "warn" && "[&>div]:bg-warning", sizeState === "over" && "[&>div]:bg-destructive")} />
-            <span className={cn("shrink-0 text-xs tabular-nums", sizeState === "ok" ? "text-muted-foreground" : sizeState === "warn" ? "text-warning" : "text-destructive")}>{fmtMb(bytes)}</span>
-          </div>
+          <Popover>
+            <PopoverTrigger asChild>
+              <button type="button" className="rounded-md px-1 py-1 hover:bg-accent" aria-label={`Project size ${fmtMb(bytes)}. Show details`}>
+                <div data-testid="size-state" data-state={sizeState} className="flex items-center gap-2 xl:w-40">
+                  <Progress aria-hidden value={Math.min(100, (bytes / LIMITS.projectMax) * 100)} className={cn("hidden h-1.5 xl:block", sizeState === "warn" && "[&>div]:bg-warning", sizeState === "over" && "[&>div]:bg-destructive")} />
+                  <span className={cn("shrink-0 text-xs tabular-nums", sizeState === "ok" ? "text-muted-foreground" : sizeState === "warn" ? "text-warning" : "text-destructive")}>{fmtMb(bytes)}</span>
+                </div>
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-72 text-sm">
+              <p className="font-medium">Project size: {fmtMb(bytes)}</p>
+              <Progress aria-label="Project size" value={Math.min(100, (bytes / LIMITS.projectMax) * 100)} className={cn("my-2 h-1.5", sizeState === "warn" && "[&>div]:bg-warning", sizeState === "over" && "[&>div]:bg-destructive")} />
+              <p className="text-muted-foreground">
+                The Studio warns at {fmtMb(LIMITS.projectWarn)} and stops export at {fmtMb(LIMITS.projectMax)}. Images and sounds take most of the space.
+              </p>
+              {sizeState !== "ok" && <p className={cn("mt-2", sizeState === "warn" ? "text-warning" : "text-destructive")}>{sizeState === "warn" ? "Getting large. Smaller images keep it fast." : "Too large to export. Remove or shrink some assets."}</p>}
+            </PopoverContent>
+          </Popover>
           <ButtonGroup>
             <IconTip label="Undo" shortcut="Ctrl Z">
               <Button variant="outline" size="icon" aria-label="Undo" disabled={h.past.length === 0} onClick={() => stepHistory("undo")}>
