@@ -9,6 +9,7 @@ export { DialogueBox } from "./src/DialogueBox.tsx";
 export { ChoiceMenu } from "./src/ChoiceMenu.tsx";
 export { SceneLayer } from "./src/SceneLayer.tsx";
 export { AudioManager } from "./src/AudioManager.tsx";
+export { HudBars, barFill } from "./src/HudBars.tsx";
 export { StoryMap } from "./src/StoryMap.tsx";
 export { HistoryPanel } from "./src/HistoryPanel.tsx";
 export { SettingsPanel } from "./src/SettingsPanel.tsx";

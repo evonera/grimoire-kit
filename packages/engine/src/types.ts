@@ -118,6 +118,17 @@ export interface Meta {
   version?: 1;
   /** An old free-text label (ignored by the player), or a theme object. */
   theme?: string | ThemeObject;
+  /** Status bars the player draws when the app has no HUD of its own. At most MAX_HUD_BARS. */
+  hud?: HudBar[];
+}
+
+/** One bar: `var` must be a declared number variable; it fills value / max. */
+export interface HudBar {
+  label: string;
+  var: Id;
+  max: number;
+  /** #rrggbb. Default: the theme accent. */
+  color?: string;
 }
 
 /** Colours are #rrggbb only; font is a key of THEME_FONTS; preset is a key of THEME_PRESETS. */
@@ -205,7 +216,7 @@ export type Event =
 export type DiagnosticCode =
   | "E001" | "E002" | "E003" | "E004" | "E005"
   | "E006" | "E007" | "E008" | "E009" | "E010"
-  | "E011" | "E012" | "E000" | "W001" | "W002" | "W003";
+  | "E011" | "E012" | "E013" | "E000" | "W001" | "W002" | "W003";
 
 export interface Diagnostic {
   code: DiagnosticCode;

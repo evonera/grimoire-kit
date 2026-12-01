@@ -52,6 +52,22 @@
             }
           ]
         },
+        "hud": {
+          "description": "Status bars drawn by the player when the app has no HUD of its own. var must be a declared number variable (checked by validate()).",
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "required": ["label", "var", "max"],
+            "additionalProperties": false,
+            "properties": {
+              "label": { "type": "string", "minLength": 1, "maxLength": 24 },
+              "var": { "$ref": "#/$defs/id" },
+              "max": { "type": "number", "exclusiveMinimum": 0 },
+              "color": { "$ref": "#/$defs/hexColour" }
+            }
+          }
+        },
         "start": {
           "$ref": "#/$defs/id"
         }

@@ -3,6 +3,7 @@ import { THEME_FONTS, THEME_PRESETS, MIN_CONTRAST, effectiveTheme } from "@grimo
 import type { Story, ThemeObject } from "@grimoire/engine";
 import { Button } from "./ui/button";
 import { CommitInput, Field, Pick, Section } from "./kit";
+import { HudEditor } from "./HudEditor";
 import type { Update } from "./kit";
 import { choosePreset, editTheme, themeContrast, themeOf, withTheme } from "../lib/themeEdit";
 import type { ThemeEdit } from "../lib/themeEdit";
@@ -30,7 +31,7 @@ export function ThemeTab({ story, update }: { story: Story; update: Update }) {
 
   return (
     <div className="grid gap-4">
-      <p className="text-sm text-muted-foreground">Give this story its own look. Pick a preset, or set the colours and font. The preview shows it at once, and Undo works.</p>
+      <p className="text-sm text-muted-foreground">Give this story its own look and status bars. Pick a preset, or set the colours and font. The preview shows it at once, and Undo works.</p>
       {typeof story.meta.theme === "string" && <p className="text-xs text-muted-foreground">This story has an old theme label (“{story.meta.theme}”). It has no effect. Changing anything here replaces it.</p>}
       <Section title="Presets">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Theme presets">
@@ -97,6 +98,7 @@ export function ThemeTab({ story, update }: { story: Story; update: Update }) {
           )}
         </Field>
       </Section>
+      <HudEditor story={story} update={update} />
     </div>
   );
 }
