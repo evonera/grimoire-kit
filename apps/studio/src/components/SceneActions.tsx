@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { Id } from "@grimoire/engine";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuShortcut, ContextMenuTrigger } from "./ui/context-menu";
 import { DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut } from "./ui/dropdown-menu";
+import { MenubarItem, MenubarSeparator, MenubarShortcut } from "./ui/menubar";
 
 /** One scene action. The Editor builds the list once, so the ⋯ menu and the right-click menu cannot drift. */
 export interface SceneAction {
@@ -27,6 +28,19 @@ export function SceneDropdownItems({ items }: { items: SceneAction[] }) {
         {a.icon} {a.label}
         {a.shortcut && <DropdownMenuShortcut>{a.shortcut}</DropdownMenuShortcut>}
       </DropdownMenuItem>
+    </Fragment>
+  ));
+}
+
+/** The items inside the editor menubar's Scene menu. */
+export function SceneMenubarItems({ items }: { items: SceneAction[] }) {
+  return items.map((a) => (
+    <Fragment key={a.key}>
+      {a.split && <MenubarSeparator />}
+      <MenubarItem variant={a.destructive ? "destructive" : "default"} disabled={a.disabled} onSelect={a.run}>
+        {a.icon} {a.label}
+        {a.shortcut && <MenubarShortcut>{a.shortcut}</MenubarShortcut>}
+      </MenubarItem>
     </Fragment>
   ));
 }

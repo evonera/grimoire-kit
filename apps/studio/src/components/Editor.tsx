@@ -18,6 +18,7 @@ import { useAi } from "./ai/AiContext";
 import { Menubar, MenubarCheckboxItem, MenubarContent, MenubarItem, MenubarMenu, MenubarSeparator, MenubarShortcut, MenubarSub, MenubarSubContent, MenubarSubTrigger, MenubarTrigger } from "./ui/menubar";
 import { SNIPPET_ICONS } from "./SnippetMenu";
 import { inMenu } from "../lib/keys";
+import { SceneMenubarItems } from "./SceneActions";
 import type { SceneActionsFor } from "./SceneActions";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
 import { Input } from "./ui/input";
@@ -146,6 +147,13 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
   const [jumpOpen, setJumpOpen] = useState(false);
   const [fullOpen, setFullOpen] = useState(false);
   const fullBtn = useRef<HTMLButtonElement>(null);
+  const viewTrigger = useRef<HTMLButtonElement>(null);
+  // Focus goes back to whatever opened the full-window preview: the "Full window" button or the View menu.
+  const fullOpener = useRef<HTMLElement | null>(null);
+  const openFull = (from: HTMLElement | null) => {
+    fullOpener.current = from;
+    setFullOpen(true);
+  };
   const [gen, setGen] = useState<{ kind: "backdrop" | "sprite"; forScene?: Id; forSpeaker?: string } | null>(null);
   const [improveOpen, setImproveOpen] = useState(false);
   const { openSettings, client: ai } = useAi();
@@ -254,7 +262,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
     const links = incomingLinks(story, id);
     setConfirm({
       title: `Delete scene "${id}"?`,
-      action: "Delete scene",
+      action: "Delete scene", destructive: true,
       run: () => deleteScene(id),
       body: links.length ? (
         <div className="grid gap-2">
@@ -530,16 +538,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
                 </MenubarSubContent>
               </MenubarSub>
               <MenubarSeparator />
-              <MenubarItem onSelect={() => playFrom(current)}>
-                <Play /> Play from this scene
-              </MenubarItem>
-              <MenubarItem onSelect={() => setStart(current)} disabled={story.meta.start === current}>
-                <Star /> Set as start scene
-              </MenubarItem>
-              <MenubarSeparator />
-              <MenubarItem variant="destructive" onSelect={() => requestDelete(current)}>
-                <Trash2 /> Delete scene… <MenubarShortcut>Del</MenubarShortcut>
-              </MenubarItem>
+              <SceneMenubarItems items={sceneActions(current).filter((x) => x.key !== "improve")} />
             </MenubarContent>
           </MenubarMenu>
           <MenubarMenu>
@@ -560,7 +559,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
             </MenubarContent>
           </MenubarMenu>
           <MenubarMenu>
-            <MenubarTrigger>View</MenubarTrigger>
+            <MenubarTrigger ref={viewTrigger}>View</MenubarTrigger>
             <MenubarContent className="min-w-56">
               <MenubarCheckboxItem
                 checked={mapWide}
@@ -571,7 +570,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
               >
                 Map fills window
               </MenubarCheckboxItem>
-              <MenubarItem onSelect={() => setFullOpen(true)}>
+              <MenubarItem onSelect={() => openFull(viewTrigger.current)}>
                 <Maximize2 /> Full window preview
               </MenubarItem>
               <MenubarSeparator />
@@ -585,10 +584,13 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
           <Popover>
             <PopoverTrigger asChild>
               <button type="button" className="rounded-md px-1 py-1 hover:bg-accent" aria-label={`Project size ${fmtMb(bytes)}. Show details`}>
-                <div data-testid="size-state" data-state={sizeState} className="flex items-center gap-2 xl:w-40">
-                  <Progress aria-hidden value={Math.min(100, (bytes / LIMITS.projectMax) * 100)} className={cn("hidden h-1.5 xl:block", sizeState === "warn" && "[&>div]:bg-warning", sizeState === "over" && "[&>div]:bg-destructive")} />
+                <span data-testid="size-state" data-state={sizeState} className="flex items-center gap-2 xl:w-40">
+                  {/* A plain bar (spans only): a <button> may hold phrasing content only. */}
+                  <span aria-hidden className="relative hidden h-1.5 w-full overflow-hidden rounded-full bg-muted xl:block">
+                    <span className={cn("block h-full bg-primary", sizeState === "warn" && "bg-warning", sizeState === "over" && "bg-destructive")} style={{ width: `${Math.min(100, (bytes / LIMITS.projectMax) * 100)}%` }} />
+                  </span>
                   <span className={cn("shrink-0 text-xs tabular-nums", sizeState === "ok" ? "text-muted-foreground" : sizeState === "warn" ? "text-warning" : "text-destructive")}>{fmtMb(bytes)}</span>
-                </div>
+                </span>
               </button>
             </PopoverTrigger>
             <PopoverContent align="end" className="w-72 text-sm">
@@ -651,7 +653,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
                     <Button size="sm" variant="outline" onClick={() => setPlayKey((k) => k + 1)} aria-label="Restart preview">
                       <RotateCcw /> Restart
                     </Button>
-                    <Button ref={fullBtn} size="sm" variant="outline" onClick={() => setFullOpen(true)} aria-label="Play full window">
+                    <Button ref={fullBtn} size="sm" variant="outline" onClick={() => openFull(fullBtn.current)} aria-label="Play full window">
                       <Maximize2 /> Full window
                     </Button>
                   </div>
@@ -716,7 +718,13 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
       />
       <Dialog open={fullOpen} onOpenChange={setFullOpen}>
         {/* Focus the dialog, not the first tabbable thing (the iframe): Escape then reaches Radix at once, and from inside the frame it arrives by postMessage. */}
-        <DialogContent className="flex h-[92vh] w-[96vw] max-w-none flex-col gap-2 p-3 sm:max-w-none" onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus(); }} onCloseAutoFocus={(e) => { e.preventDefault(); fullBtn.current?.focus(); }}>
+        <DialogContent className="flex h-[92vh] w-[96vw] max-w-none flex-col gap-2 p-3 sm:max-w-none" onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus(); }} onCloseAutoFocus={(e) => {
+            // The opener may be gone (the map fills the window and hides the preview pane); then try the button, else let Radix decide.
+            const back = [fullOpener.current, fullBtn.current].find((el) => el?.isConnected);
+            if (!back) return;
+            e.preventDefault();
+            back.focus();
+          }}>
           <DialogHeader>
             <DialogTitle>Play "{story.meta.title}"</DialogTitle>
             <DialogDescription>The same player as the preview, at full size. Escape closes it.</DialogDescription>

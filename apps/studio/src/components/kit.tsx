@@ -12,13 +12,17 @@ import type { Story } from "@grimoire/engine";
 /** Apply an edit to the story. Edits with the same `key` in quick succession form one undo step. */
 export type Update = (f: (s: Story) => Story, key?: string, label?: string) => void;
 
-export function Field({ label, hint, children, className }: { label: string; hint?: string; children: (id: string) => ReactNode; className?: string }) {
+/** A labelled control. `aside` sits at the end of the label row (a status badge, for example). */
+export function Field({ label, hint, aside, children, className }: { label: string; hint?: string; aside?: ReactNode; children: (id: string) => ReactNode; className?: string }) {
   const id = useId();
   return (
     <div className={cn("grid gap-1.5", className)}>
-      <Label htmlFor={id} className="text-xs text-muted-foreground">
-        {label}
-      </Label>
+      <div className="flex min-h-5 items-center justify-between gap-2">
+        <Label htmlFor={id} className="text-xs text-muted-foreground">
+          {label}
+        </Label>
+        {aside}
+      </div>
       {children(id)}
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
     </div>
@@ -29,7 +33,7 @@ export function Section({ title, action, children }: { title: string; action?: R
   return (
     <Card size="sm">
       <CardHeader>
-        <CardTitle className="text-lg">{title}</CardTitle>
+        <CardTitle>{title}</CardTitle>
         {action && <CardAction>{action}</CardAction>}
       </CardHeader>
       <CardContent className="grid gap-3">{children}</CardContent>

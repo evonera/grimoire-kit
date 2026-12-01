@@ -18,10 +18,11 @@ export function ValidatorPanel({ diagnostics, stats, onSelect, guidance = [], co
   const warnings = diagnostics.filter((d) => d.severity === "warning");
   const ready = errors.length === 0;
   const count = errors.length + warnings.length;
-  const list = (pick: (id: Id) => void) => (
+  // `testid` is false inside the sheet: the compact view keeps its own always-mounted summary with the id.
+  const list = (pick: (id: Id) => void, testid = true) => (
     <>
         {guidance.length > 0 && (
-          <div data-testid="guidance" className="mb-2 grid gap-1 rounded-md border border-warning/40 bg-warning/5 p-2 pr-3">
+          <div data-testid={testid ? "guidance" : undefined} className="mb-2 grid gap-1 rounded-md border border-warning/40 bg-warning/5 p-2 pr-3">
             <p className="flex gap-2 text-sm text-warning">
               <PenLine className="mt-0.5 size-4 shrink-0" />
               {guidance.length} scene{guidance.length > 1 ? "s" : ""} still {guidance.length > 1 ? "have" : "has"} [guidance] to replace
@@ -63,7 +64,7 @@ export function ValidatorPanel({ diagnostics, stats, onSelect, guidance = [], co
               </li>
             );
           })}
-          {diagnostics.length === 0 && <li className="px-2 py-1 text-sm text-muted-foreground">No problems found.</li>}
+          {diagnostics.length === 0 && <li className="px-2 py-1 text-sm text-muted-foreground">{guidance.length ? "No errors." : "No problems found."}</li>}
         </ul>
     </>
   );
@@ -87,11 +88,17 @@ export function ValidatorPanel({ diagnostics, stats, onSelect, guidance = [], co
         <Badge variant="secondary">{stats.wordCount} words</Badge>
         <Badge variant="secondary">about {Math.max(1, Math.round(stats.estimatedMinutes))} min</Badge>
       </div>
+      {compact && guidance.length > 0 && (
+        <p data-testid="guidance" className="flex gap-2 text-sm text-warning">
+          <PenLine className="mt-0.5 size-4 shrink-0" />
+          {guidance.length} scene{guidance.length > 1 ? "s" : ""} still {guidance.length > 1 ? "have" : "has"} [guidance] to replace
+        </p>
+      )}
       {compact ? (
         <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
           <SheetTrigger asChild>
             <Button variant="outline" size="sm" className="w-fit">
-              <ListChecks /> {count ? `Show ${count} problem${count > 1 ? "s" : ""}` : guidance.length ? `Show ${guidance.length} scene${guidance.length > 1 ? "s" : ""} with [guidance]` : "Show problems"}
+              <ListChecks /> {count ? `Show ${count} problem${count > 1 ? "s" : ""}` : guidance.length ? "Show the [guidance] list" : "Show problems"}
             </Button>
           </SheetTrigger>
           <SheetContent side="right" className="w-[min(420px,90vw)] gap-0 sm:max-w-none">
@@ -99,7 +106,7 @@ export function ValidatorPanel({ diagnostics, stats, onSelect, guidance = [], co
               <SheetTitle>Problems</SheetTitle>
               <SheetDescription>Pick one to open its scene.</SheetDescription>
             </SheetHeader>
-            <ScrollArea className="min-h-0 flex-1 px-4 pb-4">{list((id) => { setSheetOpen(false); onSelect(id); })}</ScrollArea>
+            <ScrollArea className="min-h-0 flex-1 px-4 pb-4">{list((id) => { setSheetOpen(false); onSelect(id); }, false)}</ScrollArea>
           </SheetContent>
         </Sheet>
       ) : (

@@ -89,6 +89,7 @@ export function landingHtml(apps = APPS) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Grimoire Kit: three apps, one engine</title>
     <meta name="description" content="Kiroween 2026, Skeleton Crew: one engine, three apps. The Studio, The Hollow and Exam Dungeon are built on Grimoire Kit, a zero-dependency story engine skeleton." />
+    <!-- theme-color stays hex: not every browser accepts oklch() here. It matches --bg below. -->
     <meta name="theme-color" content="#11131e" />
     <style>
       /* "Ink and candle" tokens, the same values as the Studio's dark theme. */

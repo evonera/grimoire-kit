@@ -215,7 +215,11 @@ function labelPos(a: GNode, b: GNode, back: boolean): { x: number; y: number } {
 
 type NodeProps = Parameters<typeof Node>[0];
 
-/** A map node with a preview card: opens on hover and on keyboard focus, and never takes the click. */
+/**
+ * A map node with a preview card: opens on hover and on keyboard focus, and never takes the click.
+ * The right-click trigger (asChild) passes its ref and handlers here as plain props; that works because
+ * React 19 treats `ref` as a prop. On React 18 this needs forwardRef, or right-click silently stops working.
+ */
 function PeekNode(props: NodeProps) {
   const [open, setOpen] = useState(false);
   const node = props.story.nodes[props.n.id];

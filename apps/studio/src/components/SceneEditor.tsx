@@ -173,16 +173,22 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, actions, 
 
   return (
     <div className="grid gap-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <Field label="Scene id" hint="Renaming rewrites every link to this scene." className="w-64">
+      <div className="grid gap-1.5">
+      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+        <Field
+          label="Scene id"
+          className="w-64"
+          aside={
+            isStart && (
+              <Badge variant="secondary" className="gap-1">
+                <Star className="size-3" aria-hidden /> Start scene
+              </Badge>
+            )
+          }
+        >
           {(fid) => <CommitInput id={fid} validate="id" value={id} maxLength={LIMITS.name} onCommit={rename} />}
         </Field>
-        {isStart && (
-          <Badge variant="secondary" className="h-6 gap-1 rounded-md px-2 xl:mb-7">
-            <Star className="size-3.5" aria-hidden /> Start scene
-          </Badge>
-        )}
-        <div className="ml-auto flex gap-2 xl:pb-6">
+        <div className="flex gap-2">
           <Button variant="outline" onClick={() => onPlayFrom(id)}>
             <Play /> Play from this scene
           </Button>
@@ -198,6 +204,8 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, actions, 
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+      </div>
+      <p className="text-xs text-muted-foreground">Renaming rewrites every link to this scene.</p>
       </div>
 
       <Section
@@ -267,10 +275,9 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, actions, 
       </Section>
 
       <Section title="Look and sound">
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 items-start gap-3">
           <Field label="Backdrop">
             {(fid) => (
-              <div className="grid gap-1">
                 <Pick id={fid} value={node.scene?.image ?? ""} onChange={(e) => setScene({ image: e.target.value })}>
                   <option value="">None</option>
                   {imageKeys(story).map((k) => (
@@ -278,12 +285,6 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, actions, 
                   ))}
                   {node.scene?.image && !imageKeys(story).includes(node.scene.image) && <option value={node.scene.image}>{node.scene.image} (missing)</option>}
                 </Pick>
-                {onGenerateBackdrop && (
-                  <Button variant="ghost" size="sm" className="w-fit" onClick={onGenerateBackdrop} aria-label="Generate a backdrop with AI" title="Generate a backdrop with AI">
-                    <Sparkles /> Generate with AI
-                  </Button>
-                )}
-              </div>
             )}
           </Field>
           <Field label="Music">
@@ -309,6 +310,11 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, actions, 
             )}
           </Field>
         </div>
+        {onGenerateBackdrop && (
+          <Button variant="outline" size="sm" className="w-fit" onClick={onGenerateBackdrop} aria-label="Generate a backdrop with AI">
+            <Sparkles /> Generate a backdrop with AI
+          </Button>
+        )}
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-muted-foreground">Effects</span>
           <ToggleGroup type="multiple" variant="outline" size="sm" aria-label="Effects" value={fx.filter((f) => BUILTIN_FX.includes(f))} onValueChange={(v) => setScene({ fx: [...v, ...fx.filter((f) => !BUILTIN_FX.includes(f))] })}>

@@ -91,7 +91,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto flex max-w-5xl flex-col gap-8 px-6 py-10">
-        <header className="flex flex-wrap items-end gap-4">
+        <header className="flex flex-col items-start gap-4 sm:flex-row sm:flex-wrap sm:items-end">
           <div className="grid min-w-0 flex-1 gap-2">
             <h1 className="font-heading text-4xl font-normal">Make a story game. No code.</h1>
             <p className="max-w-2xl text-muted-foreground">
@@ -175,7 +175,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
                   <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Fake AI is on: no key, no cost</DropdownMenuLabel>
                 ) : (
                   <DropdownMenuItem onSelect={() => { location.search = "?ai=fake"; }}>
-                    <Sparkles /> Use fake AI (no key)
+                    <Sparkles /> Try with fake AI (no key, no cost)
                   </DropdownMenuItem>
                 )}
               </DropdownMenuContent>
@@ -189,8 +189,8 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
           </h2>
           <p className="-mt-1 text-sm text-muted-foreground">Starters are short stories full of <span className="font-mono text-xs text-primary">[bracketed]</span> guidance: replace it with your own words and the game is yours.</p>
           <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-3">
-            {starters.map((t, i) => (
-              <TemplateCard key={t.id} t={t} spine={SPINES[i % SPINES.length]} onPick={() => void fromTemplate(t)} />
+            {starters.map((t) => (
+              <TemplateCard key={t.id} t={t} onPick={() => void fromTemplate(t)} />
             ))}
           </div>
           <Card ref={quizCard} size="sm" className="cursor-pointer flex-row items-center gap-4 px-4 transition hover:ring-primary/60 focus-visible:ring-2 focus-visible:ring-ring" data-testid="quiz-builder" role="button" tabIndex={0} aria-label="Open the quiz builder" onClick={() => openQuiz(quizCard.current)} onKeyDown={(e) => {
@@ -201,14 +201,14 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
             }}>
             <GraduationCap className="size-6 shrink-0 text-primary" aria-hidden />
             <div className="grid min-w-0 flex-1 gap-0.5">
-              <CardTitle className="text-lg">Quiz builder</CardTitle>
+              <CardTitle className="font-heading text-xl font-normal">Quiz builder</CardTitle>
               <CardDescription>For teachers: type or paste questions, set lives and a pass mark, get a playable quiz.</CardDescription>
             </div>
           </Card>
           <h3 className="mt-3 text-sm font-semibold">Full examples to learn from</h3>
           <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-3">
-            {examples.map((t, i) => (
-              <TemplateCard key={t.id} t={t} spine={SPINES[(i + 3) % SPINES.length]} onPick={() => void fromTemplate(t)} />
+            {examples.map((t) => (
+              <TemplateCard key={t.id} t={t} onPick={() => void fromTemplate(t)} />
             ))}
             <Card size="sm" className="cursor-pointer border border-dashed bg-transparent shadow-none ring-0 transition hover:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring" role="button" tabIndex={0} aria-label="Import story.json" onClick={() => file.current?.click()} onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
@@ -295,7 +295,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
                         onSelect={() =>
                           setConfirm({
                             title: `Delete "${p.story?.meta?.title ?? "this story"}"?`,
-                            action: "Delete story",
+                            action: "Delete story", destructive: true,
                             body: "It is removed from this browser. Export it first if you want to keep it. This cannot be undone.",
                             run: () => void deleteProject(p.id).then(refresh),
                           })
@@ -346,16 +346,12 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
   );
 }
 
-/** Book-spine colours for the template cards, from the theme's chart tokens. */
-const SPINES = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)", "var(--destructive)"];
-
 /** A template card: cover, genre, scene count and a one-line pitch. Enter and Space open it. */
-function TemplateCard({ t, spine, onPick }: { t: Template; spine?: string; onPick: () => void }) {
+function TemplateCard({ t, onPick }: { t: Template; onPick: () => void }) {
   return (
     <Card
       size="sm"
-      className="group cursor-pointer gap-0 border-l-4 py-0 transition hover:ring-primary/60 focus-visible:ring-2 focus-visible:ring-ring"
-      style={{ borderLeftColor: spine }}
+      className="group cursor-pointer gap-0 py-0 transition hover:ring-primary/60 focus-visible:ring-2 focus-visible:ring-ring"
       data-testid={`template-${t.id}`}
       role="button"
       tabIndex={0}
@@ -371,12 +367,15 @@ function TemplateCard({ t, spine, onPick }: { t: Template; spine?: string; onPic
       <img src={`${import.meta.env.BASE_URL}${t.cover}`} alt="" className="h-24 w-full object-cover" />
       <CardHeader className="gap-1 py-3">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Badge variant="secondary" className="px-1.5">
-            {t.genre}
-          </Badge>
+          {/* The genre only when it says something the title does not ("Mystery" over "Mystery" says it twice). */}
+          {t.genre.toLowerCase() !== t.title.toLowerCase() && (
+            <Badge variant="secondary" className="px-1.5">
+              {t.genre}
+            </Badge>
+          )}
           <span>{t.scenes} scenes</span>
         </div>
-        <CardTitle className="text-lg">{t.title}</CardTitle>
+        <CardTitle className="font-heading text-xl font-normal">{t.title}</CardTitle>
         <CardDescription>{t.description}</CardDescription>
       </CardHeader>
     </Card>

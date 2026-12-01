@@ -138,7 +138,7 @@ export function AssetsTab({ story, update, projectBytes, confirm, onAdd, assetMe
                     onClick={() =>
                       confirm({
                         title: `Delete ${key}?`,
-                        action: "Delete asset",
+                        action: "Delete asset", destructive: true,
                         body: used(k.group, key) ? `${used(k.group, key)} scene(s) use it and will lose it.` : "No scene uses it.",
                         run: () => update((s) => deleteAsset(s, k.group, key)),
                       })
