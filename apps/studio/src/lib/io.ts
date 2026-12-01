@@ -33,6 +33,8 @@ export function importStory(text: string, origin?: string): ImportResult {
   const diagnostics = validate(loaded.story);
   const broken = diagnostics.find((d) => d.code === "E000");
   if (broken) return { ok: false, message: `This file does not look like a Grimoire story (${broken.message.replace(/^story is structurally malformed: /, "")}).` };
+  const badTheme = diagnostics.find((d) => d.code === "E012");
+  if (badTheme) return { ok: false, message: `The story's theme was refused: ${badTheme.message}.` };
   const story = loaded.story;
   if (Object.keys(story.nodes).length === 0) return { ok: false, message: "The story has no scenes." };
   const colours = badColours(story);

@@ -35,6 +35,11 @@ export function shapeProblems(story: unknown): Diagnostic[] {
   else if (meta.start !== undefined && typeof meta.start !== "string") {
     bad("meta.start must be a string");
   }
+  if (isObj(meta) && meta.theme !== undefined && typeof meta.theme !== "string") {
+    if (!isObj(meta.theme) || Object.values(meta.theme).some((x) => typeof x !== "string")) {
+      bad("meta.theme must be a text label or an object of text fields");
+    }
+  }
   if (!isObj(variables)) bad("variables must be an object");
   else {
     for (const [k, d] of Object.entries(variables)) {

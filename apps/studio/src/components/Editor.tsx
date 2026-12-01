@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, BookOpen, Download, FileUp, Film, ImagePlus, Map as MapIcon, Maximize2, Minimize2, Play, Plus, Redo2, RotateCcw, Search, Settings2, Sparkles, Star, Trash2, Undo2, Users, Variable } from "lucide-react";
+import { ArrowLeft, BookOpen, Download, FileUp, Film, ImagePlus, Map as MapIcon, Maximize2, Minimize2, Play, Plus, Redo2, RotateCcw, Search, Settings2, Sparkles, Star, Trash2, Undo2, Palette, Users, Variable } from "lucide-react";
 import { toast } from "sonner";
 import { stats as engineStats, validate } from "@grimoire/engine";
 import type { Diagnostic, Id, Story } from "@grimoire/engine";
@@ -47,6 +47,7 @@ import type { ConfirmState } from "./Confirm";
 import { CastTab } from "./CastTab";
 import { AssetsTab } from "./AssetsTab";
 import { VariablesTab } from "./VariablesTab";
+import { ThemeTab } from "./ThemeTab";
 import { SceneEditor } from "./SceneEditor";
 import { SceneList } from "./SceneList";
 import { StoryGraph } from "./StoryGraph";
@@ -55,7 +56,7 @@ import { PreviewFrame } from "./PreviewFrame";
 import type { Update } from "./kit";
 
 /** Errors that would stop the player from running at all; the preview keeps the last good story past these. */
-const BLOCKING = new Set(["E000", "E001", "E002", "E011"]);
+const BLOCKING = new Set(["E000", "E001", "E002", "E011", "E012"]);
 /** iPad landscape (1024 px) can edit: teachers use tablets. */
 const MIN_WIDTH = 1024;
 
@@ -402,6 +403,9 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
           <TabsTrigger value="variables">
             <Variable /> Variables
           </TabsTrigger>
+          <TabsTrigger value="theme">
+            <Palette /> Theme
+          </TabsTrigger>
           <TabsTrigger value="map">
             <MapIcon /> Map
           </TabsTrigger>
@@ -448,6 +452,13 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
         <ScrollArea className="h-full">
           <div className="p-4">
             <VariablesTab story={story} update={update} />
+          </div>
+        </ScrollArea>
+      </TabsContent>
+      <TabsContent value="theme" className="min-h-0">
+        <ScrollArea className="h-full">
+          <div className="p-4">
+            <ThemeTab story={story} update={update} />
           </div>
         </ScrollArea>
       </TabsContent>

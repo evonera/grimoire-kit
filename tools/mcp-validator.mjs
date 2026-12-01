@@ -34,7 +34,7 @@ const TOOLS = [
   {
     name: "validate_story",
     description:
-      "Validate a Grimoire story (rules E001-E011, W001-W003). Pass `path` or an inline `story`. Returns diagnostics with code, severity, node and message.",
+      "Validate a Grimoire story (rules E001-E012, W001-W003). Pass `path` or an inline `story`. Returns diagnostics with code, severity, node and message.",
     inputSchema,
   },
   {
