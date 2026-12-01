@@ -29,7 +29,7 @@ export function Section({ title, action, children }: { title: string; action?: R
   return (
     <Card size="sm">
       <CardHeader>
-        <CardTitle>{title}</CardTitle>
+        <CardTitle className="text-lg">{title}</CardTitle>
         {action && <CardAction>{action}</CardAction>}
       </CardHeader>
       <CardContent className="grid gap-3">{children}</CardContent>

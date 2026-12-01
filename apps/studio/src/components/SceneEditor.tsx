@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, Play, Plus, Sparkles, Star, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, MoreHorizontal, Play, Plus, Sparkles, Star, Trash2, X } from "lucide-react";
 import type { Choice, Condition, Effect, Id, Node, Scalar, Story } from "@grimoire/engine";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -11,6 +11,7 @@ import { Switch } from "./ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "./ui/toggle-group";
 import { Counter, CommitInput, Empty, Field, Pick, Section } from "./kit";
 import { SnippetMenu } from "./SnippetMenu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import type { SnippetId } from "../lib/snippets";
 import type { Update } from "./kit";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
@@ -177,28 +178,37 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, onDelete,
         <Field label="Scene id" hint="Renaming rewrites every link to this scene." className="w-64">
           {(fid) => <CommitInput id={fid} validate="id" value={id} maxLength={LIMITS.name} onCommit={rename} />}
         </Field>
-        <div className="ml-auto flex flex-wrap gap-2">
-          {isStart ? (
-            <Badge variant="secondary" className="h-9 gap-1 px-3">
-              <Star className="size-3.5" /> Start scene
-            </Badge>
-          ) : (
-            <Button variant="outline" onClick={() => onSetStart(id)}>
-              <Star /> Make start
-            </Button>
-          )}
+        {isStart && (
+          <Badge variant="secondary" className="h-6 gap-1 rounded-md px-2 xl:mb-7">
+            <Star className="size-3.5" aria-hidden /> Start scene
+          </Badge>
+        )}
+        <div className="ml-auto flex gap-2 xl:pb-6">
           <Button variant="outline" onClick={() => onPlayFrom(id)}>
             <Play /> Play from this scene
           </Button>
           {onSnippet && <SnippetMenu at={id} onSnippet={onSnippet} label="Insert" size="default" />}
-          {onImprove && (
-            <Button variant="outline" onClick={onImprove} aria-label="Improve this scene with AI">
-              <Sparkles /> Improve with AI
-            </Button>
-          )}
-          <Button variant="outline" className="text-destructive" onClick={() => onDelete(id)} aria-label={`Delete scene ${id}`}>
-            <Trash2 /> Delete
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon" aria-label="More scene actions">
+                <MoreHorizontal />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-52">
+              <DropdownMenuItem disabled={isStart} onSelect={() => onSetStart(id)}>
+                <Star /> Set as start scene
+              </DropdownMenuItem>
+              {onImprove && (
+                <DropdownMenuItem onSelect={onImprove}>
+                  <Sparkles /> Improve with AI…
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onSelect={() => onDelete(id)}>
+                <Trash2 /> Delete scene… <DropdownMenuShortcut>Del</DropdownMenuShortcut>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
