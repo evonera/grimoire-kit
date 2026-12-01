@@ -115,7 +115,7 @@ export function ImproveDialog({ open, onOpenChange, story, id, onAccept }: { ope
             <div className="grid gap-3">
               <ul className="grid gap-1 rounded-md border p-2 text-sm" aria-label="Changes">
                 {sceneDiff(before, phase.node).map((d, i) => (
-                  <li key={i} className={cn("flex gap-2 rounded px-2 py-1", d.kind === "added" && "bg-emerald-500/10 text-emerald-200", d.kind === "removed" && "bg-red-500/10 text-red-200 line-through")}>
+                  <li key={i} className={cn("flex gap-2 rounded px-2 py-1", d.kind === "added" && "bg-success/10 text-success", d.kind === "removed" && "bg-destructive/10 text-destructive line-through")}>
                     <span className="sr-only">{d.kind === "added" ? "Added:" : d.kind === "removed" ? "Removed:" : "Unchanged:"}</span>
                     {d.kind === "added" ? <Plus className="mt-0.5 size-4 shrink-0" aria-hidden /> : d.kind === "removed" ? <Minus className="mt-0.5 size-4 shrink-0" aria-hidden /> : <span className="w-4 shrink-0" />}
                     <span>{d.text}</span>

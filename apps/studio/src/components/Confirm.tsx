@@ -7,6 +7,8 @@ export interface ConfirmState {
   body: ReactNode;
   action: string;
   run: () => void;
+  /** Deletes something: the action button is red, not the gold primary. */
+  destructive?: boolean;
 }
 
 /** One confirm dialog for every destructive action. Escape cancels. */
@@ -33,6 +35,7 @@ export function Confirm({ state, onClose }: { state: ConfirmState | null; onClos
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
+            variant={state?.destructive ? "destructive" : "default"}
             onClick={() => {
               state?.run();
               onClose();

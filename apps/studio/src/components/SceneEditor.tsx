@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, Play, Plus, Sparkles, Star, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, MoreHorizontal, Play, Plus, Sparkles, Star, Trash2, X } from "lucide-react";
 import type { Choice, Condition, Effect, Id, Node, Scalar, Story } from "@grimoire/engine";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -11,13 +11,15 @@ import { Switch } from "./ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "./ui/toggle-group";
 import { Counter, CommitInput, Empty, Field, Pick, Section } from "./kit";
 import { SnippetMenu } from "./SnippetMenu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "./ui/dropdown-menu";
+import { SceneDropdownItems } from "./SceneActions";
+import type { SceneAction } from "./SceneActions";
 import type { SnippetId } from "../lib/snippets";
 import type { Update } from "./kit";
-import type { ConfirmState } from "./Confirm";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
 import { LIMITS } from "../lib/limits";
 import { slugId } from "../lib/ids";
-import { addNode, declareMissing, defaultVar, exitTypeOf, incomingLinks, moveNodeStart, renameNode, setExit, updateNode } from "../lib/ops";
+import { addNode, declareMissing, defaultVar, exitTypeOf, renameNode, setExit, updateNode } from "../lib/ops";
 import type { ExitType } from "../lib/ops";
 import { hasGuidance } from "../lib/guidance";
 
@@ -32,12 +34,10 @@ interface Props {
   update: Update;
   onSelect: (id: Id) => void;
   onPlayFrom: (id: Id) => void;
-  confirm: (c: ConfirmState) => void;
-  deleteScene: (id: Id) => void;
+  /** This scene's actions, built once in the Editor (shared with the right-click menu). */
+  actions: SceneAction[];
   /** Opens AI art generation; the new backdrop is set on this scene. */
   onGenerateBackdrop?: () => void;
-  /** Opens "Improve this scene". */
-  onImprove?: () => void;
   /** Inserts a ready-made structure after this scene. */
   onSnippet?: (id: SnippetId) => void;
 }
@@ -119,7 +119,7 @@ function ConditionRow({ story, c, onChange, onRemove, n }: { story: Story; c: Co
   );
 }
 
-export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, deleteScene, onGenerateBackdrop, onImprove, onSnippet }: Props) {
+export function SceneEditor({ story, id, update, onSelect, onPlayFrom, actions, onGenerateBackdrop, onSnippet }: Props) {
   const [naming, setNaming] = useState<{ apply: (id: Id) => void } | null>(null);
   const [newName, setNewName] = useState("new_scene");
   const node = story.nodes[id];
@@ -155,29 +155,6 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
     onSelect(to);
   };
 
-  const requestDelete = () => {
-    const links = incomingLinks(story, id);
-    confirm({
-      title: `Delete scene "${id}"?`,
-      action: "Delete scene",
-      run: () => deleteScene(id),
-      body: links.length ? (
-        <div className="grid gap-2">
-          <p>These links point here and will turn into errors until you fix them:</p>
-          <ul className="list-disc pl-5">
-            {links.map((l, i) => (
-              <li key={i}>
-                {l.from} ({l.kind === "next" ? "next" : `choice ${(l.index ?? 0) + 1}`})
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : (
-        "Nothing links to this scene."
-      ),
-    });
-  };
-
   const fx = node.scene?.fx ?? [];
   const setScene = (patchScene: Partial<NonNullable<Node["scene"]>>) =>
     patch((n) => {
@@ -196,33 +173,39 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
 
   return (
     <div className="grid gap-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <Field label="Scene id" hint="Renaming rewrites every link to this scene." className="w-64">
+      <div className="grid gap-1.5">
+      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+        <Field
+          label="Scene id"
+          className="w-64"
+          aside={
+            isStart && (
+              <Badge variant="secondary" className="gap-1">
+                <Star className="size-3" aria-hidden /> Start scene
+              </Badge>
+            )
+          }
+        >
           {(fid) => <CommitInput id={fid} validate="id" value={id} maxLength={LIMITS.name} onCommit={rename} />}
         </Field>
-        <div className="ml-auto flex flex-wrap gap-2">
-          {isStart ? (
-            <Badge variant="secondary" className="h-9 gap-1 px-3">
-              <Star className="size-3.5" /> Start scene
-            </Badge>
-          ) : (
-            <Button variant="outline" onClick={() => update((s) => moveNodeStart(s, id))}>
-              <Star /> Make start
-            </Button>
-          )}
+        <div className="flex gap-2">
           <Button variant="outline" onClick={() => onPlayFrom(id)}>
             <Play /> Play from this scene
           </Button>
           {onSnippet && <SnippetMenu at={id} onSnippet={onSnippet} label="Insert" size="default" />}
-          {onImprove && (
-            <Button variant="outline" onClick={onImprove} aria-label="Improve this scene with AI">
-              <Sparkles /> Improve with AI
-            </Button>
-          )}
-          <Button id="delete-scene-button" variant="outline" className="text-destructive" onClick={requestDelete} aria-label={`Delete scene ${id}`}>
-            <Trash2 /> Delete
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon" aria-label="More scene actions">
+                <MoreHorizontal />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-52">
+              <SceneDropdownItems items={actions.filter((x) => x.key !== "play")} />
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
+      </div>
+      <p className="text-xs text-muted-foreground">Renaming rewrites every link to this scene.</p>
       </div>
 
       <Section
@@ -269,7 +252,7 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
                 onChange={(e) => patch((n) => ({ ...n, lines: n.lines.map((l, j) => (j === i ? { ...l, text: e.target.value } : l)) }), `line${i}`)}
               />
               <div className="flex items-center justify-end gap-2">
-                {(hasGuidance(line.text) || hasGuidance(line.speaker ? story.speakers?.[line.speaker]?.name : undefined)) && <span className="mr-auto text-xs text-amber-300">Replace the [guidance] with your words.</span>}
+                {(hasGuidance(line.text) || hasGuidance(line.speaker ? story.speakers?.[line.speaker]?.name : undefined)) && <span className="mr-auto text-xs text-warning">Replace the [guidance] with your words.</span>}
                 <Counter value={line.text} max={LIMITS.lineText} />
               </div>
             </div>
@@ -292,10 +275,9 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
       </Section>
 
       <Section title="Look and sound">
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 items-start gap-3">
           <Field label="Backdrop">
             {(fid) => (
-              <div className="grid gap-1">
                 <Pick id={fid} value={node.scene?.image ?? ""} onChange={(e) => setScene({ image: e.target.value })}>
                   <option value="">None</option>
                   {imageKeys(story).map((k) => (
@@ -303,12 +285,6 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
                   ))}
                   {node.scene?.image && !imageKeys(story).includes(node.scene.image) && <option value={node.scene.image}>{node.scene.image} (missing)</option>}
                 </Pick>
-                {onGenerateBackdrop && (
-                  <Button variant="ghost" size="sm" className="w-fit" onClick={onGenerateBackdrop} aria-label="Generate a backdrop with AI" title="Generate a backdrop with AI">
-                    <Sparkles /> Generate with AI
-                  </Button>
-                )}
-              </div>
             )}
           </Field>
           <Field label="Music">
@@ -334,6 +310,11 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
             )}
           </Field>
         </div>
+        {onGenerateBackdrop && (
+          <Button variant="outline" size="sm" className="w-fit" onClick={onGenerateBackdrop} aria-label="Generate a backdrop with AI">
+            <Sparkles /> Generate a backdrop with AI
+          </Button>
+        )}
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-muted-foreground">Effects</span>
           <ToggleGroup type="multiple" variant="outline" size="sm" aria-label="Effects" value={fx.filter((f) => BUILTIN_FX.includes(f))} onValueChange={(v) => setScene({ fx: [...v, ...fx.filter((f) => !BUILTIN_FX.includes(f))] })}>

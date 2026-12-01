@@ -9,8 +9,10 @@ import { SnippetMenu } from "./SnippetMenu";
 import type { SnippetId } from "../lib/snippets";
 import { cn } from "../lib/utils";
 import { Empty } from "./kit";
+import { SceneContextMenu } from "./SceneActions";
+import type { SceneActionsFor } from "./SceneActions";
 
-export function SceneList({ story, selected, onSelect, onAdd, onSnippet, diagnostics, guidance = [] }: { story: Story; selected: Id; onSelect: (id: Id) => void; onAdd: () => void; onSnippet: (id: SnippetId) => void; diagnostics: Diagnostic[]; guidance?: Id[] }) {
+export function SceneList({ story, selected, actions, onSelect, onAdd, onSnippet, diagnostics, guidance = [] }: { story: Story; selected: Id; actions: SceneActionsFor; onSelect: (id: Id) => void; onAdd: () => void; onSnippet: (id: SnippetId) => void; diagnostics: Diagnostic[]; guidance?: Id[] }) {
   const [q, setQ] = useState("");
   const status = useMemo(() => {
     const m = new Map<Id, "error" | "warning">();
@@ -53,6 +55,7 @@ export function SceneList({ story, selected, onSelect, onAdd, onSnippet, diagnos
             const first = story.nodes[id]?.lines[0]?.text ?? "";
             return (
               <li key={id}>
+                <SceneContextMenu id={id} actions={actions}>
                 <button
                   type="button"
                   onClick={() => onSelect(id)}
@@ -60,7 +63,7 @@ export function SceneList({ story, selected, onSelect, onAdd, onSnippet, diagnos
                   className={cn("flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent", id === selected && "bg-accent ring-1 ring-primary/60")}
                 >
                   <span
-                    className={cn("size-2 shrink-0 rounded-full", st === "error" ? "bg-red-500" : st === "warning" ? "bg-amber-400" : st === "guidance" ? "bg-amber-400/80" : "bg-emerald-500/70")}
+                    className={cn("size-2 shrink-0 rounded-full", st === "error" ? "bg-destructive" : st === "warning" ? "bg-warning" : st === "guidance" ? "bg-warning/80" : "bg-success/70")}
                     role="img"
                     aria-label={st === "error" ? "has errors" : st === "warning" ? "has warnings" : st === "guidance" ? "has [guidance] to replace" : "no problems"}
                     data-status={st ?? "ok"}
@@ -75,6 +78,7 @@ export function SceneList({ story, selected, onSelect, onAdd, onSnippet, diagnos
                     </Badge>
                   )}
                 </button>
+                </SceneContextMenu>
               </li>
             );
           })}

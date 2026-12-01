@@ -137,7 +137,7 @@ export function CastTab({ story, update, confirm, onGenerateSprite }: { story: S
               onClick={() =>
                 confirm({
                   title: `Delete ${sp.name}?`,
-                  action: "Delete speaker",
+                  action: "Delete speaker", destructive: true,
                   body: usage(id) ? `${usage(id)} line(s) use this speaker and will become narration.` : "No line uses this speaker.",
                   run: () => update((s) => deleteSpeaker(s, id)),
                 })

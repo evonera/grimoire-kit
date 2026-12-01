@@ -120,9 +120,18 @@
     repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.35) 0 2px, transparent 2px 72px),
     repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.3) 0 2px, transparent 2px 144px);
 }
+/* The circuit panel and its cards fill the upper middle of the art. The title, tagline and
+   Begin sit low, on the dark floor, so nothing crosses the panel at any width. */
+.gk-title {
+  justify-content: flex-end;
+  padding-bottom: clamp(40px, 6vh, 80px);
+}
+.gk-title__bg::after {
+  background: linear-gradient(to bottom, rgba(20, 18, 20, 0.15) 0%, rgba(20, 18, 20, 0.25) 45%, rgba(10, 9, 10, 0.88) 72%, rgba(10, 9, 10, 0.95) 100%);
+}
 .gk-title__name {
-  font-family: var(--dg-display);
-  font-weight: 700;
+  font-family: var(--gk-font-display);
+  font-weight: 400;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   text-shadow: 0 0 24px rgba(224, 123, 57, 0.4), 0 2px 0 #000;

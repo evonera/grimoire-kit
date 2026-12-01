@@ -193,7 +193,7 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
               <ol className="grid gap-1 rounded-md border bg-muted/40 p-3 text-sm" aria-live="polite" aria-label="Agent progress">
                 {log.map((l, i) => (
                   <li key={i} className="flex items-center gap-2">
-                    {l.includes("Fixing") ? <Wrench className="size-4 text-amber-400" /> : l.includes("Ready") ? <CheckCircle2 className="size-4 text-emerald-400" /> : <Loader2 className={`size-4 ${running && i === log.length - 1 ? "animate-spin motion-reduce:animate-none" : ""}`} />}
+                    {l.includes("Fixing") ? <Wrench className="size-4 text-warning" /> : l.includes("Ready") ? <CheckCircle2 className="size-4 text-success" /> : <Loader2 className={`size-4 ${running && i === log.length - 1 ? "animate-spin motion-reduce:animate-none" : ""}`} />}
                     {l}
                   </li>
                 ))}
@@ -222,7 +222,7 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
             )}
 
             {blocked && !running && !error && (
-              <p role="status" className="text-xs text-amber-300">
+              <p role="status" className="text-xs text-warning">
                 {left <= 0 ? `You reached this session's limit of ${client.spend.caps.story} ${capNoun("story", client.spend.caps.story)}.` : `Only ${left} story ${capNoun("story", left)} left this session, and one draft can use up to ${MAX_ROUNDS}.`} Reload the page to start a new session.
               </p>
             )}

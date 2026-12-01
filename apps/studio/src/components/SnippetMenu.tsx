@@ -5,7 +5,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { SNIPPETS } from "../lib/snippets";
 import type { SnippetId } from "../lib/snippets";
 
-const ICONS: Record<SnippetId, ReactNode> = {
+export const SNIPPET_ICONS: Record<SnippetId, ReactNode> = {
   dialogue: <MessagesSquare />,
   fork: <GitBranch />,
   gated: <Lock />,
@@ -35,7 +35,7 @@ export function SnippetMenu({ at, onEmpty, onSnippet, label = "Add", size = "sm"
         <DropdownMenuLabel className="text-xs text-muted-foreground">New scenes go after "{at}"; Dialogue exchange adds lines to it</DropdownMenuLabel>
         {SNIPPETS.map((s) => (
           <DropdownMenuItem key={s.id} onSelect={() => onSnippet(s.id)} className="items-start">
-            {ICONS[s.id]}
+            {SNIPPET_ICONS[s.id]}
             <span className="grid">
               <span className="font-medium">{s.label}</span>
               <span className="text-xs text-muted-foreground">{s.hint}</span>
