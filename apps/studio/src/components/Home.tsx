@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertCircle, Copy, FileUp, FolderOpen, GraduationCap, MoreHorizontal, Pencil, Sparkles, Trash2 } from "lucide-react";
+import { AlertCircle, BookOpen, ChevronDown, Copy, FileUp, FolderOpen, GraduationCap, Library, MoreHorizontal, Pencil, Plus, Settings2, Sparkles, Trash2 } from "lucide-react";
 import type { Story } from "@grimoire/engine";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
+import { ButtonGroup } from "./ui/button-group";
 import { Card, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "./ui/empty";
 import { Input } from "./ui/input";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "./ui/item";
@@ -46,7 +47,17 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
   const [draftOpen, setDraftOpen] = useState(false);
   const [quizOpen, setQuizOpen] = useState(false);
   const quizCard = useRef<HTMLDivElement>(null);
+  const newStoryBtn = useRef<HTMLButtonElement>(null);
+  // Focus goes back to whatever opened the quiz builder: the card, or the "New story" menu button.
+  const quizOpener = useRef<HTMLElement | null>(null);
+  const openQuiz = (from: HTMLElement | null) => {
+    quizOpener.current = from;
+    setQuizOpen(true);
+  };
   const { openSettings, client: ai } = useAi();
+
+  const starters = TEMPLATES.filter((t) => (STARTER_IDS as readonly string[]).includes(t.id));
+  const examples = TEMPLATES.filter((t) => !(STARTER_IDS as readonly string[]).includes(t.id));
 
   const create = async (story: Story, aiDrafted?: string) => {
     const p: Project = { id: newProjectId(), story, updatedAt: Date.now(), ...(aiDrafted ? { aiDrafted } : {}) };
@@ -80,14 +91,56 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto flex max-w-5xl flex-col gap-8 px-6 py-10">
-        <header className="grid gap-2">
-          <Badge variant="outline" className="w-fit gap-1.5 text-primary">
-            <Sparkles className="size-3.5" /> Grimoire Studio
-          </Badge>
-          <h1 className="font-heading text-4xl font-normal">Make a story game. No code.</h1>
-          <p className="max-w-2xl text-muted-foreground">
-            Pick a starting point, write scenes and choices, and watch it play beside you. Everything stays in this browser until you export a single <code>story.json</code>.
-          </p>
+        <header className="flex flex-wrap items-end gap-4">
+          <div className="grid min-w-0 flex-1 gap-2">
+            <h1 className="font-heading text-4xl font-normal">Make a story game. No code.</h1>
+            <p className="max-w-2xl text-muted-foreground">
+              Pick a starting point, write scenes and choices, and watch it play beside you. Everything stays in this browser until you export a single <code>story.json</code>.
+            </p>
+          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button ref={newStoryBtn}>
+                <Plus /> New story <ChevronDown />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-56">
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  <BookOpen /> From a starter
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  {starters.map((t) => (
+                    <DropdownMenuItem key={t.id} onSelect={() => void fromTemplate(t)}>
+                      {t.title}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  <Library /> From an example
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  {examples.map((t) => (
+                    <DropdownMenuItem key={t.id} onSelect={() => void fromTemplate(t)}>
+                      {t.title}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+              <DropdownMenuItem onSelect={() => openQuiz(newStoryBtn.current)}>
+                <GraduationCap /> Quiz builder…
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setDraftOpen(true)}>
+                <Sparkles /> Draft with AI…
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => file.current?.click()}>
+                <FileUp /> Import story.json…
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </header>
 
         {error && (
@@ -104,14 +157,30 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
             <h2 className="text-sm font-semibold">Draft with AI</h2>
             <p className="text-sm text-muted-foreground">Describe an idea and get a playable first draft, checked by the validator. Uses your own Gemini key{ai.status.fake ? " (fake AI is on: no key, no cost)" : ""}.</p>
           </div>
-          <div className="flex shrink-0 gap-2">
-            <Button variant="outline" size="sm" onClick={openSettings}>
-              AI settings
-            </Button>
-            <Button size="sm" onClick={() => setDraftOpen(true)}>
+          <ButtonGroup className="shrink-0">
+            <Button size="sm" variant="outline" onClick={() => setDraftOpen(true)}>
               <Sparkles /> Draft with AI
             </Button>
-          </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="icon-sm" variant="outline" aria-label="AI options">
+                  <ChevronDown />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-56">
+                <DropdownMenuItem onSelect={openSettings}>
+                  <Settings2 /> AI settings…
+                </DropdownMenuItem>
+                {ai.status.fake ? (
+                  <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Fake AI is on: no key, no cost</DropdownMenuLabel>
+                ) : (
+                  <DropdownMenuItem onSelect={() => { location.search = "?ai=fake"; }}>
+                    <Sparkles /> Use fake AI (no key)
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </ButtonGroup>
         </Card>
 
         <section aria-labelledby="start-h" className="grid gap-3">
@@ -119,33 +188,29 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
             Start a new story
           </h2>
           <p className="-mt-1 text-sm text-muted-foreground">Starters are short stories full of <span className="font-mono text-xs text-primary">[bracketed]</span> guidance: replace it with your own words and the game is yours.</p>
-          <div className="grid grid-cols-1 items-start gap-3 min-[480px]:grid-cols-2 lg:grid-cols-4">
-            {TEMPLATES.filter((t) => (STARTER_IDS as readonly string[]).includes(t.id) && t.id !== "quiz").map((t) => (
-              <TemplateCard key={t.id} t={t} onPick={() => void fromTemplate(t)} />
-            ))}
-            {/* The quiz entries sit together: the builder first, then the Study quiz starter. */}
-            <Card ref={quizCard} size="sm" className="cursor-pointer gap-2 border border-dashed bg-transparent shadow-none ring-0 transition hover:border-primary/60" data-testid="quiz-builder" role="button" tabIndex={0} aria-label="Open the quiz builder" onClick={() => setQuizOpen(true)} onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  setQuizOpen(true);
-                }
-              }}>
-              <CardHeader>
-                <GraduationCap className="size-5 text-primary" />
-                <CardTitle>Quiz builder</CardTitle>
-                <CardDescription>For teachers: type or paste questions, set lives and a pass mark, get a playable quiz.</CardDescription>
-              </CardHeader>
-            </Card>
-            {TEMPLATES.filter((t) => t.id === "quiz").map((t) => (
-              <TemplateCard key={t.id} t={t} onPick={() => void fromTemplate(t)} />
+          <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-3">
+            {starters.map((t, i) => (
+              <TemplateCard key={t.id} t={t} spine={SPINES[i % SPINES.length]} onPick={() => void fromTemplate(t)} />
             ))}
           </div>
-          <h3 className="mt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Full examples to learn from</h3>
-          <div className="grid grid-cols-1 items-start gap-3 min-[480px]:grid-cols-2 lg:grid-cols-4">
-            {TEMPLATES.filter((t) => !(STARTER_IDS as readonly string[]).includes(t.id)).map((t) => (
-              <TemplateCard key={t.id} t={t} onPick={() => void fromTemplate(t)} />
+          <Card ref={quizCard} size="sm" className="cursor-pointer flex-row items-center gap-4 px-4 transition hover:ring-primary/60 focus-visible:ring-2 focus-visible:ring-ring" data-testid="quiz-builder" role="button" tabIndex={0} aria-label="Open the quiz builder" onClick={() => openQuiz(quizCard.current)} onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                openQuiz(quizCard.current);
+              }
+            }}>
+            <GraduationCap className="size-6 shrink-0 text-primary" aria-hidden />
+            <div className="grid min-w-0 flex-1 gap-0.5">
+              <CardTitle className="text-lg">Quiz builder</CardTitle>
+              <CardDescription>For teachers: type or paste questions, set lives and a pass mark, get a playable quiz.</CardDescription>
+            </div>
+          </Card>
+          <h3 className="mt-3 text-sm font-semibold">Full examples to learn from</h3>
+          <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-3">
+            {examples.map((t, i) => (
+              <TemplateCard key={t.id} t={t} spine={SPINES[(i + 3) % SPINES.length]} onPick={() => void fromTemplate(t)} />
             ))}
-            <Card size="sm" className="cursor-pointer border border-dashed bg-transparent shadow-none ring-0 transition hover:border-primary/60" role="button" tabIndex={0} aria-label="Import story.json" onClick={() => file.current?.click()} onKeyDown={(e) => {
+            <Card size="sm" className="cursor-pointer border border-dashed bg-transparent shadow-none ring-0 transition hover:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring" role="button" tabIndex={0} aria-label="Import story.json" onClick={() => file.current?.click()} onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
                   file.current?.click();
@@ -275,18 +340,22 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
         </DialogContent>
       </Dialog>
       <Confirm state={confirm} onClose={() => setConfirm(null)} />
-      <QuizBuilderDialog open={quizOpen} onOpenChange={setQuizOpen} returnFocus={quizCard} onCreate={(story) => void create(story)} />
+      <QuizBuilderDialog open={quizOpen} onOpenChange={setQuizOpen} returnFocus={quizOpener} onCreate={(story) => void create(story)} />
       <DraftDialog open={draftOpen} onOpenChange={setDraftOpen} onCreate={(story, by) => void create(story, by)} />
     </div>
   );
 }
 
+/** Book-spine colours for the template cards, from the theme's chart tokens. */
+const SPINES = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)", "var(--destructive)"];
+
 /** A template card: cover, genre, scene count and a one-line pitch. Enter and Space open it. */
-function TemplateCard({ t, onPick }: { t: Template; onPick: () => void }) {
+function TemplateCard({ t, spine, onPick }: { t: Template; spine?: string; onPick: () => void }) {
   return (
     <Card
       size="sm"
-      className="group cursor-pointer gap-0 py-0 transition hover:ring-primary/60 focus-visible:ring-2 focus-visible:ring-ring"
+      className="group cursor-pointer gap-0 border-l-4 py-0 transition hover:ring-primary/60 focus-visible:ring-2 focus-visible:ring-ring"
+      style={{ borderLeftColor: spine }}
       data-testid={`template-${t.id}`}
       role="button"
       tabIndex={0}
@@ -307,7 +376,7 @@ function TemplateCard({ t, onPick }: { t: Template; onPick: () => void }) {
           </Badge>
           <span>{t.scenes} scenes</span>
         </div>
-        <CardTitle>{t.title}</CardTitle>
+        <CardTitle className="text-lg">{t.title}</CardTitle>
         <CardDescription>{t.description}</CardDescription>
       </CardHeader>
     </Card>
