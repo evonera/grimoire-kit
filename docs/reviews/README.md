@@ -23,6 +23,8 @@ The model of the other sessions is not written in their reports, so it is not st
 | [final-judge-audit.md](final-judge-audit.md) | whole repo, main at 9312f35 | Judge-style audit of the live site, real browser | Opus 5.5 | about 31/50, video missing | 7 broken items, top 10 moves | PR `judge-audit-fixes` (fake AI, Escape, header, torch gate, landing, headers, README, write-up, quiz backdrop) |
 | [review-pr27-code.md](review-pr27-code.md) | #27 judge-audit fixes, head 5bdf801 | Code review | not recorded | Approve with one small change | 1 major, 4 minor, 3 nit | Fix round on PR #27 (stale write-up line, line counts, diagram, KIRO.md entry, cap stated in the Draft dialog) |
 | [audit-pr27-ux-security.md](audit-pr27-ux-security.md) | #27, head 5bdf801 | UX and security audit, real browser | Opus 5.5 | Changes needed (small) | 2 major, 7 minor, 2 nit | Fix round on PR #27 (fake story body follows the idea, fake requests free, title backdrop above the art, focus returns, toolbar wraps at 320 px) |
+| [review-pr29-code.md](review-pr29-code.md) | #29 UI theme "Ink and candle", head a965426 | Code review | not recorded | Approve with small changes | 0 blocker, 2 major, 5 minor, 3 nit | Fix round on PR #29 (always-mounted guidance summary, menubar focus return, scene menu from one action list, Delete-in-menu test, `span` in button) |
+| [audit-pr29-ux.md](audit-pr29-ux.md) | #29, head a965426 | UX, design and accessibility audit, real browser | Opus 5.5 | Merge after the 3 majors | 3 major, 6 minor, 3 nit | Fix round on PR #29 (no faux bold, no card stripes or doubled genre, IM Fell in both games, red delete confirm, scene panel alignment, landing card, Dungeon title clear of the panel) |
 
 Findings that mattered most:
 
