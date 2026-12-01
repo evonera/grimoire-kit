@@ -201,7 +201,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
             }}>
             <GraduationCap className="size-6 shrink-0 text-primary" aria-hidden />
             <div className="grid min-w-0 flex-1 gap-0.5">
-              <CardTitle className="font-heading text-xl font-normal">Quiz builder</CardTitle>
+              <CardTitle className="font-heading text-xl! font-normal">Quiz builder</CardTitle>
               <CardDescription>For teachers: type or paste questions, set lives and a pass mark, get a playable quiz.</CardDescription>
             </div>
           </Card>
@@ -375,7 +375,7 @@ function TemplateCard({ t, onPick }: { t: Template; onPick: () => void }) {
           )}
           <span>{t.scenes} scenes</span>
         </div>
-        <CardTitle className="font-heading text-xl font-normal">{t.title}</CardTitle>
+        <CardTitle className="font-heading text-xl! font-normal">{t.title}</CardTitle>
         <CardDescription>{t.description}</CardDescription>
       </CardHeader>
     </Card>

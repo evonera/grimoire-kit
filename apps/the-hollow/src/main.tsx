@@ -23,6 +23,8 @@ const hollowTheme = {
   "--gk-muted": "rgba(230, 223, 204, 0.78)",
   "--gk-font": "Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, serif",
   "--gk-font-display": "'IM Fell English', Baskerville, 'Baskerville Old Face', 'Hoefler Text', Garamond, serif",
+  // hollow.css draws the title, name tag and endings with --hl-display; point it at the same face.
+  "--hl-display": "'IM Fell English', Baskerville, 'Baskerville Old Face', 'Hoefler Text', Garamond, serif",
   // IM Fell has one weight: bold labels (the name tag) stay at 400 instead of a smeared fake bold.
   fontSynthesisWeight: "none",
 };
