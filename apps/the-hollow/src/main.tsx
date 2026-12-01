@@ -3,12 +3,16 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import { GrimoirePlayer } from "@grimoire/ui";
 import "@grimoire/ui/theme.css";
+import "@fontsource/im-fell-english/400.css";
 import "./hollow.css";
 import { Hud } from "./Hud.tsx";
 import story from "../story.json";
 import type { Story } from "@grimoire/engine";
 
-/** Navy, amber and bone. System font stacks only (no web fonts). */
+/**
+ * Navy, amber and bone. Text uses system font stacks. Titles use the kit's one web font,
+ * IM Fell English (self-hosted, roman 400 only), so all three apps share a display face.
+ */
 const hollowTheme = {
   "--gk-bg": "#0b1020",
   "--gk-text": "#e6dfcc",
@@ -18,7 +22,9 @@ const hollowTheme = {
   "--gk-choice-text": "#e6dfcc",
   "--gk-muted": "rgba(230, 223, 204, 0.78)",
   "--gk-font": "Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, serif",
-  "--gk-font-display": "Baskerville, 'Baskerville Old Face', 'Hoefler Text', Garamond, 'Times New Roman', serif",
+  "--gk-font-display": "'IM Fell English', Baskerville, 'Baskerville Old Face', 'Hoefler Text', Garamond, serif",
+  // IM Fell has one weight: bold labels (the name tag) stay at 400 instead of a smeared fake bold.
+  fontSynthesisWeight: "none",
 };
 
 const root = document.getElementById("root");

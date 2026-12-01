@@ -77,7 +77,8 @@ export function landingHtml(apps = APPS) {
           <img src="img/${esc(a.shot)}" width="1280" height="800" alt="${esc(a.alt ?? `Title screen of ${a.name}`)}" loading="lazy" />
           <span class="text">
             <span class="name">${esc(a.name)}</span>
-            <span class="blurb">${esc(a.blurb)}</span>
+            <span class="blurb">${esc(a.blurb)}</span>${cls === "lead" ? `
+            <span class="go">Open the Studio</span>` : ""}
           </span>
         </a>
       </li>`;
@@ -104,7 +105,7 @@ export function landingHtml(apps = APPS) {
       * { box-sizing: border-box; }
       body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--fg); font: 1rem/1.55 system-ui, sans-serif; }
       main { max-width: 64rem; margin: 0 auto; padding: 3.5rem 1.25rem 2.5rem; }
-      .hero { max-width: 40rem; margin: 0 0 3rem; padding-left: 1.25rem; border-left: 1px solid var(--line); animation: rise 400ms ease-out both; }
+      .hero { max-width: 40rem; margin: 0 0 3rem; animation: rise 400ms ease-out both; }
       h1 { font: 400 clamp(2.75rem, 7vw, 4.5rem)/1 var(--display); margin: 0 0 .75rem; letter-spacing: -0.01em; }
       p { margin: 0 0 1.25rem; color: var(--muted); }
       p.tag { color: var(--fg); margin-bottom: 1rem; }
@@ -121,7 +122,8 @@ export function landingHtml(apps = APPS) {
       .card:focus-visible, .btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
       img { display: block; width: 100%; height: auto; }
       .text { display: block; padding: .9rem 1.1rem 1.1rem; }
-      li.lead .text { align-self: center; padding: 1.5rem 1.75rem; }
+      li.lead .text { align-self: start; padding: 1.75rem 1.75rem 1.5rem; }
+      .go { display: inline-block; margin-top: 1rem; color: var(--gold); font-weight: 600; }
       .name { display: block; font: 400 1.5rem/1.2 var(--display); margin-bottom: .25rem; }
       li.lead .name { font-size: 2rem; }
       .blurb { display: block; color: var(--muted); }

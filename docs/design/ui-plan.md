@@ -207,6 +207,7 @@ File                     Edit                    Scene                         A
 - "Insert structure ▸" is a `MenubarSub` fed by the same `SNIPPETS` array as `SnippetMenu`. Reuse the array and the `ICONS` map. Do not copy them.
 - Show only shortcuts the editor really handles (`Editor.tsx:290-311`): Ctrl K, Ctrl Z, Shift Ctrl Z / Ctrl Y, Delete. Use `MenubarShortcut`. Do not add new key bindings on freeze day.
 - The `File ▾` DropdownMenu and the duplicate Export item go away (V11, V12).
+- Owner ruling (PR #29 fix round, audit finding 5): "Export story.json" stays in both places, in the File menu (so the menu is complete) and as the one primary header button.
 - The AI button keeps its `aria-label` text, "AI settings (fake AI on)", on the "AI settings…" item, so the audits' wording still holds.
 
 Scene panel, after M4. One row: `▶ Play from this scene` (outline), `Insert ▾` (existing SnippetMenu), and a
