@@ -663,7 +663,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
                 </Card>
                 {blocking ? <p className="text-xs text-warning">Preview shows your last working version. Fix the errors below to update it.</p> : <p className="text-xs text-muted-foreground">The preview restarts when you edit.</p>}
                 <Separator />
-                <ValidatorPanel diagnostics={diagnostics} stats={stats} onSelect={selectAndShow} guidance={guidance} />
+                <ValidatorPanel diagnostics={diagnostics} stats={stats} onSelect={selectAndShow} guidance={guidance} compact={width < 1280} />
               </aside>
             </ResizablePanel>
           </ResizablePanelGroup>

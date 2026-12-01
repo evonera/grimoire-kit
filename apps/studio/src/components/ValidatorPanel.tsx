@@ -1,35 +1,25 @@
-import { AlertTriangle, CheckCircle2, PenLine, XCircle } from "lucide-react";
+import { useState } from "react";
+import { AlertTriangle, CheckCircle2, ListChecks, PenLine, XCircle } from "lucide-react";
 import type { Diagnostic, Id, Stats } from "@grimoire/engine";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { Badge } from "./ui/badge";
+import { Button } from "./ui/button";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "./ui/sheet";
 import { ScrollArea } from "./ui/scroll-area";
 import { cn } from "../lib/utils";
 
-export function ValidatorPanel({ diagnostics, stats, onSelect, guidance = [] }: { diagnostics: Diagnostic[]; stats: Stats; onSelect: (id: Id) => void; guidance?: Id[] }) {
+/**
+ * Status, stats and the list of problems. `compact` (narrow windows) keeps the status and stats
+ * in place and moves the list into a side sheet, so the preview keeps its height.
+ */
+export function ValidatorPanel({ diagnostics, stats, onSelect, guidance = [], compact = false }: { diagnostics: Diagnostic[]; stats: Stats; onSelect: (id: Id) => void; guidance?: Id[]; compact?: boolean }) {
+  const [sheetOpen, setSheetOpen] = useState(false);
   const errors = diagnostics.filter((d) => d.severity === "error");
   const warnings = diagnostics.filter((d) => d.severity === "warning");
   const ready = errors.length === 0;
-  return (
-    <section aria-label="Validator" className="flex min-h-0 flex-1 flex-col gap-3">
-      <Alert
-        role="status"
-        data-testid="validator-state"
-        data-state={ready ? "ready" : "errors"}
-        className={cn(ready ? "border-success/40 bg-success/10 text-success" : "border-destructive/40 bg-destructive/10 text-destructive")}
-      >
-        {ready ? <CheckCircle2 /> : <XCircle />}
-        <AlertTitle>{ready ? "Ready to play" : `${errors.length} error${errors.length > 1 ? "s" : ""} to fix`}</AlertTitle>
-        {warnings.length > 0 && <AlertDescription>{warnings.length} warning{warnings.length > 1 ? "s" : ""} to look at</AlertDescription>}
-      </Alert>
-      <div className="flex flex-wrap gap-1.5 text-xs">
-        <Badge variant="secondary">{stats.nodeCount} scenes</Badge>
-        <Badge variant="secondary">
-          {stats.endingCount} {stats.endingCount === 1 ? "ending" : "endings"}
-        </Badge>
-        <Badge variant="secondary">{stats.wordCount} words</Badge>
-        <Badge variant="secondary">about {Math.max(1, Math.round(stats.estimatedMinutes))} min</Badge>
-      </div>
-      <ScrollArea className="min-h-0 flex-1">
+  const count = errors.length + warnings.length;
+  const list = (pick: (id: Id) => void) => (
+    <>
         {guidance.length > 0 && (
           <div data-testid="guidance" className="mb-2 grid gap-1 rounded-md border border-warning/40 bg-warning/5 p-2 pr-3">
             <p className="flex gap-2 text-sm text-warning">
@@ -39,7 +29,7 @@ export function ValidatorPanel({ diagnostics, stats, onSelect, guidance = [] }: 
             <ul className="flex flex-wrap gap-1 pl-6">
               {guidance.map((id) => (
                 <li key={id}>
-                  <button type="button" className="rounded px-1.5 py-0.5 font-mono text-xs text-warning hover:bg-accent" onClick={() => onSelect(id)} aria-label={`Open ${id}: it still has [guidance]`}>
+                  <button type="button" className="rounded px-1.5 py-0.5 font-mono text-xs text-warning hover:bg-accent" onClick={() => pick(id)} aria-label={`Open ${id}: it still has [guidance]`}>
                     {id}
                   </button>
                 </li>
@@ -64,7 +54,7 @@ export function ValidatorPanel({ diagnostics, stats, onSelect, guidance = [] }: 
             return (
               <li key={i}>
                 {d.nodeId ? (
-                  <button type="button" className="flex w-full gap-2 rounded-md px-2 py-1.5 hover:bg-accent" onClick={() => onSelect(d.nodeId as Id)} aria-label={`${d.severity} ${d.code} in ${d.nodeId}: ${d.message}`}>
+                  <button type="button" className="flex w-full gap-2 rounded-md px-2 py-1.5 hover:bg-accent" onClick={() => pick(d.nodeId as Id)} aria-label={`${d.severity} ${d.code} in ${d.nodeId}: ${d.message}`}>
                     {body}
                   </button>
                 ) : (
@@ -75,7 +65,46 @@ export function ValidatorPanel({ diagnostics, stats, onSelect, guidance = [] }: 
           })}
           {diagnostics.length === 0 && <li className="px-2 py-1 text-sm text-muted-foreground">No problems found.</li>}
         </ul>
-      </ScrollArea>
+    </>
+  );
+  return (
+    <section aria-label="Validator" className="flex min-h-0 flex-1 flex-col gap-3">
+      <Alert
+        role="status"
+        data-testid="validator-state"
+        data-state={ready ? "ready" : "errors"}
+        className={cn(ready ? "border-success/40 bg-success/10 text-success" : "border-destructive/40 bg-destructive/10 text-destructive")}
+      >
+        {ready ? <CheckCircle2 /> : <XCircle />}
+        <AlertTitle>{ready ? "Ready to play" : `${errors.length} error${errors.length > 1 ? "s" : ""} to fix`}</AlertTitle>
+        {warnings.length > 0 && <AlertDescription>{warnings.length} warning{warnings.length > 1 ? "s" : ""} to look at</AlertDescription>}
+      </Alert>
+      <div className="flex flex-wrap gap-1.5 text-xs">
+        <Badge variant="secondary">{stats.nodeCount} scenes</Badge>
+        <Badge variant="secondary">
+          {stats.endingCount} {stats.endingCount === 1 ? "ending" : "endings"}
+        </Badge>
+        <Badge variant="secondary">{stats.wordCount} words</Badge>
+        <Badge variant="secondary">about {Math.max(1, Math.round(stats.estimatedMinutes))} min</Badge>
+      </div>
+      {compact ? (
+        <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+          <SheetTrigger asChild>
+            <Button variant="outline" size="sm" className="w-fit">
+              <ListChecks /> {count ? `Show ${count} problem${count > 1 ? "s" : ""}` : guidance.length ? `Show ${guidance.length} scene${guidance.length > 1 ? "s" : ""} with [guidance]` : "Show problems"}
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="right" className="w-[min(420px,90vw)] gap-0 sm:max-w-none">
+            <SheetHeader>
+              <SheetTitle>Problems</SheetTitle>
+              <SheetDescription>Pick one to open its scene.</SheetDescription>
+            </SheetHeader>
+            <ScrollArea className="min-h-0 flex-1 px-4 pb-4">{list((id) => { setSheetOpen(false); onSelect(id); })}</ScrollArea>
+          </SheetContent>
+        </Sheet>
+      ) : (
+        <ScrollArea className="min-h-0 flex-1">{list(onSelect)}</ScrollArea>
+      )}
     </section>
   );
 }
