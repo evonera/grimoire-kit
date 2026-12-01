@@ -7,20 +7,22 @@
            3. components built only from tokens */
 
 :root {
-  --gk-bg: #1a1a2e;
-  --gk-text: #e8e8e8;
-  --gk-accent: #c9a227;
+  /* Defaults: blue-black ink, paper text, one candle-gold accent. */
+  --gk-bg: oklch(0.17 0.025 268);
+  --gk-text: oklch(0.93 0.02 85);
+  --gk-accent: oklch(0.80 0.13 82);
   --gk-panel: rgba(10, 10, 20, 0.85);
   --gk-choice-bg: rgba(255, 255, 255, 0.07);
-  --gk-choice-text: #e8e8e8;
+  --gk-choice-text: oklch(0.93 0.02 85);
   --gk-font: system-ui, sans-serif;
   --gk-font-display: var(--gk-font);
 
   /* Every one has a default, so old themes keep working. */
   --gk-choice-hover-bg: rgba(255, 255, 255, 0.16);
-  --gk-muted: rgba(232, 232, 232, 0.65);
-  --gk-focus: #ffffff;
-  --gk-radius: 8px;
+  --gk-muted: oklch(0.72 0.03 265);
+  /* --gk-focus has no default here: the ring falls back to the accent where it is drawn,
+     so a theme's own accent (set inline on .gk-player) is used. */
+  --gk-radius: 6px;
   --gk-gap: 12px;
   --gk-content-width: 920px;
 }
@@ -504,7 +506,7 @@ body {
 .gk-player button:focus-visible,
 .gk-player input:focus-visible,
 .gk-player [tabindex]:focus-visible {
-  outline: 2px solid var(--gk-focus);
+  outline: 2px solid var(--gk-focus, var(--gk-accent));
   outline-offset: 2px;
 }
 .gk-player .gk-sheet:focus,
