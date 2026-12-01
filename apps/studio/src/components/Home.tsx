@@ -84,7 +84,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
           <Badge variant="outline" className="w-fit gap-1.5 text-primary">
             <Sparkles className="size-3.5" /> Grimoire Studio
           </Badge>
-          <h1 className="text-3xl font-semibold tracking-tight">Make a story game. No code.</h1>
+          <h1 className="font-heading text-4xl font-normal">Make a story game. No code.</h1>
           <p className="max-w-2xl text-muted-foreground">
             Pick a starting point, write scenes and choices, and watch it play beside you. Everything stays in this browser until you export a single <code>story.json</code>.
           </p>
@@ -301,8 +301,8 @@ function TemplateCard({ t, onPick }: { t: Template; onPick: () => void }) {
     >
       <img src={`${import.meta.env.BASE_URL}${t.cover}`} alt="" className="h-24 w-full object-cover" />
       <CardHeader className="gap-1 py-3">
-        <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-          <Badge variant="secondary" className="px-1.5 text-[10px]">
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Badge variant="secondary" className="px-1.5">
             {t.genre}
           </Badge>
           <span>{t.scenes} scenes</span>
