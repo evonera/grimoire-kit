@@ -13,6 +13,7 @@ import { Empty, Section } from "./kit";
 import type { Update } from "./kit";
 import type { ConfirmState } from "./Confirm";
 import { LIMITS } from "../lib/limits";
+import { fmtBytes } from "../lib/utils";
 import type { AssetKind } from "../lib/limits";
 import { readAssetFile } from "../lib/assetFiles";
 import { deleteAsset } from "../lib/ops";
@@ -33,7 +34,7 @@ const KINDS: Kind[] = [
   { kind: "sfx", group: "sfx", title: "Sound effects", accept: ".mp3,.ogg", rule: "MP3 or OGG. Up to 3 MB." },
 ];
 
-const fmt = (n: number) => (n < 1024 * 1024 ? `${(n / 1024).toFixed(0)} KB` : `${(n / 1024 / 1024).toFixed(2)} MB`);
+const fmt = fmtBytes;
 const approxBytes = (url: string) => (url.startsWith("data:") ? Math.round(((url.length - url.indexOf(",") - 1) * 3) / 4) : 0);
 
 export function AssetsTab({ story, update, projectBytes, confirm, onAdd, assetMeta = {}, onGenerate }: { story: Story; update: Update; projectBytes: number; confirm: (c: ConfirmState) => void; onAdd: (kind: AssetKind, name: string, dataUrl: string) => void; assetMeta?: Record<string, AssetMeta>; onGenerate?: (kind: "backdrop" | "sprite") => void }) {
@@ -71,7 +72,7 @@ export function AssetsTab({ story, update, projectBytes, confirm, onAdd, assetMe
       <div className="grid gap-2">
         <div className="flex items-center justify-between text-sm">
           <span className="text-muted-foreground">Uploads are stored inside the story, so one exported <code>story.json</code> holds everything.</span>
-          <span className="tabular-nums">{fmt(projectBytes)} of 8 MB</span>
+          <span className="tabular-nums">{fmt(projectBytes)} of {fmt(LIMITS.projectMax)}</span>
         </div>
         <Progress aria-label="Project size" value={Math.min(100, (projectBytes / LIMITS.projectMax) * 100)} className="h-1.5" />
         <p className="text-xs text-muted-foreground">It warns at 4 MB and stops at 8 MB.</p>

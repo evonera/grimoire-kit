@@ -128,7 +128,7 @@ export function landingHtml(apps = APPS) {
       li.lead .name { font-size: 2rem; }
       .blurb { display: block; color: var(--muted); }
       footer { margin-top: 2.5rem; color: var(--muted); font-size: .875rem; }
-      footer a { color: var(--gold); }
+      footer a { color: var(--gold); display: inline-flex; align-items: center; min-height: 44px; padding: 0 .25rem; margin-left: -.25rem; }
       @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
       @media (max-width: 40rem) { ul { grid-template-columns: 1fr; } li.lead .card { grid-template-columns: 1fr; } li.lead .text { padding: .9rem 1.1rem 1.1rem; } }
       @media (prefers-reduced-motion: reduce) { .hero { animation: none; } }

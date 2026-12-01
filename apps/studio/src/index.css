@@ -150,3 +150,25 @@ body { overflow: hidden; }
     scroll-behavior: auto !important;
   }
 }
+
+/* Touch and narrow screens: every control is at least 44 px (WCAG 2.5.5, Apple HIG).
+   Desktop with a mouse keeps the compact 32-36 px sizes, which pass WCAG 2.5.8 (24 px). */
+@media (pointer: coarse), (max-width: 1023px) {
+  [data-slot="button"],
+  [data-slot="dropdown-menu-trigger"],
+  [data-slot="popover-trigger"],
+  [data-slot="menubar-trigger"],
+  [data-slot="tabs-trigger"],
+  [data-slot="dropdown-menu-item"],
+  [data-slot="menubar-item"],
+  [data-slot="select-trigger"],
+  [data-slot="input"] {
+    min-height: 44px;
+  }
+  [data-slot="tabs-list"] {
+    height: auto;
+  }
+  [data-size^="icon"] {
+    min-width: 44px;
+  }
+}

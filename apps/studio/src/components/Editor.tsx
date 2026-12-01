@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, BookOpen, Download, FileUp, Film, ImagePlus, Map as MapIcon, Maximize2, Minimize2, Play, Plus, Redo2, RotateCcw, Search, Settings2, Sparkles, Star, Trash2, Undo2, Users, Variable } from "lucide-react";
+import { ArrowLeft, BookOpen, Download, FileUp, Film, ImagePlus, ListTree, Map as MapIcon, Maximize2, Minimize2, MoreHorizontal, PenLine, Play, Plus, Redo2, RotateCcw, Search, Settings2, ShieldCheck, Sparkles, Star, Trash2, Undo2, Users, Variable } from "lucide-react";
 import { toast } from "sonner";
 import { stats as engineStats, validate } from "@grimoire/engine";
 import type { Diagnostic, Id, Story } from "@grimoire/engine";
@@ -20,7 +20,7 @@ import { SNIPPET_ICONS } from "./SnippetMenu";
 import { inMenu } from "../lib/keys";
 import { SceneMenubarItems } from "./SceneActions";
 import type { SceneActionsFor } from "./SceneActions";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { Input } from "./ui/input";
 import { Kbd } from "./ui/kbd";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
@@ -30,7 +30,7 @@ import { ScrollArea } from "./ui/scroll-area";
 import { Separator } from "./ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
-import { cn } from "../lib/utils";
+import { cn, fmtBytes } from "../lib/utils";
 import { putProject, stashProject } from "../lib/db";
 import type { Project } from "../lib/db";
 import { commit, initHistory, redo, undo } from "../lib/history";
@@ -59,7 +59,6 @@ const BLOCKING = new Set(["E000", "E001", "E002", "E011"]);
 /** iPad landscape (1024 px) can edit: teachers use tablets. */
 const MIN_WIDTH = 1024;
 
-const fmtMb = (n: number) => `${(n / 1024 / 1024).toFixed(2)} MB`;
 
 function useWidth(): number {
   const [w, setW] = useState(window.innerWidth);
@@ -140,6 +139,8 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
 
   const [selected, setSelected] = useState<Id>(() => firstSceneToShow(story));
   const [tab, setTab] = useState("scene");
+  // Phones and small tablets: one pane at a time (scenes, write, play, check).
+  const [pane, setPane] = useState<"scenes" | "write" | "play" | "check">("write");
   const [mapWide, setMapWide] = useState(false);
   const [pinned, setPinned] = useState<Id | null>(null);
   const [playKey, setPlayKey] = useState(0);
@@ -159,6 +160,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
   const { openSettings, client: ai } = useAi();
   const [saved, setSaved] = useState<"saved" | "saving">("saved");
   const width = useWidth();
+  const compact = width < MIN_WIDTH;
 
   const current = story.nodes[selected] ? selected : (Object.keys(story.nodes)[0] ?? story.meta.start);
 
@@ -229,6 +231,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
     setSelected(id);
     setTab("scene");
     setMapWide(false);
+    setPane("write");
   }, []);
 
   const addScene = () => {
@@ -255,6 +258,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
   const playFrom = (id: Id) => {
     setPinned(id);
     setPlayKey((k) => k + 1);
+    setPane("play");
   };
   // Scene actions live here so the menubar, the scene panel and the Delete key share one path.
   const setStart = (id: Id) => update((s) => moveNodeStart(s, id), undefined, `set ${id} as start`);
@@ -365,31 +369,10 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
     void saveNow().finally(onHome);
   };
 
-  if (width < MIN_WIDTH) {
-    return (
-      <div className="flex h-full flex-col">
-        <Empty className="flex-none">
-          <EmptyHeader>
-            <EmptyTitle>Open the Studio on a larger screen</EmptyTitle>
-            <EmptyDescription>
-              The editor needs at least {MIN_WIDTH}px of width. You can still play "{story.meta.title}" below.
-            </EmptyDescription>
-          </EmptyHeader>
-          <Button variant="outline" onClick={leave}>
-            <ArrowLeft /> Back to projects
-          </Button>
-        </Empty>
-        <div className="min-h-0 flex-1">
-          <PreviewFrame story={previewStory} playKey={playKey} title="Play your story" />
-        </div>
-      </div>
-    );
-  }
-
   const centre = (
-    <Tabs value={tab} onValueChange={(v) => { setTab(v); if (v === "map") setMapWide(true); }} className="h-full min-h-0 gap-0">
-      <div className="flex items-center justify-between gap-2 border-b px-4 py-2">
-        <TabsList>
+    <Tabs value={tab} onValueChange={(v) => { setTab(v); setMapWide(v === "map" && !compact); }} className="h-full min-h-0 gap-0">
+      <div className={cn("flex items-center justify-between gap-2 border-b py-2", compact ? "overflow-x-auto px-2" : "px-4")}>
+        <TabsList className={cn(compact && "w-full min-w-max")}>
           <TabsTrigger value="scene">
             <BookOpen /> Scene
           </TabsTrigger>
@@ -406,7 +389,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
             <MapIcon /> Map
           </TabsTrigger>
         </TabsList>
-        {tab === "map" && (
+        {tab === "map" && !compact && (
           <IconTip label={mapWide ? "Show the side panels" : "Give the map the whole window"}>
             <Button variant="outline" size="sm" onClick={() => setMapWide((w) => !w)} aria-pressed={mapWide}>
               {mapWide ? <Minimize2 /> : <Maximize2 />} {mapWide ? "Shrink" : "Expand"}
@@ -456,6 +439,202 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
       </TabsContent>
     </Tabs>
   );
+
+
+  const dialogs = (
+    <>
+      <datalist id="studio-vars">
+        {Object.keys(story.variables).map((v) => (
+          <option key={v} value={v} />
+        ))}
+      </datalist>
+
+      <GenerateDialog
+        open={gen !== null}
+        onOpenChange={(o) => !o && setGen(null)}
+        kind={gen?.kind ?? "backdrop"}
+        onAdd={(a) => {
+          const target = gen;
+          addAssetFile(a.kind, a.name, a.dataUrl, a.meta, (s, key) => {
+            if (target?.forScene && s.nodes[target.forScene]) {
+              const n = s.nodes[target.forScene]!;
+              return { ...s, nodes: { ...s.nodes, [target.forScene]: { ...n, scene: { ...(n.scene ?? {}), image: key } } } };
+            }
+            if (target?.forSpeaker && s.speakers?.[target.forSpeaker]) {
+              return { ...s, speakers: { ...s.speakers, [target.forSpeaker]: { ...s.speakers[target.forSpeaker]!, sprite: a.dataUrl } } };
+            }
+            return s;
+          });
+          toast.success(`Added ${a.name} (AI-made).`);
+        }}
+      />
+      <ImproveDialog
+        open={improveOpen}
+        onOpenChange={setImproveOpen}
+        story={story}
+        id={current}
+        onAccept={(node) => {
+          update((s) => ({ ...s, nodes: { ...s.nodes, [current]: node } }), undefined, `AI rewrite of ${current}`);
+          toast.success(`Updated ${current}. Ctrl+Z undoes it.`);
+        }}
+      />
+      <JumpPalette
+        open={jumpOpen}
+        onOpenChange={setJumpOpen}
+        story={story}
+        onPick={selectAndShow}
+        onAdd={addScene}
+        onMap={() => setTab("map")}
+        onExport={doExport}
+      />
+      <Dialog open={fullOpen} onOpenChange={setFullOpen}>
+        {/* Focus the dialog, not the first tabbable thing (the iframe): Escape then reaches Radix at once, and from inside the frame it arrives by postMessage. */}
+        <DialogContent className="flex h-[92vh] w-[96vw] max-w-none flex-col gap-2 p-3 sm:max-w-none" onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus(); }} onCloseAutoFocus={(e) => {
+            // The opener may be gone (the map fills the window and hides the preview pane); then try the button, else let Radix decide.
+            const back = [fullOpener.current, fullBtn.current].find((el) => el?.isConnected);
+            if (!back) return;
+            e.preventDefault();
+            back.focus();
+          }}>
+          <DialogHeader>
+            <DialogTitle>Play "{story.meta.title}"</DialogTitle>
+            <DialogDescription>The same player as the preview, at full size. Escape closes it.</DialogDescription>
+          </DialogHeader>
+          <div className="min-h-0 flex-1 overflow-hidden rounded-lg border">
+            <PreviewFrame story={previewStory} playKey={playKey} title="Story preview, full window" onEscape={() => setFullOpen(false)} />
+          </div>
+        </DialogContent>
+      </Dialog>
+      <Confirm state={confirmState} onClose={() => setConfirm(null)} />
+    </>
+  );
+
+  const previewTools = (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {pinned && <Badge variant="secondary">from "{pinned}"</Badge>}
+      {pinned && (
+        <Button size="sm" variant="ghost" onClick={() => { setPinned(null); setPlayKey((k) => k + 1); }}>
+          From start
+        </Button>
+      )}
+      <Button size="sm" variant="outline" onClick={() => setPlayKey((k) => k + 1)} aria-label="Restart preview">
+        <RotateCcw /> Restart
+      </Button>
+      <Button ref={fullBtn} size="sm" variant="outline" onClick={() => openFull(fullBtn.current)} aria-label="Play full window">
+        <Maximize2 /> Full window
+      </Button>
+    </div>
+  );
+
+  if (compact) {
+    const errors = diagnostics.filter((d) => d.severity === "error").length;
+    const panes = [
+      { id: "scenes", label: "Scenes", icon: <ListTree /> },
+      { id: "write", label: "Write", icon: <PenLine /> },
+      { id: "play", label: "Play", icon: <Play /> },
+      { id: "check", label: "Check", icon: <ShieldCheck /> },
+    ] as const;
+    return (
+      <div className="flex h-full flex-col" data-testid="editor-compact">
+        <header className="flex shrink-0 items-center gap-1.5 border-b px-2 py-1.5">
+          <Button variant="ghost" size="icon" onClick={leave} aria-label="Back to projects">
+            <ArrowLeft />
+          </Button>
+          <Input aria-label="Story title" className="h-9 min-w-0 flex-1 font-semibold" maxLength={LIMITS.name} value={story.meta.title} onChange={(e) => update((s) => ({ ...s, meta: { ...s.meta, title: e.target.value } }), "title")} />
+          <span role="status" data-testid="save-state" className="sr-only">
+            {saved === "saved" ? "Saved in this browser" : "Saving…"}
+          </span>
+          <span aria-hidden className={cn("size-2 shrink-0 rounded-full", saved === "saved" ? "bg-success" : "animate-pulse bg-warning")} title={saved === "saved" ? "Saved in this browser" : "Saving…"} />
+          <Button variant="ghost" size="icon" aria-label="Undo" disabled={h.past.length === 0} onClick={() => stepHistory("undo")}>
+            <Undo2 />
+          </Button>
+          <Button variant="ghost" size="icon" aria-label="Redo" disabled={h.future.length === 0} onClick={() => stepHistory("redo")}>
+            <Redo2 />
+          </Button>
+          <input ref={fileInput} type="file" tabIndex={-1} accept=".json,application/json" className="sr-only" aria-label="Import story.json" onChange={(e) => { void doImport(e.target.files?.[0]); e.target.value = ""; }} />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon" aria-label="Story menu">
+                <MoreHorizontal />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-60">
+              <DropdownMenuItem onSelect={() => setJumpOpen(true)}>
+                <Search /> Jump to scene…
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={addScene}>
+                <Plus /> Add empty scene
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={generateBackdrop}>
+                <ImagePlus /> Generate backdrop…
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={improve}>
+                <Sparkles /> Improve this scene…
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={openSettings}>
+                <Settings2 /> {`AI settings…${ai.status.fake ? " (fake AI on)" : ""}`}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => fileInput.current?.click()}>
+                <FileUp /> Import story.json…
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={doExport} disabled={sizeState === "over"}>
+                <Download /> Export story.json
+              </DropdownMenuItem>
+              <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Project size {fmtBytes(bytes)} of {fmtBytes(LIMITS.projectMax)}</DropdownMenuLabel>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </header>
+
+        <main className="min-h-0 flex-1">
+          <h1 className="sr-only">Grimoire Studio editor: {story.meta.title}</h1>
+          <div hidden={pane !== "scenes"} className="h-full">
+            <SceneList story={story} selected={current} actions={sceneActions} onSelect={selectAndShow} onAdd={addScene} onSnippet={addSnippet} diagnostics={diagnostics} guidance={guidance} />
+          </div>
+          <div hidden={pane !== "write"} className="h-full">
+            {centre}
+          </div>
+          <section hidden={pane !== "play"} aria-label="Live preview" className="flex h-full min-h-0 flex-col gap-2 p-2">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold">Live preview</h2>
+              {previewTools}
+            </div>
+            {blocking && <p className="text-xs text-warning">Preview shows your last working version. Fix the errors in Check to update it.</p>}
+            <div className="min-h-0 flex-1 overflow-hidden rounded-lg border" data-testid="preview-box">
+              <PreviewFrame story={previewStory} playKey={playKey} title="Story preview" />
+            </div>
+          </section>
+          <div hidden={pane !== "check"} className="h-full overflow-y-auto p-3">
+            <ValidatorPanel diagnostics={diagnostics} stats={stats} onSelect={selectAndShow} guidance={guidance} />
+          </div>
+        </main>
+
+        <nav aria-label="Editor panes" className="grid shrink-0 grid-cols-4 border-t bg-card pb-[env(safe-area-inset-bottom)]">
+          {panes.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              aria-current={pane === p.id ? "page" : undefined}
+              onClick={() => setPane(p.id)}
+              className={cn(
+                "relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [&_svg]:size-5",
+                pane === p.id && "text-primary hover:text-primary",
+              )}
+            >
+              {pane === p.id && <span aria-hidden className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-primary" />}
+              {p.icon}
+              <span>
+                {p.label}
+                {p.id === "check" && errors > 0 && <span className="ml-1 rounded-full bg-destructive px-1.5 text-[10px] text-white" aria-label={`${errors} errors`}>{errors}</span>}
+              </span>
+            </button>
+          ))}
+        </nav>
+        {dialogs}
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-full flex-col">
@@ -583,21 +762,21 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
         <div className="ml-auto flex items-center gap-2">
           <Popover>
             <PopoverTrigger asChild>
-              <button type="button" className="rounded-md px-1 py-1 hover:bg-accent" aria-label={`Project size ${fmtMb(bytes)}. Show details`}>
+              <button type="button" className="rounded-md px-1 py-1 hover:bg-accent" aria-label={`Project size ${fmtBytes(bytes)}. Show details`}>
                 <span data-testid="size-state" data-state={sizeState} className="flex items-center gap-2 xl:w-40">
                   {/* A plain bar (spans only): a <button> may hold phrasing content only. */}
                   <span aria-hidden className="relative hidden h-1.5 w-full overflow-hidden rounded-full bg-muted xl:block">
                     <span className={cn("block h-full bg-primary", sizeState === "warn" && "bg-warning", sizeState === "over" && "bg-destructive")} style={{ width: `${Math.min(100, (bytes / LIMITS.projectMax) * 100)}%` }} />
                   </span>
-                  <span className={cn("shrink-0 text-xs tabular-nums", sizeState === "ok" ? "text-muted-foreground" : sizeState === "warn" ? "text-warning" : "text-destructive")}>{fmtMb(bytes)}</span>
+                  <span className={cn("shrink-0 text-xs tabular-nums", sizeState === "ok" ? "text-muted-foreground" : sizeState === "warn" ? "text-warning" : "text-destructive")}>{fmtBytes(bytes)}</span>
                 </span>
               </button>
             </PopoverTrigger>
             <PopoverContent align="end" className="w-72 text-sm">
-              <p className="font-medium">Project size: {fmtMb(bytes)}</p>
+              <p className="font-medium">Project size: {fmtBytes(bytes)}</p>
               <Progress aria-label="Project size" value={Math.min(100, (bytes / LIMITS.projectMax) * 100)} className={cn("my-2 h-1.5", sizeState === "warn" && "[&>div]:bg-warning", sizeState === "over" && "[&>div]:bg-destructive")} />
               <p className="text-muted-foreground">
-                The Studio warns at {fmtMb(LIMITS.projectWarn)} and stops export at {fmtMb(LIMITS.projectMax)}. Images and sounds take most of the space.
+                The Studio warns at {fmtBytes(LIMITS.projectWarn)} and stops export at {fmtBytes(LIMITS.projectMax)}. Images and sounds take most of the space.
               </p>
               {sizeState !== "ok" && <p className={cn("mt-2", sizeState === "warn" ? "text-warning" : "text-destructive")}>{sizeState === "warn" ? "Getting large. Smaller images keep it fast." : "Too large to export. Remove or shrink some assets."}</p>}
             </PopoverContent>
@@ -643,20 +822,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
               <aside className="flex h-full min-h-0 flex-col gap-3 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
                   <h2 className="whitespace-nowrap text-sm font-semibold">Live preview</h2>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {pinned && <Badge variant="secondary">from "{pinned}"</Badge>}
-                    {pinned && (
-                      <Button size="sm" variant="ghost" onClick={() => { setPinned(null); setPlayKey((k) => k + 1); }}>
-                        From start
-                      </Button>
-                    )}
-                    <Button size="sm" variant="outline" onClick={() => setPlayKey((k) => k + 1)} aria-label="Restart preview">
-                      <RotateCcw /> Restart
-                    </Button>
-                    <Button ref={fullBtn} size="sm" variant="outline" onClick={() => openFull(fullBtn.current)} aria-label="Play full window">
-                      <Maximize2 /> Full window
-                    </Button>
-                  </div>
+                  {previewTools}
                 </div>
                 <Card className="shrink-0 overflow-hidden py-0" data-testid="preview-box">
                   <CardContent className="aspect-video min-h-[480px] w-full p-0">
@@ -672,69 +838,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
         )}
       </main>
 
-      <datalist id="studio-vars">
-        {Object.keys(story.variables).map((v) => (
-          <option key={v} value={v} />
-        ))}
-      </datalist>
-
-      <GenerateDialog
-        open={gen !== null}
-        onOpenChange={(o) => !o && setGen(null)}
-        kind={gen?.kind ?? "backdrop"}
-        onAdd={(a) => {
-          const target = gen;
-          addAssetFile(a.kind, a.name, a.dataUrl, a.meta, (s, key) => {
-            if (target?.forScene && s.nodes[target.forScene]) {
-              const n = s.nodes[target.forScene]!;
-              return { ...s, nodes: { ...s.nodes, [target.forScene]: { ...n, scene: { ...(n.scene ?? {}), image: key } } } };
-            }
-            if (target?.forSpeaker && s.speakers?.[target.forSpeaker]) {
-              return { ...s, speakers: { ...s.speakers, [target.forSpeaker]: { ...s.speakers[target.forSpeaker]!, sprite: a.dataUrl } } };
-            }
-            return s;
-          });
-          toast.success(`Added ${a.name} (AI-made).`);
-        }}
-      />
-      <ImproveDialog
-        open={improveOpen}
-        onOpenChange={setImproveOpen}
-        story={story}
-        id={current}
-        onAccept={(node) => {
-          update((s) => ({ ...s, nodes: { ...s.nodes, [current]: node } }), undefined, `AI rewrite of ${current}`);
-          toast.success(`Updated ${current}. Ctrl+Z undoes it.`);
-        }}
-      />
-      <JumpPalette
-        open={jumpOpen}
-        onOpenChange={setJumpOpen}
-        story={story}
-        onPick={selectAndShow}
-        onAdd={addScene}
-        onMap={() => setTab("map")}
-        onExport={doExport}
-      />
-      <Dialog open={fullOpen} onOpenChange={setFullOpen}>
-        {/* Focus the dialog, not the first tabbable thing (the iframe): Escape then reaches Radix at once, and from inside the frame it arrives by postMessage. */}
-        <DialogContent className="flex h-[92vh] w-[96vw] max-w-none flex-col gap-2 p-3 sm:max-w-none" onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus(); }} onCloseAutoFocus={(e) => {
-            // The opener may be gone (the map fills the window and hides the preview pane); then try the button, else let Radix decide.
-            const back = [fullOpener.current, fullBtn.current].find((el) => el?.isConnected);
-            if (!back) return;
-            e.preventDefault();
-            back.focus();
-          }}>
-          <DialogHeader>
-            <DialogTitle>Play "{story.meta.title}"</DialogTitle>
-            <DialogDescription>The same player as the preview, at full size. Escape closes it.</DialogDescription>
-          </DialogHeader>
-          <div className="min-h-0 flex-1 overflow-hidden rounded-lg border">
-            <PreviewFrame story={previewStory} playKey={playKey} title="Story preview, full window" onEscape={() => setFullOpen(false)} />
-          </div>
-        </DialogContent>
-      </Dialog>
-      <Confirm state={confirmState} onClose={() => setConfirm(null)} />
+      {dialogs}
     </div>
   );
 }

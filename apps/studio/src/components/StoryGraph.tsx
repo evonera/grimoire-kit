@@ -179,19 +179,9 @@ export function StoryGraph({ story, selected, actions, diagnostics, onSelect, on
               const b = byId.get(e.to);
               if (!a || !b) return null;
               const hot = e.from === selected || e.to === selected;
-              const mid = labelPos(a, b, e.back);
               return (
                 <g key={i} opacity={hot ? 1 : e.back ? 0.28 : 0.75}>
                   <path d={edgePath(a, b, e.back)} fill="none" style={{ stroke: hot ? "var(--primary)" : "var(--muted-foreground)" }} strokeWidth={hot ? 2 : 1.4} strokeDasharray={e.back || e.conditional ? "6 4" : undefined} markerEnd={hot ? "url(#g-arrow-hot)" : "url(#g-arrow)"} />
-                  {e.label && (hot || view.k > 1.15) && (
-                    <g transform={`translate(${mid.x} ${mid.y})`}>
-                      <rect x={-Math.min(66, clip(e.label, 20).length * 3.1 + 6)} y={-8} width={Math.min(132, clip(e.label, 20).length * 6.2 + 12)} height={16} rx={4} style={{ fill: "var(--background)", stroke: "var(--border)" }} />
-                      <text textAnchor="middle" y={3.5} fontSize={10} style={{ fill: hot ? "var(--primary)" : "var(--muted-foreground)" }}>
-                        {e.conditional ? "? " : ""}
-                        {clip(e.label, 20)}
-                      </text>
-                    </g>
-                  )}
                 </g>
               );
             })}
@@ -200,6 +190,27 @@ export function StoryGraph({ story, selected, actions, diagnostics, onSelect, on
               <PeekNode n={n} story={story} selected={n.id === selected} isStart={story.meta.start === n.id} status={status.get(n.id)} onSelect={onSelect} onOpen={onOpen} />
               </SceneContextMenu>
             ))}
+            {/* Choice labels go last so a scene card never hides one (SVG paints in DOM order). */}
+            <g pointerEvents="none" data-testid="edge-labels">
+              {graph.edges.map((e, i) => {
+                const a = byId.get(e.from);
+                const b = byId.get(e.to);
+                if (!a || !b || !e.label) return null;
+                const hot = e.from === selected || e.to === selected;
+                if (!hot && view.k <= 1.15) return null;
+                const mid = labelPos(a, b, e.back);
+                const text = clip(e.label, 20);
+                return (
+                  <g key={i} transform={`translate(${mid.x} ${mid.y})`} opacity={hot ? 1 : e.back ? 0.6 : 0.9}>
+                    <rect x={-Math.min(66, text.length * 3.1 + 6)} y={-8} width={Math.min(132, text.length * 6.2 + 12)} height={16} rx={4} style={{ fill: "var(--background)", stroke: hot ? "var(--primary)" : "var(--border)" }} />
+                    <text textAnchor="middle" y={3.5} fontSize={10} style={{ fill: hot ? "var(--primary)" : "var(--muted-foreground)" }}>
+                      {e.conditional ? "? " : ""}
+                      {text}
+                    </text>
+                  </g>
+                );
+              })}
+            </g>
           </g>
         </svg>
         <p className="pointer-events-none absolute bottom-2 left-3 text-xs text-muted-foreground">Drag to move · scroll to zoom · click a scene to see its choices · double-click to edit</p>

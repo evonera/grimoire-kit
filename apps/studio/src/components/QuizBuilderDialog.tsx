@@ -169,7 +169,7 @@ export function QuizBuilderDialog({ open, onOpenChange, onCreate, returnFocus }:
                 <legend className="mb-1 text-xs text-muted-foreground">Answers (pick the right one)</legend>
                 {q.answers.map((a, j) => (
                   <div key={j} className="flex items-center gap-2">
-                    <input type="radio" className="size-4 accent-[var(--primary)]" name={`qb-right-${i}`} id={`qb-r${i}-${j}`} checked={q.correct === j} onChange={() => setQ(i, (x) => ({ ...x, correct: j }))} aria-label={`Answer ${"ABCD"[j]} is right`} />
+                    <input type="radio" className="grid size-5 shrink-0 cursor-pointer appearance-none place-content-center rounded-full border-2 border-muted-foreground/60 bg-transparent transition-colors before:size-2.5 before:scale-0 before:rounded-full before:bg-primary before:transition-transform before:content-[''] checked:border-primary checked:before:scale-100 hover:border-primary/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" name={`qb-right-${i}`} id={`qb-r${i}-${j}`} checked={q.correct === j} onChange={() => setQ(i, (x) => ({ ...x, correct: j }))} aria-label={`Answer ${"ABCD"[j]} is right`} />
                     <Label htmlFor={`qb-a${i}-${j}`} className="w-4 text-xs text-muted-foreground">
                       {"ABCD"[j]}
                     </Label>
@@ -213,7 +213,7 @@ export function QuizBuilderDialog({ open, onOpenChange, onCreate, returnFocus }:
           </Alert>
         )}
         <DialogFooter>
-          <span className="mr-auto self-center text-xs text-muted-foreground">{problems.length === 0 ? `Ready: ${Object.keys(compileQuiz(spec).nodes).length} scenes.` : `${problems.length} thing${problems.length === 1 ? "" : "s"} to fix.`}</span>
+          <span className="mr-auto self-center text-xs text-muted-foreground">{problems.length === 0 ? `Ready: ${Object.keys(compileQuiz(spec).nodes).length} scenes.` : tried ? `${problems.length} thing${problems.length === 1 ? "" : "s"} to fix.` : "Fill in each question and its answers."}</span>
           <Button onClick={create}>
             <GraduationCap /> Create quiz
           </Button>

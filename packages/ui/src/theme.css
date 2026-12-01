@@ -362,14 +362,17 @@ body {
   opacity: 0.35;
   cursor: default;
 }
-@media (min-width: 400px) and (max-width: 719px) { .gk-player .gk-quick { flex-wrap: nowrap; } } /* seven 44 px buttons fit from 400 px */
 @media (max-width: 719px) {
   .gk-quick {
-    flex-wrap: wrap; /* at 320 px seven 44 px buttons do not fit on one row */
+    /* One row always: a lone wrapped button looks broken. Below ~400 px the
+       buttons share the row (about 40 px wide at 320 px) and stay 44 px tall. */
+    flex-wrap: nowrap;
     justify-content: space-between;
+    gap: 2px;
   }
   .gk-quick__btn {
-    flex: 1 1 44px;
+    flex: 1 1 0;
+    min-width: 0;
     padding: 0;
   }
   .gk-quick__label {

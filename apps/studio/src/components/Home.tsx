@@ -17,6 +17,7 @@ import { deleteProject, listProjects, newProjectId, putProject } from "../lib/db
 import type { Project } from "../lib/db";
 import { checkStored, importStory } from "../lib/io";
 import { LIMITS } from "../lib/limits";
+import { uniqueTitle } from "../lib/utils";
 import { STARTER_IDS, TEMPLATES } from "../templates";
 import { QuizBuilderDialog } from "./QuizBuilderDialog";
 import type { Template } from "../templates";
@@ -60,6 +61,9 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
   const examples = TEMPLATES.filter((t) => !(STARTER_IDS as readonly string[]).includes(t.id));
 
   const create = async (story: Story, aiDrafted?: string) => {
+    // Two stories with one name are hard to tell apart in "Your stories": number the new one.
+    const title = uniqueTitle(story.meta.title, (projects ?? []).map((x) => x.story?.meta?.title ?? ""), LIMITS.name);
+    if (title !== story.meta.title) story = { ...story, meta: { ...story.meta, title } };
     const p: Project = { id: newProjectId(), story, updatedAt: Date.now(), ...(aiDrafted ? { aiDrafted } : {}) };
     await putProject(p);
     onOpen(p);
@@ -83,7 +87,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
 
   const duplicate = async (p: Project) => {
     const copy = structuredClone(p.story);
-    copy.meta.title = `${p.story.meta.title} copy`.slice(0, LIMITS.name);
+    copy.meta.title = uniqueTitle(`${p.story.meta.title} copy`.slice(0, LIMITS.name), (projects ?? []).map((x) => x.story?.meta?.title ?? ""), LIMITS.name);
     await putProject({ id: newProjectId(), story: copy, updatedAt: Date.now(), assetMeta: p.assetMeta });
     refresh();
   };
@@ -158,12 +162,12 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
             <p className="text-sm text-muted-foreground">Describe an idea and get a playable first draft, checked by the validator. Uses your own Gemini key{ai.status.fake ? " (fake AI is on: no key, no cost)" : ""}.</p>
           </div>
           <ButtonGroup className="shrink-0">
-            <Button size="sm" variant="outline" onClick={() => setDraftOpen(true)}>
+            <Button variant="outline" onClick={() => setDraftOpen(true)}>
               <Sparkles /> Draft with AI
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button size="icon-sm" variant="outline" aria-label="AI options">
+                <Button size="icon" variant="outline" aria-label="AI options">
                   <ChevronDown />
                 </Button>
               </DropdownMenuTrigger>
@@ -254,11 +258,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
             {projects.map((p) => (
               <Item key={p.id} variant="outline" size="sm">
                 <ItemContent>
-                  <ItemTitle>
-                    <button type="button" className="text-left hover:underline disabled:no-underline" disabled={!!p.broken} onClick={() => onOpen(p)} aria-label={`Open ${p.story?.meta?.title ?? "story"}`}>
-                      {p.story?.meta?.title ?? "Unreadable story"}
-                    </button>
-                  </ItemTitle>
+                  <ItemTitle>{p.story?.meta?.title ?? "Unreadable story"}</ItemTitle>
                   {p.aiDrafted && (
                     <Badge variant="secondary" className="w-fit gap-1" title={p.aiDrafted}>
                       <Sparkles className="size-3" aria-hidden /> AI-drafted
@@ -269,7 +269,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
                   </ItemDescription>
                 </ItemContent>
                 <ItemActions>
-                  <Button variant="outline" size="sm" disabled={!!p.broken} onClick={() => onOpen(p)}>
+                  <Button variant="outline" disabled={!!p.broken} onClick={() => onOpen(p)} aria-label={`Open ${p.story?.meta?.title ?? "story"}`}>
                     Open
                   </Button>
                   <DropdownMenu>
@@ -381,3 +381,4 @@ function TemplateCard({ t, onPick }: { t: Template; onPick: () => void }) {
     </Card>
   );
 }
+
