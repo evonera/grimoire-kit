@@ -3,7 +3,8 @@ import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 // @ts-expect-error plain .mjs tool, no type declarations
-import { appBase, parseArgs, dirtyPaths, formatSize, landingHtml, notFoundHtml, listFiles, APPS } from "./deploy-pages.mjs";
+import { appBase, parseArgs, dirtyPaths, formatSize, landingHtml, notFoundHtml, redirectHtml, listFiles, copyFonts, APPS, LANDING_FONTS } from "./deploy-pages.mjs";
+import { existsSync } from "node:fs";
 
 describe("deploy-pages", () => {
   it("builds app base paths", () => {
@@ -49,6 +50,34 @@ describe("deploy-pages", () => {
     expect(html).not.toMatch(/<link[^>]+stylesheet/);
     expect(html).toContain("<title>Grimoire Kit: three apps, one engine</title>");
     expect(html).toContain("Kiroween 2026, Skeleton Crew: one engine, three apps");
+  });
+
+  it("landing page uses one self-hosted display font and the gold accent, not violet", () => {
+    const html = landingHtml();
+    expect(html).toContain("@font-face");
+    expect(html).toContain('font-family: "IM Fell English"');
+    expect(html).toContain("url(fonts/im-fell-english-latin-400-normal.woff2)");
+    expect(html).not.toMatch(/Atkinson|Inter/);
+    expect(html.match(/@font-face/g)).toHaveLength(1);
+    expect(html).toMatch(/font: 1rem\/1\.55 system-ui/);
+    expect(html).not.toContain("#c9a6ff");
+    expect(html).toContain("prefers-reduced-motion");
+  });
+
+  it("404 and redirect pages load no fonts and drop the violet", () => {
+    for (const page of [notFoundHtml("/grimoire-kit"), redirectHtml("https://grimoire-kit.pages.dev/")]) {
+      expect(page).not.toContain("@font-face");
+      expect(page).not.toContain("#c9a6ff");
+    }
+  });
+
+  it("copies the exact font file and fails loudly when it is missing", () => {
+    expect(LANDING_FONTS.map((f: { to: string }) => f.to)).toEqual(["fonts/im-fell-english-latin-400-normal.woff2"]);
+    const root = join(import.meta.dirname, "..");
+    const out = mkdtempSync(join(tmpdir(), "fonts-"));
+    copyFonts(root, out);
+    expect(existsSync(join(out, "fonts/im-fell-english-latin-400-normal.woff2"))).toBe(true);
+    expect(() => copyFonts(mkdtempSync(join(tmpdir(), "nofonts-")), out)).toThrow(/pnpm install/);
   });
 
   it("404 page redirects to the start page", () => {

@@ -65,19 +65,23 @@ export function formatSize(bytes) {
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+/** The one web font the landing page uses: IM Fell English, roman 400, latin. Copied by buildSite into fonts/. */
+export const LANDING_FONTS = [
+  { from: "apps/studio/node_modules/@fontsource/im-fell-english/files/im-fell-english-latin-400-normal.woff2", to: "fonts/im-fell-english-latin-400-normal.woff2" },
+];
+
 /** Landing page: plain CSS, dark, no external requests. Links are relative so any host path works. */
 export function landingHtml(apps = APPS) {
-  const cards = apps
-    .map(
-      (a) => `      <li>
+  const card = (a, cls) => `      <li class="${cls}">
         <a class="card" href="${esc(a.dir)}/">
           <img src="img/${esc(a.shot)}" width="1280" height="800" alt="${esc(a.alt ?? `Title screen of ${a.name}`)}" loading="lazy" />
-          <span class="name">${esc(a.name)}</span>
-          <span class="blurb">${esc(a.blurb)}</span>
+          <span class="text">
+            <span class="name">${esc(a.name)}</span>
+            <span class="blurb">${esc(a.blurb)}</span>
+          </span>
         </a>
-      </li>`,
-    )
-    .join("\n");
+      </li>`;
+  const cards = apps.map((a, i) => card(a, i === 0 ? "lead" : "game")).join("\n");
   return `<!DOCTYPE html>
 <html lang="en">
   <head>
@@ -85,31 +89,56 @@ export function landingHtml(apps = APPS) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Grimoire Kit: three apps, one engine</title>
     <meta name="description" content="Kiroween 2026, Skeleton Crew: one engine, three apps. The Studio, The Hollow and Exam Dungeon are built on Grimoire Kit, a zero-dependency story engine skeleton." />
-    <meta name="theme-color" content="#0d0f1a" />
+    <meta name="theme-color" content="#11131e" />
     <style>
-      :root { color-scheme: dark; }
+      /* "Ink and candle" tokens, the same values as the Studio's dark theme. */
+      @font-face { font-family: "IM Fell English"; font-style: normal; font-weight: 400; font-display: swap; src: url(${LANDING_FONTS[0].to}) format("woff2"); }
+      :root {
+        color-scheme: dark;
+        --bg: oklch(0.17 0.025 268); --fg: oklch(0.93 0.02 85); --card: oklch(0.205 0.028 268);
+        --muted: oklch(0.72 0.03 265); --gold: oklch(0.80 0.13 82); --gold-fg: oklch(0.19 0.03 268);
+        --line: oklch(0.93 0.02 85 / 12%); --radius: 8px;
+        --display: "IM Fell English", Baskerville, Garamond, Georgia, serif;
+      }
       * { box-sizing: border-box; }
-      body { margin: 0; min-height: 100vh; background: #0d0f1a; color: #e8e6f0; font: 1rem/1.5 system-ui, sans-serif; }
-      main { max-width: 60rem; margin: 0 auto; padding: 2.5rem 1.25rem; }
-      h1 { font: 2rem/1.2 Baskerville, Garamond, Georgia, serif; margin: 0 0 .5rem; }
-      p { margin: 0 0 2rem; color: #b9b6c9; }
-      p.tag { margin: 0 0 .75rem; color: #c9a6ff; font-weight: 600; }
-      ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
-      .card { display: block; color: inherit; text-decoration: none; background: #171a2b; border: 1px solid #2a2e48; border-radius: .5rem; overflow: hidden; }
-      .card:hover, .card:focus-visible { border-color: #c9a6ff; }
-      .card:focus-visible { outline: 3px solid #c9a6ff; outline-offset: 2px; }
+      body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--fg); font: 1rem/1.55 system-ui, sans-serif; }
+      main { max-width: 64rem; margin: 0 auto; padding: 3.5rem 1.25rem 2.5rem; }
+      .hero { max-width: 40rem; margin: 0 0 3rem; padding-left: 1.25rem; border-left: 1px solid var(--line); animation: rise 400ms ease-out both; }
+      h1 { font: 400 clamp(2.75rem, 7vw, 4.5rem)/1 var(--display); margin: 0 0 .75rem; letter-spacing: -0.01em; }
+      p { margin: 0 0 1.25rem; color: var(--muted); }
+      p.tag { color: var(--fg); margin-bottom: 1rem; }
+      p.lede::first-letter { float: left; font: 400 3.4em/0.8 var(--display); color: var(--gold); margin: .08em .1em 0 0; }
+      .cta { display: flex; flex-wrap: wrap; gap: .75rem; }
+      .btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.1rem; border-radius: 6px; font-weight: 600; text-decoration: none; border: 1px solid var(--line); color: var(--fg); }
+      .btn.primary { background: var(--gold); color: var(--gold-fg); border-color: transparent; }
+      .btn:hover { border-color: var(--gold); }
+      ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.25rem; grid-template-columns: 1fr 1fr; }
+      li.lead { grid-column: 1 / -1; }
+      .card { display: grid; grid-template-rows: auto 1fr; height: 100%; color: inherit; text-decoration: none; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+      li.lead .card { grid-template-rows: none; grid-template-columns: 3fr 2fr; }
+      .card:hover, .card:focus-visible, .btn:focus-visible { border-color: var(--gold); }
+      .card:focus-visible, .btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
       img { display: block; width: 100%; height: auto; }
-      .name { display: block; padding: .75rem 1rem 0; font-size: 1.25rem; font-weight: 600; }
-      .blurb { display: block; padding: 0 1rem 1rem; color: #b9b6c9; }
-      footer { margin-top: 2rem; color: #8f8ca3; font-size: .875rem; }
-      footer a { color: #c9a6ff; }
+      .text { display: block; padding: .9rem 1.1rem 1.1rem; }
+      li.lead .text { align-self: center; padding: 1.5rem 1.75rem; }
+      .name { display: block; font: 400 1.5rem/1.2 var(--display); margin-bottom: .25rem; }
+      li.lead .name { font-size: 2rem; }
+      .blurb { display: block; color: var(--muted); }
+      footer { margin-top: 2.5rem; color: var(--muted); font-size: .875rem; }
+      footer a { color: var(--gold); }
+      @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+      @media (max-width: 40rem) { ul { grid-template-columns: 1fr; } li.lead .card { grid-template-columns: 1fr; } li.lead .text { padding: .9rem 1.1rem 1.1rem; } }
+      @media (prefers-reduced-motion: reduce) { .hero { animation: none; } }
     </style>
   </head>
   <body>
     <main>
-      <h1>Grimoire Kit</h1>
-      <p class="tag">Kiroween 2026, Skeleton Crew: one engine, three apps</p>
-      <p>A zero-dependency story engine skeleton, shown with an editor (the Studio) and two games built on it, The Hollow and Exam Dungeon. Pick one to play, or make your own.</p>
+      <header class="hero">
+        <h1>Grimoire Kit</h1>
+        <p class="tag">Kiroween 2026, Skeleton Crew: one engine, three apps</p>
+        <p class="lede">A zero-dependency story engine skeleton, shown with an editor (the Studio) and two games built on it, The Hollow and Exam Dungeon. Pick one to play, or make your own.</p>
+        <p class="cta"><a class="btn primary" href="studio/">Open the Studio</a><a class="btn" href="the-hollow/">Play The Hollow</a></p>
+      </header>
       <ul>
 ${cards}
       </ul>
@@ -150,7 +179,7 @@ export function redirectHtml(target) {
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta http-equiv="refresh" content="0; url=${esc(target)}" /><link rel="canonical" href="${esc(target)}" /><title>Grimoire Kit has moved</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0d0f1a;color:#e8e6f0;font:1rem/1.5 system-ui,sans-serif}a{color:#c9a6ff}</style></head>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:oklch(0.17 0.025 268);color:oklch(0.93 0.02 85);font:1rem/1.5 system-ui,sans-serif}a{color:oklch(0.80 0.13 82)}</style></head>
 <body><p>Grimoire Kit has moved. <a href="${esc(target)}">Continue to ${esc(target)}</a>.</p></body></html>
 `;
 }
@@ -166,6 +195,16 @@ export function redirectFiles(siteUrl = SITE_URL, apps = APPS) {
 export const run = (cmd, args, opts = {}) =>
   execFileSync(cmd, args, { encoding: "utf-8", stdio: ["ignore", "pipe", "inherit"], ...opts });
 
+/** Copy the landing page's font files. Throws, naming the missing file, instead of shipping a page without them. */
+export function copyFonts(root, staging) {
+  for (const f of LANDING_FONTS) {
+    const src = join(root, f.from);
+    if (!existsSync(src)) throw new Error(`Missing font ${f.from}. Run pnpm install first.`);
+    mkdirSync(dirname(join(staging, f.to)), { recursive: true });
+    cpSync(src, join(staging, f.to));
+  }
+}
+
 /** Build every app with its base path, plus the landing page and 404, into `staging`. */
 export function buildSite(root, staging, repoBase) {
   for (const a of APPS) {
@@ -178,6 +217,7 @@ export function buildSite(root, staging, repoBase) {
   }
   mkdirSync(join(staging, "img"), { recursive: true });
   for (const a of APPS) cpSync(join(root, "docs/screenshots", a.shot), join(staging, "img", a.shot));
+  copyFonts(root, staging);
   writeFileSync(join(staging, "index.html"), landingHtml());
   writeFileSync(join(staging, "404.html"), notFoundHtml(repoBase));
   writeFileSync(join(staging, ".nojekyll"), "");
