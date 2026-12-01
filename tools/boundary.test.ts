@@ -2,11 +2,11 @@ import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve, dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { GENRE } from "./genre.mjs";
 
 // Enforces .kiro/steering/skeleton-boundary.md: the skeleton knows no genre.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DIRS = ["packages/engine/src", "packages/ui/src"];
-const GENRE = /hollow|horror|quiz|dungeon|exam|ghost|torch/i;
 
 function* files(dir: string): Generator<string> {
   for (const e of readdirSync(dir, { withFileTypes: true })) {

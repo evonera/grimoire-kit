@@ -3,10 +3,10 @@
   "hooks": [
     {
       "name": "Validate story on save",
-      "description": "Runs the story validator when a story.json is saved. A shell command, not an agent call, so it costs no credits.",
+      "description": "Hook 1. Runs the story validator when a story.json is saved and logs the run to docs/kiro-evidence/hooks.log. A shell command, not an agent call, so it costs no credits.",
       "trigger": "PostFileSave",
       "matcher": "apps/.+/story\\.json$",
-      "action": { "type": "command", "command": "pnpm validate" },
+      "action": { "type": "command", "command": "node tools/kiro-hook.mjs validate" },
       "timeout": 60
     }
   ]

@@ -11,7 +11,7 @@ Grimoire Kit is a skeleton for story games. A story is one JSON file. A small ty
 | Specs | `.kiro/specs/story-format/` (requirements, design, tasks) | It drove the engine (PR #1); every task is ticked and its properties became tests in `packages/engine/` | Used |
 | Steering | `.kiro/steering/` (5 files) | `skeleton-boundary.md` is enforced by `tools/boundary.test.ts` | Used |
 | Validator MCP server | `tools/mcp-validator.mjs`, `.kiro/settings/mcp.json` | 6 tests in `tools/mcp-validator.test.ts` talk to it over JSON-RPC | Server tested. Not shown connecting inside Kiro |
-| Hooks | `.kiro/hooks/` (2 hooks, 3 files) | The files only | Not shown firing |
+| Hooks | `.kiro/hooks/` (4 hooks: validate on save, engine tests on save, tests after a spec task, a `PreToolUse` guard that blocks genre words in the skeleton) | 10 tests in `tools/kiro-hook.test.ts` feed them sample events; each run logs to `docs/kiro-evidence/hooks.log` | Tested. Not shown firing inside Kiro |
 | Custom agent | `.kiro/agents/story-writer.json` | The file only | Never run |
 | Power | `.kiro/powers/grimoire-story-tools/` | The files only | Not installed |
 | Kiro Crew (build process) | `KIRO.md`, [`docs/reviews/`](docs/reviews/README.md) | A session log, and the review and audit reports that led to fixes | Used for all merged PRs |

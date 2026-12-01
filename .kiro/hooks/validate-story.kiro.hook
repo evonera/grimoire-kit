@@ -11,6 +11,6 @@
   },
   "then": {
     "type": "runCommand",
-    "command": "pnpm validate"
+    "command": "node tools/kiro-hook.mjs validate"
   }
 }

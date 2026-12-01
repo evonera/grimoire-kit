@@ -1,0 +1,12 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Tests after a spec task",
+      "description": "Hook 3. After each task in a .kiro/specs tasks.md finishes, runs the full test suite (engine properties, UI, apps, tools and the skeleton-boundary test) and logs the run to docs/kiro-evidence/hooks.log. A failure goes back to the agent.",
+      "trigger": "PostTaskExec",
+      "action": { "type": "command", "command": "node tools/kiro-hook.mjs task" },
+      "timeout": 300
+    }
+  ]
+}
