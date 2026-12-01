@@ -120,6 +120,20 @@
     repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.35) 0 2px, transparent 2px 72px),
     repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.3) 0 2px, transparent 2px 144px);
 }
+/* The panel art sits right behind the title and Begin: a dark band over its middle keeps
+   the words clear at every width, while the torches at the edges stay lit. */
+.gk-title__bg::after {
+  background:
+    radial-gradient(ellipse 52% 34% at 50% 50%, rgba(20, 18, 20, 0.97) 0%, rgba(20, 18, 20, 0.92) 65%, transparent 100%),
+    linear-gradient(to bottom, rgba(20, 18, 20, 0.2), rgba(10, 9, 10, 0.8));
+}
+@media (max-width: 600px) {
+  .gk-title__bg::after {
+    background:
+      radial-gradient(ellipse 95% 34% at 50% 50%, rgba(20, 18, 20, 0.95) 0%, rgba(20, 18, 20, 0.88) 60%, transparent 100%),
+      linear-gradient(to bottom, rgba(20, 18, 20, 0.2), rgba(10, 9, 10, 0.8));
+  }
+}
 .gk-title__name {
   font-family: var(--dg-display);
   font-weight: 700;
