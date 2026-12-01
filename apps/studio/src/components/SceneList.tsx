@@ -60,7 +60,7 @@ export function SceneList({ story, selected, onSelect, onAdd, onSnippet, diagnos
                   className={cn("flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent", id === selected && "bg-accent ring-1 ring-primary/60")}
                 >
                   <span
-                    className={cn("size-2 shrink-0 rounded-full", st === "error" ? "bg-red-500" : st === "warning" ? "bg-amber-400" : st === "guidance" ? "bg-amber-400/80" : "bg-emerald-500/70")}
+                    className={cn("size-2 shrink-0 rounded-full", st === "error" ? "bg-destructive" : st === "warning" ? "bg-warning" : st === "guidance" ? "bg-warning/80" : "bg-success/70")}
                     role="img"
                     aria-label={st === "error" ? "has errors" : st === "warning" ? "has warnings" : st === "guidance" ? "has [guidance] to replace" : "no problems"}
                     data-status={st ?? "ok"}

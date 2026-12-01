@@ -7,13 +7,14 @@ import { ButtonGroup } from "./ui/button-group";
 import { NODE_H, NODE_W, edgePath, layoutGraph } from "../lib/graph";
 import type { GNode, NodeKind } from "../lib/graph";
 
+/** Node kinds map to theme tokens. Colour is never the only cue: KIND_LABEL names each one. */
 const COLORS: Record<NodeKind, string> = {
-  scene: "#7f8bb0",
-  choice: "#c9a227",
-  good: "#34d399",
-  bad: "#f87171",
-  neutral: "#94a3b8",
-  secret: "#c084fc",
+  scene: "var(--chart-4)",
+  choice: "var(--primary)",
+  good: "var(--success)",
+  bad: "var(--destructive)",
+  neutral: "var(--muted-foreground)",
+  secret: "var(--chart-5)",
 };
 
 const KIND_LABEL: Record<NodeKind, string> = {
@@ -132,7 +133,7 @@ export function StoryGraph({ story, selected, diagnostics, onSelect, onOpen }: {
           </Badge>
         ))}
         {hasLoops && <Badge variant="outline">Dashed arc: loops back</Badge>}
-        {hasOrphans && <Badge variant="outline" className="border-red-500/50 text-red-300">Dotted: not reachable</Badge>}
+        {hasOrphans && <Badge variant="outline" className="border-destructive/50 text-destructive">Dotted: not reachable</Badge>}
         <ButtonGroup className="ml-auto">
           <Button variant="outline" size="icon-sm" aria-label="Zoom out" onClick={() => zoom(1 / 1.25)}>
             <Minus />
@@ -148,7 +149,7 @@ export function StoryGraph({ story, selected, diagnostics, onSelect, onOpen }: {
       <div
         ref={box}
         data-testid="story-graph"
-        className="relative min-h-0 flex-1 cursor-grab touch-none overflow-hidden rounded-lg border bg-[radial-gradient(circle_at_1px_1px,#ffffff12_1px,transparent_0)] [background-size:22px_22px] active:cursor-grabbing"
+        className="relative min-h-0 flex-1 cursor-grab touch-none overflow-hidden rounded-lg border bg-[radial-gradient(circle_at_1px_1px,var(--border)_1px,transparent_0)] [background-size:22px_22px] active:cursor-grabbing"
         onPointerDown={(e) => {
           if ((e.target as Element).closest("[data-node]")) return;
           drag.current = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y };
@@ -163,10 +164,10 @@ export function StoryGraph({ story, selected, diagnostics, onSelect, onOpen }: {
         <svg width={size.w} height={size.h} role="group" aria-label="Story map">
           <defs>
             <marker id="g-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-              <path d="M0,0 L8,4 L0,8 z" fill="#8a93b3" />
+              <path d="M0,0 L8,4 L0,8 z" style={{ fill: "var(--muted-foreground)" }} />
             </marker>
             <marker id="g-arrow-hot" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-              <path d="M0,0 L8,4 L0,8 z" fill="#e0b93a" />
+              <path d="M0,0 L8,4 L0,8 z" style={{ fill: "var(--primary)" }} />
             </marker>
           </defs>
           <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`}>
@@ -178,11 +179,11 @@ export function StoryGraph({ story, selected, diagnostics, onSelect, onOpen }: {
               const mid = labelPos(a, b, e.back);
               return (
                 <g key={i} opacity={hot ? 1 : e.back ? 0.28 : 0.75}>
-                  <path d={edgePath(a, b, e.back)} fill="none" stroke={hot ? "#e0b93a" : "#8a93b3"} strokeWidth={hot ? 2 : 1.4} strokeDasharray={e.back || e.conditional ? "6 4" : undefined} markerEnd={hot ? "url(#g-arrow-hot)" : "url(#g-arrow)"} />
+                  <path d={edgePath(a, b, e.back)} fill="none" style={{ stroke: hot ? "var(--primary)" : "var(--muted-foreground)" }} strokeWidth={hot ? 2 : 1.4} strokeDasharray={e.back || e.conditional ? "6 4" : undefined} markerEnd={hot ? "url(#g-arrow-hot)" : "url(#g-arrow)"} />
                   {e.label && (hot || view.k > 1.15) && (
                     <g transform={`translate(${mid.x} ${mid.y})`}>
-                      <rect x={-Math.min(66, clip(e.label, 20).length * 3.1 + 6)} y={-8} width={Math.min(132, clip(e.label, 20).length * 6.2 + 12)} height={16} rx={8} fill="#0d0f1a" stroke="#ffffff1f" />
-                      <text textAnchor="middle" y={3.5} fontSize={10} fill={hot ? "#f3e3a2" : "#b6bdd6"}>
+                      <rect x={-Math.min(66, clip(e.label, 20).length * 3.1 + 6)} y={-8} width={Math.min(132, clip(e.label, 20).length * 6.2 + 12)} height={16} rx={4} style={{ fill: "var(--background)", stroke: "var(--border)" }} />
+                      <text textAnchor="middle" y={3.5} fontSize={10} style={{ fill: hot ? "var(--primary)" : "var(--muted-foreground)" }}>
                         {e.conditional ? "? " : ""}
                         {clip(e.label, 20)}
                       </text>
@@ -196,7 +197,7 @@ export function StoryGraph({ story, selected, diagnostics, onSelect, onOpen }: {
             ))}
           </g>
         </svg>
-        <p className="pointer-events-none absolute bottom-2 left-3 text-[11px] text-muted-foreground">Drag to move · scroll to zoom · click a scene to see its choices · double-click to edit</p>
+        <p className="pointer-events-none absolute bottom-2 left-3 text-xs text-muted-foreground">Drag to move · scroll to zoom · click a scene to see its choices · double-click to edit</p>
       </div>
     </div>
   );
@@ -211,7 +212,7 @@ function Node({ n, story, selected, isStart, status, onSelect, onOpen }: { n: GN
   const node = story.nodes[n.id];
   const first = node?.lines[0]?.text ?? "";
   const color = COLORS[n.kind];
-  const ring = status === "error" ? "#f87171" : selected ? "#e0b93a" : "#ffffff26";
+  const ring = status === "error" ? "var(--destructive)" : selected ? "var(--primary)" : "var(--input)";
   const title = `${n.id}: ${first}${node?.ending ? `\nEnding: ${node.ending.title}` : ""}`;
   return (
     <g
@@ -233,21 +234,21 @@ function Node({ n, story, selected, isStart, status, onSelect, onOpen }: { n: GN
       }}
     >
       <title>{title}</title>
-      <rect width={NODE_W} height={NODE_H} rx={10} fill="#141828" stroke={ring} strokeWidth={selected || status === "error" ? 2.5 : 1.2} strokeDasharray={n.orphan ? "3 4" : undefined} />
-      <rect width={5} height={NODE_H} rx={2.5} fill={color} />
-      <text x={16} y={22} fontSize={12.5} fontWeight={600} fill="#eef0f8">
+      <rect width={NODE_W} height={NODE_H} rx={6} style={{ fill: "var(--card)", stroke: ring }} strokeWidth={selected || status === "error" ? 2.5 : 1.2} strokeDasharray={n.orphan ? "3 4" : undefined} />
+      <rect width={5} height={NODE_H} rx={2.5} style={{ fill: color }} />
+      <text x={16} y={22} fontSize={12.5} fontWeight={600} style={{ fill: "var(--foreground)" }}>
         {clip(n.id, 17)}
       </text>
-      <text x={16} y={41} fontSize={10.5} fill="#9aa3bd">
+      <text x={16} y={41} fontSize={10.5} style={{ fill: "var(--muted-foreground)" }}>
         {clip(node?.ending ? `Ending: ${node.ending.title}` : first, 22)}
       </text>
       {isStart && (
         <g transform={`translate(${NODE_W - 22} 8)`}>
-          <circle cx={7} cy={7} r={8} fill="#c9a227" />
-          <path d="M5 3.5 L10.5 7 L5 10.5 z" fill="#0d0f1a" />
+          <circle cx={7} cy={7} r={8} style={{ fill: "var(--primary)" }} />
+          <path d="M5 3.5 L10.5 7 L5 10.5 z" style={{ fill: "var(--primary-foreground)" }} />
         </g>
       )}
-      {status && !isStart && <circle cx={NODE_W - 14} cy={14} r={5} fill={status === "error" ? "#f87171" : "#fbbf24"} />}
+      {status && !isStart && <circle cx={NODE_W - 14} cy={14} r={5} style={{ fill: status === "error" ? "var(--destructive)" : "var(--warning)" }} />}
     </g>
   );
 }

@@ -159,10 +159,10 @@ export function GenerateDialog({ open, onOpenChange, kind: initialKind, onAdd }:
                 </Label>
               </div>
             )}
-            {kind === "sprite" && provider === "gemini" && <p className="text-xs text-amber-300">Gemini cannot make transparent backgrounds. The sprite will have a plain background. Use fal.ai to get a cut-out.</p>}
-            {!ready(provider) && <p className="text-xs text-amber-300">No {provider === "gemini" ? "Gemini" : "fal.ai"} key yet. Add one in AI settings or pick the other provider.</p>}
+            {kind === "sprite" && provider === "gemini" && <p className="text-xs text-warning">Gemini cannot make transparent backgrounds. The sprite will have a plain background. Use fal.ai to get a cut-out.</p>}
+            {!ready(provider) && <p className="text-xs text-warning">No {provider === "gemini" ? "Gemini" : "fal.ai"} key yet. Add one in AI settings or pick the other provider.</p>}
             {left <= 0 && (
-              <p role="status" className="text-xs text-amber-300">
+              <p role="status" className="text-xs text-warning">
                 You reached this session's limit of {client.spend.caps.image} {capNoun("image", client.spend.caps.image)}. Reload the page to start a new session.
               </p>
             )}

@@ -269,7 +269,7 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, confirm, 
                 onChange={(e) => patch((n) => ({ ...n, lines: n.lines.map((l, j) => (j === i ? { ...l, text: e.target.value } : l)) }), `line${i}`)}
               />
               <div className="flex items-center justify-end gap-2">
-                {(hasGuidance(line.text) || hasGuidance(line.speaker ? story.speakers?.[line.speaker]?.name : undefined)) && <span className="mr-auto text-xs text-amber-300">Replace the [guidance] with your words.</span>}
+                {(hasGuidance(line.text) || hasGuidance(line.speaker ? story.speakers?.[line.speaker]?.name : undefined)) && <span className="mr-auto text-xs text-warning">Replace the [guidance] with your words.</span>}
                 <Counter value={line.text} max={LIMITS.lineText} />
               </div>
             </div>

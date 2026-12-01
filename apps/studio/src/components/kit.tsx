@@ -162,5 +162,5 @@ export function CommitInput({
 
 export function Counter({ value, max }: { value: string; max: number }) {
   const near = value.length > max * 0.9;
-  return <span className={cn("text-[11px] tabular-nums", near ? "text-amber-400" : "text-muted-foreground")}>{value.length}/{max}</span>;
+  return <span className={cn("text-[11px] tabular-nums", near ? "text-warning" : "text-muted-foreground")}>{value.length}/{max}</span>;
 }

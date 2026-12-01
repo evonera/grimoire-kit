@@ -429,12 +429,12 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
           onChange={(e) => update((s) => ({ ...s, meta: { ...s.meta, title: e.target.value } }), "title")}
         />
         <span role="status" data-testid="save-state" className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <span className={cn("size-1.5 rounded-full", saved === "saved" ? "bg-emerald-400" : "animate-pulse bg-amber-400")} />
+          <span className={cn("size-1.5 rounded-full", saved === "saved" ? "bg-success" : "animate-pulse bg-warning")} />
           {saved === "saved" ? "Saved in this browser" : "Saving…"}
         </span>
         <div data-testid="size-state" data-state={sizeState} className="flex w-44 items-center gap-2" title="Project size. Warns at 4 MB, stops at 8 MB.">
-          <Progress aria-label="Project size" value={Math.min(100, (bytes / LIMITS.projectMax) * 100)} className={cn("h-1.5", sizeState === "warn" && "[&>div]:bg-amber-400", sizeState === "over" && "[&>div]:bg-red-400")} />
-          <span className={cn("shrink-0 text-xs tabular-nums", sizeState === "ok" ? "text-muted-foreground" : sizeState === "warn" ? "text-amber-400" : "text-red-400")}>{fmtMb(bytes)}</span>
+          <Progress aria-label="Project size" value={Math.min(100, (bytes / LIMITS.projectMax) * 100)} className={cn("h-1.5", sizeState === "warn" && "[&>div]:bg-warning", sizeState === "over" && "[&>div]:bg-destructive")} />
+          <span className={cn("shrink-0 text-xs tabular-nums", sizeState === "ok" ? "text-muted-foreground" : sizeState === "warn" ? "text-warning" : "text-destructive")}>{fmtMb(bytes)}</span>
         </div>
         <div className="ml-auto flex items-center gap-2">
           <ButtonGroup>
@@ -455,7 +455,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
           <input ref={fileInput} type="file" tabIndex={-1} accept=".json,application/json" className="sr-only" aria-label="Import story.json" onChange={(e) => { void doImport(e.target.files?.[0]); e.target.value = ""; }} />
           <Button variant="outline" size="sm" onClick={openSettings} aria-label={`AI settings${ai.status.fake ? " (fake AI on)" : ""}`}>
             <Sparkles /> AI
-            {ai.status.fake ? <Badge variant="secondary">fake</Badge> : ai.status.gemini || ai.status.fal ? <span className="size-1.5 rounded-full bg-emerald-400" aria-hidden /> : null}
+            {ai.status.fake ? <Badge variant="secondary">fake</Badge> : ai.status.gemini || ai.status.fal ? <span className="size-1.5 rounded-full bg-success" aria-hidden /> : null}
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -517,7 +517,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
                     <PreviewFrame story={previewStory} playKey={playKey} title="Story preview" />
                   </CardContent>
                 </Card>
-                {blocking ? <p className="text-xs text-amber-400">Preview shows your last working version. Fix the errors below to update it.</p> : <p className="text-xs text-muted-foreground">The preview restarts when you edit.</p>}
+                {blocking ? <p className="text-xs text-warning">Preview shows your last working version. Fix the errors below to update it.</p> : <p className="text-xs text-muted-foreground">The preview restarts when you edit.</p>}
                 <Separator />
                 <ValidatorPanel diagnostics={diagnostics} stats={stats} onSelect={selectAndShow} guidance={guidance} />
               </aside>

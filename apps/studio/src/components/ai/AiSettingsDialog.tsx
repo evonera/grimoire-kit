@@ -126,7 +126,7 @@ export function AiSettingsDialog({ open, onOpenChange, client }: { open: boolean
           <p className="text-xs text-muted-foreground">
             Estimated spend so far: <strong className="text-foreground">{estimate(s.total, client.status.fake)}</strong>, from the providers' price pages. One request runs at a time.
           </p>
-          <p className="text-xs text-amber-300">
+          <p className="text-xs text-warning">
             These limits are a safety stop per session, not a budget: they reset when you reload. Set a spending limit in your provider account:{" "}
             <a className="underline underline-offset-2" href={GEMINI.billingPage} target="_blank" rel="noreferrer noopener">
               Google

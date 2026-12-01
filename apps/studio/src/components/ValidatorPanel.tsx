@@ -15,7 +15,7 @@ export function ValidatorPanel({ diagnostics, stats, onSelect, guidance = [] }: 
         role="status"
         data-testid="validator-state"
         data-state={ready ? "ready" : "errors"}
-        className={cn(ready ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300" : "border-red-500/40 bg-red-500/10 text-red-300")}
+        className={cn(ready ? "border-success/40 bg-success/10 text-success" : "border-destructive/40 bg-destructive/10 text-destructive")}
       >
         {ready ? <CheckCircle2 /> : <XCircle />}
         <AlertTitle>{ready ? "Ready to play" : `${errors.length} error${errors.length > 1 ? "s" : ""} to fix`}</AlertTitle>
@@ -31,15 +31,15 @@ export function ValidatorPanel({ diagnostics, stats, onSelect, guidance = [] }: 
       </div>
       <ScrollArea className="min-h-0 flex-1">
         {guidance.length > 0 && (
-          <div data-testid="guidance" className="mb-2 grid gap-1 rounded-md border border-amber-400/40 bg-amber-400/5 p-2 pr-3">
-            <p className="flex gap-2 text-sm text-amber-300">
+          <div data-testid="guidance" className="mb-2 grid gap-1 rounded-md border border-warning/40 bg-warning/5 p-2 pr-3">
+            <p className="flex gap-2 text-sm text-warning">
               <PenLine className="mt-0.5 size-4 shrink-0" />
               {guidance.length} scene{guidance.length > 1 ? "s" : ""} still {guidance.length > 1 ? "have" : "has"} [guidance] to replace
             </p>
             <ul className="flex flex-wrap gap-1 pl-6">
               {guidance.map((id) => (
                 <li key={id}>
-                  <button type="button" className="rounded px-1.5 py-0.5 font-mono text-xs text-amber-200 hover:bg-accent" onClick={() => onSelect(id)} aria-label={`Open ${id}: it still has [guidance]`}>
+                  <button type="button" className="rounded px-1.5 py-0.5 font-mono text-xs text-warning hover:bg-accent" onClick={() => onSelect(id)} aria-label={`Open ${id}: it still has [guidance]`}>
                     {id}
                   </button>
                 </li>
@@ -51,7 +51,7 @@ export function ValidatorPanel({ diagnostics, stats, onSelect, guidance = [] }: 
           {[...errors, ...warnings].map((d, i) => {
             const body = (
               <>
-                {d.severity === "error" ? <XCircle className="mt-0.5 size-4 shrink-0 text-red-400" /> : <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-400" />}
+                {d.severity === "error" ? <XCircle className="mt-0.5 size-4 shrink-0 text-destructive" /> : <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />}
                 <span className="min-w-0 text-left">
                   <span className="block text-xs text-muted-foreground">
                     {d.code}
