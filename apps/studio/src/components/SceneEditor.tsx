@@ -11,7 +11,9 @@ import { Switch } from "./ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "./ui/toggle-group";
 import { Counter, CommitInput, Empty, Field, Pick, Section } from "./kit";
 import { SnippetMenu } from "./SnippetMenu";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger } from "./ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "./ui/dropdown-menu";
+import { SceneDropdownItems } from "./SceneActions";
+import type { SceneAction } from "./SceneActions";
 import type { SnippetId } from "../lib/snippets";
 import type { Update } from "./kit";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
@@ -32,13 +34,10 @@ interface Props {
   update: Update;
   onSelect: (id: Id) => void;
   onPlayFrom: (id: Id) => void;
-  /** Asks to delete a scene (the confirm lives in the Editor, shared with the menubar and the Delete key). */
-  onDelete: (id: Id) => void;
-  onSetStart: (id: Id) => void;
+  /** This scene's actions, built once in the Editor (shared with the right-click menu). */
+  actions: SceneAction[];
   /** Opens AI art generation; the new backdrop is set on this scene. */
   onGenerateBackdrop?: () => void;
-  /** Opens "Improve this scene". */
-  onImprove?: () => void;
   /** Inserts a ready-made structure after this scene. */
   onSnippet?: (id: SnippetId) => void;
 }
@@ -120,7 +119,7 @@ function ConditionRow({ story, c, onChange, onRemove, n }: { story: Story; c: Co
   );
 }
 
-export function SceneEditor({ story, id, update, onSelect, onPlayFrom, onDelete, onSetStart, onGenerateBackdrop, onImprove, onSnippet }: Props) {
+export function SceneEditor({ story, id, update, onSelect, onPlayFrom, actions, onGenerateBackdrop, onSnippet }: Props) {
   const [naming, setNaming] = useState<{ apply: (id: Id) => void } | null>(null);
   const [newName, setNewName] = useState("new_scene");
   const node = story.nodes[id];
@@ -195,18 +194,7 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, onDelete,
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-52">
-              <DropdownMenuItem disabled={isStart} onSelect={() => onSetStart(id)}>
-                <Star /> Set as start scene
-              </DropdownMenuItem>
-              {onImprove && (
-                <DropdownMenuItem onSelect={onImprove}>
-                  <Sparkles /> Improve with AI…
-                </DropdownMenuItem>
-              )}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onSelect={() => onDelete(id)}>
-                <Trash2 /> Delete scene… <DropdownMenuShortcut>Del</DropdownMenuShortcut>
-              </DropdownMenuItem>
+              <SceneDropdownItems items={actions.filter((x) => x.key !== "play")} />
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

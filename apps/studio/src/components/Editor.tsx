@@ -18,6 +18,7 @@ import { useAi } from "./ai/AiContext";
 import { Menubar, MenubarCheckboxItem, MenubarContent, MenubarItem, MenubarMenu, MenubarSeparator, MenubarShortcut, MenubarSub, MenubarSubContent, MenubarSubTrigger, MenubarTrigger } from "./ui/menubar";
 import { SNIPPET_ICONS } from "./SnippetMenu";
 import { inMenu } from "../lib/keys";
+import type { SceneActionsFor } from "./SceneActions";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
 import { Input } from "./ui/input";
 import { Kbd } from "./ui/kbd";
@@ -271,6 +272,12 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
     });
   };
   const improve = () => setImproveOpen(true);
+  const sceneActions: SceneActionsFor = (id) => [
+    { key: "play", label: "Play from this scene", icon: <Play />, run: () => playFrom(id) },
+    { key: "start", label: "Set as start scene", icon: <Star />, run: () => setStart(id), disabled: story.meta.start === id },
+    { key: "improve", label: "Improve with AI…", icon: <Sparkles />, run: () => { setSelected(id); improve(); } },
+    { key: "delete", label: "Delete scene…", icon: <Trash2 />, run: () => requestDelete(id), destructive: true, split: true, ...(id === current ? { shortcut: "Del" } : {}) },
+  ];
   const generateBackdrop = () => setGen({ kind: "backdrop", forScene: current });
 
   // ── import / export ──
@@ -407,10 +414,8 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
               update={update}
               onSelect={select}
               onPlayFrom={playFrom}
-              onDelete={requestDelete}
-              onSetStart={setStart}
+              actions={sceneActions(current)}
               onGenerateBackdrop={generateBackdrop}
-              onImprove={improve}
               onSnippet={addSnippet}
             />
           </div>
@@ -438,7 +443,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
         </ScrollArea>
       </TabsContent>
       <TabsContent value="map" className="min-h-0 p-3">
-        <StoryGraph story={story} selected={current} diagnostics={diagnostics} onSelect={select} onOpen={selectAndShow} />
+        <StoryGraph story={story} selected={current} actions={sceneActions} diagnostics={diagnostics} onSelect={select} onOpen={selectAndShow} />
       </TabsContent>
     </Tabs>
   );
@@ -610,7 +615,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
         ) : (
           <ResizablePanelGroup orientation="horizontal">
             <ResizablePanel id="scenes" defaultSize="20%" minSize={200} maxSize="32%">
-              <SceneList story={story} selected={current} onSelect={selectAndShow} onAdd={addScene} onSnippet={addSnippet} diagnostics={diagnostics} guidance={guidance} />
+              <SceneList story={story} selected={current} actions={sceneActions} onSelect={selectAndShow} onAdd={addScene} onSnippet={addSnippet} diagnostics={diagnostics} guidance={guidance} />
             </ResizablePanel>
             <ResizableHandle withHandle />
             <ResizablePanel id="editor" defaultSize="46%" minSize={420}>

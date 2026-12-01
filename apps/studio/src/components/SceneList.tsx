@@ -9,8 +9,10 @@ import { SnippetMenu } from "./SnippetMenu";
 import type { SnippetId } from "../lib/snippets";
 import { cn } from "../lib/utils";
 import { Empty } from "./kit";
+import { SceneContextMenu } from "./SceneActions";
+import type { SceneActionsFor } from "./SceneActions";
 
-export function SceneList({ story, selected, onSelect, onAdd, onSnippet, diagnostics, guidance = [] }: { story: Story; selected: Id; onSelect: (id: Id) => void; onAdd: () => void; onSnippet: (id: SnippetId) => void; diagnostics: Diagnostic[]; guidance?: Id[] }) {
+export function SceneList({ story, selected, actions, onSelect, onAdd, onSnippet, diagnostics, guidance = [] }: { story: Story; selected: Id; actions: SceneActionsFor; onSelect: (id: Id) => void; onAdd: () => void; onSnippet: (id: SnippetId) => void; diagnostics: Diagnostic[]; guidance?: Id[] }) {
   const [q, setQ] = useState("");
   const status = useMemo(() => {
     const m = new Map<Id, "error" | "warning">();
@@ -53,6 +55,7 @@ export function SceneList({ story, selected, onSelect, onAdd, onSnippet, diagnos
             const first = story.nodes[id]?.lines[0]?.text ?? "";
             return (
               <li key={id}>
+                <SceneContextMenu id={id} actions={actions}>
                 <button
                   type="button"
                   onClick={() => onSelect(id)}
@@ -75,6 +78,7 @@ export function SceneList({ story, selected, onSelect, onAdd, onSnippet, diagnos
                     </Badge>
                   )}
                 </button>
+                </SceneContextMenu>
               </li>
             );
           })}

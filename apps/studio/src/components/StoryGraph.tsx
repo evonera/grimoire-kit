@@ -6,6 +6,8 @@ import { Button } from "./ui/button";
 import { ButtonGroup } from "./ui/button-group";
 import { NODE_H, NODE_W, edgePath, layoutGraph } from "../lib/graph";
 import type { GNode, NodeKind } from "../lib/graph";
+import { SceneContextMenu } from "./SceneActions";
+import type { SceneActionsFor } from "./SceneActions";
 
 /** Node kinds map to theme tokens. Colour is never the only cue: KIND_LABEL names each one. */
 const COLORS: Record<NodeKind, string> = {
@@ -35,7 +37,7 @@ interface View {
 }
 
 /** The story as a map: scenes left to right, choices as labelled lines, loops as arcs underneath. */
-export function StoryGraph({ story, selected, diagnostics, onSelect, onOpen }: { story: Story; selected: Id; diagnostics: Diagnostic[]; onSelect: (id: Id) => void; onOpen: (id: Id) => void }) {
+export function StoryGraph({ story, selected, actions, diagnostics, onSelect, onOpen }: { story: Story; selected: Id; actions: SceneActionsFor; diagnostics: Diagnostic[]; onSelect: (id: Id) => void; onOpen: (id: Id) => void }) {
   const graph = useMemo(() => layoutGraph(story), [story]);
   const byId = useMemo(() => new Map(graph.nodes.map((n) => [n.id, n])), [graph]);
   const status = useMemo(() => {
@@ -193,7 +195,9 @@ export function StoryGraph({ story, selected, diagnostics, onSelect, onOpen }: {
               );
             })}
             {graph.nodes.map((n) => (
-              <Node key={n.id} n={n} story={story} selected={n.id === selected} isStart={story.meta.start === n.id} status={status.get(n.id)} onSelect={onSelect} onOpen={onOpen} />
+              <SceneContextMenu key={n.id} id={n.id} actions={actions}>
+              <Node n={n} story={story} selected={n.id === selected} isStart={story.meta.start === n.id} status={status.get(n.id)} onSelect={onSelect} onOpen={onOpen} />
+              </SceneContextMenu>
             ))}
           </g>
         </svg>
@@ -208,7 +212,8 @@ function labelPos(a: GNode, b: GNode, back: boolean): { x: number; y: number } {
   return { x: (a.x + NODE_W + b.x) / 2, y: (a.y + b.y) / 2 + NODE_H / 2 };
 }
 
-function Node({ n, story, selected, isStart, status, onSelect, onOpen }: { n: GNode; story: Story; selected: boolean; isStart: boolean; status?: "error" | "warning"; onSelect: (id: Id) => void; onOpen: (id: Id) => void }) {
+/** Extra props (from the right-click menu trigger) go onto the <g>. */
+function Node({ n, story, selected, isStart, status, onSelect, onOpen, ...rest }: { n: GNode; story: Story; selected: boolean; isStart: boolean; status?: "error" | "warning"; onSelect: (id: Id) => void; onOpen: (id: Id) => void } & Omit<React.SVGProps<SVGGElement>, "onSelect">) {
   const node = story.nodes[n.id];
   const first = node?.lines[0]?.text ?? "";
   const color = COLORS[n.kind];
@@ -216,6 +221,7 @@ function Node({ n, story, selected, isStart, status, onSelect, onOpen }: { n: GN
   const title = `${n.id}: ${first}${node?.ending ? `\nEnding: ${node.ending.title}` : ""}`;
   return (
     <g
+      {...rest}
       data-node={n.id}
       transform={`translate(${n.x} ${n.y})`}
       role="button"
@@ -226,6 +232,7 @@ function Node({ n, story, selected, isStart, status, onSelect, onOpen }: { n: GN
       onClick={() => onSelect(n.id)}
       onDoubleClick={() => onOpen(n.id)}
       onKeyDown={(e) => {
+        rest.onKeyDown?.(e);
         if (e.key === "Enter") onOpen(n.id);
         if (e.key === " ") {
           e.preventDefault();
