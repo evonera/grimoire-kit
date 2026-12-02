@@ -117,7 +117,7 @@ The Studio is the third app, so `pnpm create-app` makes a fourth. Re-time the ch
 | 2:33 - 2:40 (7 s) | `tools/mcp-validator.mjs` beside `.kiro/settings/mcp.json`. | Caption: `MCP: validator server, no dependencies` |
 
 **Narration (53 words):**
-"I built this in Kiro Crew. A conductor split the work into thirty four pull requests, one worker each. Before each Studio merge, a separate reviewer and a browser-driven auditor read it. They caught a crash, a lost-edit race and a key readable from a shared origin. The reports are in the repo."
+"I built this in Kiro Crew. A conductor split the work into thirty five pull requests, one worker each. Before each Studio merge, a separate reviewer and a browser-driven auditor read it. They caught a crash, a lost-edit race and a key readable from a shared origin. The reports are in the repo."
 
 **Do not claim** Kiro IDE, CLI or Web use, a hook firing, the custom agent running or the power being installed unless the owner tasks in `docs/KIRO-WRITEUP.md` are done first.
 

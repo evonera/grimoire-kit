@@ -76,7 +76,7 @@ A story editor that runs in the browser. Nothing is uploaded: projects live in y
 - **Play from here.** The preview restarts at the scene you are editing, or play it full window. Undo and redo work for 30 steps.
 - **Theme and status bars.** A Theme tab sets `meta.theme` (a preset, or your own colours and font) and `meta.hud` (up to 6 bars). The players use them. See "Story format" below.
 - **Export** `story.json` (the same format the games use; `pnpm validate` takes it).
-- **Export as playable HTML** (File menu). One `.html` file that plays offline from a double-click, with the story's assets inside it. It uses system fonts and the story's own theme. Its own CSP allows no network. Tested in Chrome from `file://` only.
+- **Export as playable HTML** (File menu). One `.html` file that plays offline from a double-click, with the story's assets inside it. It uses system fonts and the story's own theme. Its own CSP allows no network. Played to an ending from `file://` in Chrome, Firefox and WebKit (Playwright's build, not Safari).
 - **Back up all projects** (File menu and Home). Projects live only in this browser, so this saves them all to one JSON file, and **Restore from backup** adds them back. A project with the same id as one here is kept as a second copy. The file holds no AI key. The Studio also asks the browser not to clear its storage (`navigator.storage.persist()`); the browser may say no, and the Studio shows the answer.
 
 **Draft with AI (your own key)**

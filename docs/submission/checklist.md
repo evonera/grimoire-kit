@@ -2,7 +2,7 @@
 
 Deadline: **Dec 4 2026, 2:00 PM PT = Dec 5 03:30 IST**. Internal deadline: **Dec 3, about 23:00 IST**. Dec 4 and the early hours of Dec 5 are buffer only.
 
-Run `pnpm preflight` (add `--offline` without a network). It prints PASS, WARN or FAIL per check and exits non-zero on any FAIL. State on 2026-12-02 (`origin/main` `c597eb0` plus this docs change), run with `--offline`: 11 PASS, 2 WARN, 0 FAIL. The 2 WARNs are the two live-URL checks, skipped offline; run it online on submission day. Preflight also checks the Studio page, the Studio's `preview.html`, that the old GitHub Pages address points to the new site, and (since PR #31) the site metadata: favicon, theme-color, og image and the frozen lockfile in CI.
+Run `pnpm preflight` (add `--offline` without a network). It prints PASS, WARN or FAIL per check and exits non-zero on any FAIL. State on 2026-12-02 (`origin/main` `9481d26` plus this docs change), run with `--offline`: 11 PASS, 2 WARN, 0 FAIL. The 2 WARNs are the two live-URL checks, skipped offline; run it online on submission day. Preflight also checks the Studio page, the Studio's `preview.html`, that the old GitHub Pages address points to the new site, and (since PR #31) the site metadata: favicon, theme-color, og image and the frozen lockfile in CI.
 
 The rules below are paraphrased from the brief. I could not fetch the Devpost rules page (HTTP 403). Re-read https://kiroween.devpost.com/rules once and check this list against it.
 
@@ -71,7 +71,7 @@ Not covered by preflight (checked by hand during this task):
 - [ ] If you add a demo game made with the Studio's AI features, add it to the disclosure in `README.md` and `docs/submission/devpost-text.md` with the model and date.
 - [ ] After this PR merges, run `pnpm deploy:cloudflare` so the live site is the merged `main`. PRs #31 to #36 (favicon and social card, backup, theme, status bars, HTML export, AI sound) are on `main` but not deployed.
 - [ ] After the deploy, check the live social card: paste `https://grimoire-kit.pages.dev/` into a link-preview or card-validator tool, and check the favicon in a browser tab. Neither was checked in a real scraper or tab.
-- [ ] After the deploy, try the live Studio once: File > Back up all projects, File > Export as playable HTML (open the file by double-click), Theme tab. These were tested locally in Chrome only.
+- [ ] After the deploy, try the live Studio once: File > Back up all projects, File > Export as playable HTML (open the file by double-click), Theme tab. These were tested on a local copy in Chrome, Firefox and WebKit (Playwright), not on the live site.
 
 ### Bonus prizes (all optional)
 
