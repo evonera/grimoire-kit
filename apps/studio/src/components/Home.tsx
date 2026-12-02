@@ -21,6 +21,7 @@ import { STARTER_IDS, TEMPLATES } from "../templates";
 import { QuizBuilderDialog } from "./QuizBuilderDialog";
 import type { Template } from "../templates";
 import { Confirm } from "./Confirm";
+import { BackupPanel } from "./BackupPanel";
 import { DraftDialog } from "./ai/DraftDialog";
 import { useAi } from "./ai/AiContext";
 import type { ConfirmState } from "./Confirm";
@@ -232,6 +233,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
           <h2 id="projects-h" className="text-sm font-semibold">
             Your stories
           </h2>
+          <BackupPanel onRestored={refresh} />
           {projects === null && (
             <div className="grid gap-2">
               <Skeleton className="h-14 w-full" />

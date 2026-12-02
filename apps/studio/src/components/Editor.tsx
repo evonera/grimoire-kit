@@ -42,6 +42,7 @@ import { addAsset, metaKey } from "../lib/addAsset";
 import type { AssetMeta } from "../lib/addAsset";
 import type { AssetKind } from "../lib/limits";
 import { addNode, deleteNode, incomingLinks, moveNodeStart } from "../lib/ops";
+import { BackupMenuItem } from "./BackupPanel";
 import { Confirm } from "./Confirm";
 import type { ConfirmState } from "./Confirm";
 import { CastTab } from "./CastTab";
@@ -505,6 +506,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
               <MenubarItem onSelect={doExport} disabled={sizeState === "over"}>
                 <Download /> Export story.json
               </MenubarItem>
+              <BackupMenuItem />
               <MenubarSeparator />
               <MenubarItem onSelect={leave}>
                 <ArrowLeft /> Back to projects
