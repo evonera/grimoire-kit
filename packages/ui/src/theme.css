@@ -762,6 +762,7 @@ body {
   width: 100%;
   padding: 0;
   font: inherit;
+  font-size: var(--gk-fs-sm); /* same size as the slider rows */
   text-align: left;
   color: inherit;
   background: none;
@@ -1050,4 +1051,12 @@ body {
 .gk-player[data-reduce-motion="true"] *::after {
   animation: none !important;
   transition: none !important;
+}
+
+/* Very narrow phones (< 360 px): seven 44 px buttons do not fit one row, so the
+   bar becomes two even rows (4 + 3, or 3 + 3 for six) instead of thin buttons. */
+@media (max-width: 359px) {
+  .gk-quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+  .gk-quick:has(> :nth-child(7)) { grid-template-columns: repeat(4, 1fr); }
+  .gk-quick__btn { min-width: 44px; }
 }

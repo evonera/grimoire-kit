@@ -232,7 +232,7 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
                 <AlertDescription>
                   <p>
                     Estimated cost: <strong>{estimate(per, fake)}</strong> per attempt, at most {MAX_ROUNDS} attempts ({fake ? "$0 (fake)" : `up to ${estimate(per * MAX_ROUNDS)}`}). An estimate from the{" "}
-                    <a className="underline" href={GEMINI.pricingPage} target="_blank" rel="noreferrer noopener">
+                    <a className="-my-3 inline-block py-3 underline" href={GEMINI.pricingPage} target="_blank" rel="noreferrer noopener">
                       price page
                     </a>
                     . {left} of {client.spend.caps.story} story requests left this session; each attempt uses one.{client.status.fake ? " Fake AI is on: nothing is sent and nothing is charged." : ""}

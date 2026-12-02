@@ -18,11 +18,11 @@ export function CastTab({ story, update, confirm, onGenerateSprite }: { story: S
   const usage = (id: string) => Object.values(story.nodes).reduce((n, node) => n + node.lines.filter((l) => l.speaker === id).length, 0);
 
   return (
-    <div className="grid gap-4">
+    <div className="@container grid gap-4">
       <Section
         title="Cast"
         action={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button size="sm" variant="outline">
@@ -65,7 +65,7 @@ export function CastTab({ story, update, confirm, onGenerateSprite }: { story: S
       >
         {speakers.length === 0 && <Empty>No speakers yet. Add one or pick a preset (Detective, Mentor, Ship AI…), then choose them on a line. Lines with no speaker are narration.</Empty>}
         {speakers.map(([id, sp]) => (
-          <div key={id} className="grid grid-cols-2 gap-3 rounded-md border bg-background/40 p-3">
+          <div key={id} className="grid grid-cols-1 gap-3 rounded-md border bg-background/40 p-3 @md:grid-cols-2">
             <Field label="Id">
               {(fid) => (
                 <CommitInput
@@ -92,7 +92,8 @@ export function CastTab({ story, update, confirm, onGenerateSprite }: { story: S
                   <input
                     id={fid}
                     type="color"
-                    className="h-9 w-12 cursor-pointer rounded-md border border-input bg-background p-1"
+                    data-touch-target
+                    className="h-9 w-12 shrink-0 cursor-pointer rounded-md border border-input bg-background p-1"
                     value={sp.color ?? "#c9a227"}
                     onChange={(e) => update((s) => ({ ...s, speakers: { ...s.speakers, [id]: { ...sp, color: e.target.value } } }), `sp:${id}:color`)}
                   />
@@ -130,7 +131,7 @@ export function CastTab({ story, update, confirm, onGenerateSprite }: { story: S
               )}
             </Field>
             <Button
-              className="col-span-2 justify-self-end"
+              className="justify-self-end @md:col-span-2"
               variant="ghost"
               size="sm"
               aria-label={`Delete speaker ${sp.name}`}

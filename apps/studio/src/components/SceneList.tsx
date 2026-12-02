@@ -44,7 +44,7 @@ export function SceneList({ story, selected, actions, onSelect, onAdd, onSnippet
         <InputGroupInput aria-label="Search scenes" placeholder="Search scenes" value={q} onChange={(e) => setQ(e.target.value)} />
       </InputGroup>
       <ScrollArea className="min-h-0 flex-1">
-        <ul className="grid gap-0.5 pr-3">
+        <ul className="grid grid-cols-[minmax(0,1fr)] gap-0.5 pr-3">
           {ids.length === 0 && (
             <li>
               <Empty>No scene matches "{q}".</Empty>

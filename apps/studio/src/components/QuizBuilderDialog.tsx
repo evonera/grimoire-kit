@@ -102,7 +102,7 @@ export function QuizBuilderDialog({ open, onOpenChange, onCreate, returnFocus }:
         <p className="-mt-2 text-xs text-muted-foreground">The pass mark counts questions answered right the first time.</p>
 
         <details className="rounded-md border p-3">
-          <summary className="cursor-pointer text-sm font-medium">Paste or upload a CSV instead</summary>
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">Paste or upload a CSV instead</summary>
           <div className="mt-3 grid gap-2">
             <p className="text-xs text-muted-foreground">
               One row per question: <code>prompt,a,b,c,d,answer,explain</code>. The answer is A, B, C or D. A header row is fine. Quote cells that hold commas or line breaks (Excel and Google Sheets do this for you). This replaces the questions below.
@@ -205,9 +205,10 @@ export function QuizBuilderDialog({ open, onOpenChange, onCreate, returnFocus }:
             <AlertTitle>Fix these first</AlertTitle>
             <AlertDescription>
               <ul className="list-disc pl-5 text-xs">
-                {problems.slice(0, 8).map((p, i) => (
+                {problems.slice(0, 4).map((p, i) => (
                   <li key={i}>{p}</li>
                 ))}
+                {problems.length > 4 && <li className="list-none">…and {problems.length - 4} more.</li>}
               </ul>
             </AlertDescription>
           </Alert>

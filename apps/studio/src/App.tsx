@@ -12,7 +12,7 @@ export function App() {
     <TooltipProvider>
       <AiProvider>
       {open ? <Editor key={open.id} project={open} onHome={() => setOpen(null)} /> : <Home onOpen={setOpen} />}
-      <Toaster position="bottom-center" />
+      <Toaster position="top-center" />
       </AiProvider>
     </TooltipProvider>
   );

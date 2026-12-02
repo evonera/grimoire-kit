@@ -56,6 +56,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
     setQuizOpen(true);
   };
   const { openSettings, client: ai } = useAi();
+  const narrow = useNarrow();
 
   const starters = TEMPLATES.filter((t) => (STARTER_IDS as readonly string[]).includes(t.id));
   const examples = TEMPLATES.filter((t) => !(STARTER_IDS as readonly string[]).includes(t.id));
@@ -109,6 +110,26 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-56">
+              {narrow ? (
+                // A phone has no room for a submenu beside its menu: list the stories in labelled groups.
+                <>
+                  <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">From a starter</DropdownMenuLabel>
+                  {starters.map((t) => (
+                    <DropdownMenuItem key={t.id} onSelect={() => void fromTemplate(t)}>
+                      <BookOpen /> {t.title}
+                    </DropdownMenuItem>
+                  ))}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">From an example</DropdownMenuLabel>
+                  {examples.map((t) => (
+                    <DropdownMenuItem key={t.id} onSelect={() => void fromTemplate(t)}>
+                      <Library /> {t.title}
+                    </DropdownMenuItem>
+                  ))}
+                  <DropdownMenuSeparator />
+                </>
+              ) : (
+                <>
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>
                   <BookOpen /> From a starter
@@ -133,6 +154,8 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
                   ))}
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
+                </>
+              )}
               <DropdownMenuItem onSelect={() => openQuiz(newStoryBtn.current)}>
                 <GraduationCap /> Quiz builder…
               </DropdownMenuItem>
@@ -194,7 +217,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
           <p className="-mt-1 text-sm text-muted-foreground">Starters are short stories full of <span className="font-mono text-xs text-primary">[bracketed]</span> guidance: replace it with your own words and the game is yours.</p>
           <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-3">
             {starters.map((t) => (
-              <TemplateCard key={t.id} t={t} onPick={() => void fromTemplate(t)} />
+              <TemplateCard key={t.id} t={t} kind={(STARTER_IDS as readonly string[]).includes(t.id) ? "Starter" : "Example"} onPick={() => void fromTemplate(t)} />
             ))}
           </div>
           <Card ref={quizCard} size="sm" className="cursor-pointer flex-row items-center gap-4 px-4 transition hover:ring-primary/60 focus-visible:ring-2 focus-visible:ring-ring" data-testid="quiz-builder" role="button" tabIndex={0} aria-label="Open the quiz builder" onClick={() => openQuiz(quizCard.current)} onKeyDown={(e) => {
@@ -212,7 +235,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
           <h3 className="mt-3 text-sm font-semibold">Full examples to learn from</h3>
           <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-3">
             {examples.map((t) => (
-              <TemplateCard key={t.id} t={t} onPick={() => void fromTemplate(t)} />
+              <TemplateCard key={t.id} t={t} kind={(STARTER_IDS as readonly string[]).includes(t.id) ? "Starter" : "Example"} onPick={() => void fromTemplate(t)} />
             ))}
             <Card size="sm" className="cursor-pointer border border-dashed bg-transparent shadow-none ring-0 transition hover:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring" role="button" tabIndex={0} aria-label="Import story.json" onClick={() => file.current?.click()} onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
@@ -347,7 +370,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
 }
 
 /** A template card: cover, genre, scene count and a one-line pitch. Enter and Space open it. */
-function TemplateCard({ t, onPick }: { t: Template; onPick: () => void }) {
+function TemplateCard({ t, kind, onPick }: { t: Template; kind: string; onPick: () => void }) {
   return (
     <Card
       size="sm"
@@ -367,12 +390,10 @@ function TemplateCard({ t, onPick }: { t: Template; onPick: () => void }) {
       <img src={`${import.meta.env.BASE_URL}${t.cover}`} alt="" className="h-24 w-full object-cover" />
       <CardHeader className="gap-1 py-3">
         <div className="flex h-5 items-center gap-2 text-xs text-muted-foreground">
-          {/* The genre only when it says something the title does not ("Mystery" over "Mystery" says it twice). */}
-          {t.genre.toLowerCase() !== t.title.toLowerCase() && (
-            <Badge variant="secondary" className="px-1.5">
-              {t.genre}
-            </Badge>
-          )}
+          {/* Every card has one tag. The genre, unless it repeats the title ("Mystery" over "Mystery"); then the kind. */}
+          <Badge variant="secondary" className="px-1.5">
+            {t.genre.toLowerCase() !== t.title.toLowerCase() ? t.genre : kind}
+          </Badge>
           <span>{t.scenes} scenes</span>
         </div>
         <CardTitle className="font-heading text-xl! font-normal">{t.title}</CardTitle>
@@ -384,3 +405,15 @@ function TemplateCard({ t, onPick }: { t: Template; onPick: () => void }) {
 
 /** "2 Dec 2026, 04:55": a month name, so 02/12 cannot be read as 12 February. */
 const editedAt = (t: number): string => new Date(t).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+/** True under 480 px wide (phones), kept in step with resizes. */
+function useNarrow(): boolean {
+  const [narrow, setNarrow] = useState(() => window.matchMedia("(max-width: 479px)").matches);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 479px)");
+    const on = () => setNarrow(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return narrow;
+}

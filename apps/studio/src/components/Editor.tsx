@@ -30,7 +30,7 @@ import { ScrollArea } from "./ui/scroll-area";
 import { Separator } from "./ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
-import { cn, fmtBytes } from "../lib/utils";
+import { MOD, cn, fmtBytes } from "../lib/utils";
 import { putProject, stashProject } from "../lib/db";
 import type { Project } from "../lib/db";
 import { commit, initHistory, redo, undo } from "../lib/history";
@@ -321,7 +321,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
     setConfirm({
       title: "Replace this story?",
       action: "Replace",
-      body: `"${r.story.meta.title}" will replace what is open now. You can undo it with Ctrl+Z.`,
+      body: `"${r.story.meta.title}" will replace what is open now. You can undo it with ${MOD}+Z.`,
       run: () => {
         update(() => r.story, undefined, "import");
         setSelected(r.story.meta.start);
@@ -476,7 +476,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
         id={current}
         onAccept={(node) => {
           update((s) => ({ ...s, nodes: { ...s.nodes, [current]: node } }), undefined, `AI rewrite of ${current}`);
-          toast.success(`Updated ${current}. Ctrl+Z undoes it.`);
+          toast.success(`Updated ${current}. ${MOD}+Z undoes it.`);
         }}
       />
       <JumpPalette
@@ -691,14 +691,14 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
             <MenubarTrigger>Edit</MenubarTrigger>
             <MenubarContent>
               <MenubarItem onSelect={() => stepHistory("undo")} disabled={h.past.length === 0}>
-                <Undo2 /> Undo <MenubarShortcut>Ctrl Z</MenubarShortcut>
+                <Undo2 /> Undo <MenubarShortcut>{MOD} Z</MenubarShortcut>
               </MenubarItem>
               <MenubarItem onSelect={() => stepHistory("redo")} disabled={h.future.length === 0}>
-                <Redo2 /> Redo <MenubarShortcut>Shift Ctrl Z</MenubarShortcut>
+                <Redo2 /> Redo <MenubarShortcut>Shift {MOD} Z</MenubarShortcut>
               </MenubarItem>
               <MenubarSeparator />
               <MenubarItem onSelect={() => setJumpOpen(true)}>
-                <Search /> Jump to scene… <MenubarShortcut>Ctrl K</MenubarShortcut>
+                <Search /> Jump to scene… <MenubarShortcut>{MOD} K</MenubarShortcut>
               </MenubarItem>
             </MenubarContent>
           </MenubarMenu>
@@ -790,20 +790,20 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
             </PopoverContent>
           </Popover>
           <ButtonGroup>
-            <IconTip label="Undo" shortcut="Ctrl Z">
+            <IconTip label="Undo" shortcut={`${MOD} Z`}>
               <Button variant="outline" size="icon" aria-label="Undo" disabled={h.past.length === 0} onClick={() => stepHistory("undo")}>
                 <Undo2 />
               </Button>
             </IconTip>
-            <IconTip label="Redo" shortcut="Shift Ctrl Z">
+            <IconTip label="Redo" shortcut={`Shift ${MOD} Z`}>
               <Button variant="outline" size="icon" aria-label="Redo" disabled={h.future.length === 0} onClick={() => stepHistory("redo")}>
                 <Redo2 />
               </Button>
             </IconTip>
           </ButtonGroup>
-          <IconTip label="Jump to a scene" shortcut="Ctrl K">
+          <IconTip label="Jump to a scene" shortcut={`${MOD} K`}>
             <Button variant="outline" size="sm" onClick={() => setJumpOpen(true)}>
-              <Search /> Jump <Kbd className="hidden xl:inline-flex">Ctrl K</Kbd>
+              <Search /> Jump <Kbd className="hidden xl:inline-flex">{MOD} K</Kbd>
             </Button>
           </IconTip>
           <Button size="sm" onClick={doExport} disabled={sizeState === "over"} aria-label="Export story.json">
@@ -821,11 +821,11 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
             <ResizablePanel id="scenes" defaultSize="20%" minSize={200} maxSize="32%">
               <SceneList story={story} selected={current} actions={sceneActions} onSelect={selectAndShow} onAdd={addScene} onSnippet={addSnippet} diagnostics={diagnostics} guidance={guidance} />
             </ResizablePanel>
-            <ResizableHandle withHandle />
+            <ResizableHandle withHandle aria-label="Resize the scene list" />
             <ResizablePanel id="editor" defaultSize="46%" minSize={420}>
               {centre}
             </ResizablePanel>
-            <ResizableHandle withHandle />
+            <ResizableHandle withHandle aria-label="Resize the preview" />
             <ResizablePanel id="preview" defaultSize="34%" minSize={412} maxSize="50%">
               <aside className="flex h-full min-h-0 flex-col gap-3 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">

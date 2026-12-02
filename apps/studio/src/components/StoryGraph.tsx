@@ -78,9 +78,10 @@ export function StoryGraph({ story, selected, actions, diagnostics, onSelect, on
       // Big maps open at a readable size on the selected scene; the Fit button shows everything.
       const whole = Math.min(size.w / graph.width, size.h / graph.height);
       const n = byId.get(selected);
-      // Small panes (a phone) open zoomed out further, so a few columns show and not one cut-off card.
-      const k = Math.min(0.95, Math.max(size.w < 480 ? 0.5 : 0.95, whole));
-      if (whole < 0.8 && n) setView({ k, x: Math.min(24, size.w / 2 - (n.x + NODE_W / 2) * k), y: size.h / 2 - (n.y + NODE_H / 2) * k });
+      // Open showing the whole story. Only a map so big that fitting would make cards unreadable
+      // (under 40%) opens at 40% on the selected scene instead; Fit still shows everything.
+      const k = 0.4;
+      if (whole < k && n) setView({ k, x: Math.min(24, size.w / 2 - (n.x + NODE_W / 2) * k), y: size.h / 2 - (n.y + NODE_H / 2) * k });
       else fit(size.w, size.h);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

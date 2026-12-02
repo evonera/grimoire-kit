@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import type { Story, VariableDef } from "@grimoire/engine";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -37,7 +37,9 @@ export function VariablesTab({ story, update }: { story: Story; update: Update }
       <Section title="Variables">
         {entries.length === 0 && <Empty>No variables yet. Add a condition or an effect to a choice and one appears here.</Empty>}
         {entries.length > 0 && (
-          <Table>
+          <div className="@container">
+          {/* Under 36rem each variable becomes a small card: label above each field, nothing off-screen. */}
+          <Table className="@max-xl:block @max-xl:[&_thead]:hidden @max-xl:[&_tbody]:grid @max-xl:[&_tbody]:gap-3 @max-xl:[&_tr]:grid @max-xl:[&_tr]:grid-cols-[1fr_1fr_auto] @max-xl:[&_tr]:items-end @max-xl:[&_tr]:gap-2 @max-xl:[&_tr]:rounded-md @max-xl:[&_tr]:border @max-xl:[&_tr]:p-3 @max-xl:[&_td]:block @max-xl:[&_td]:p-0 @max-xl:[&_td:empty]:hidden @max-xl:[&_td[data-label]]:before:mb-1 @max-xl:[&_td[data-label]]:before:block @max-xl:[&_td[data-label]]:before:text-xs @max-xl:[&_td[data-label]]:before:text-muted-foreground @max-xl:[&_td[data-label]]:before:content-[attr(data-label)] @max-xl:[&_td:first-child]:col-span-2 @max-xl:[&_td:first-child]:self-center">
             <TableHeader>
               <TableRow>
                 <TableHead>Name</TableHead>
@@ -52,14 +54,14 @@ export function VariablesTab({ story, update }: { story: Story; update: Update }
               {entries.map(([name, def]) => (
                 <TableRow key={name} className="align-top">
                   <TableCell className="font-mono">{name}</TableCell>
-                  <TableCell>
+                  <TableCell data-label="Type" className="@max-xl:col-span-3 @max-xl:row-start-2">
                     <Pick aria-label={`${name} type`} value={def.type} onChange={(e) => set(name, defaultVar(e.target.value as T))}>
                       <option value="number">number</option>
                       <option value="boolean">flag (true/false)</option>
                       <option value="string">text</option>
                     </Pick>
                   </TableCell>
-                  <TableCell>
+                  <TableCell data-label="Start value" className="@max-xl:col-span-3 @max-xl:row-start-3">
                     {def.type === "number" && <Input aria-label={`${name} start value`} type="number" value={def.initial} onChange={(e) => set(name, { ...def, initial: Number(e.target.value) }, "initial")} />}
                     {def.type === "boolean" && (
                       <Pick aria-label={`${name} start value`} value={String(def.initial)} onChange={(e) => set(name, { ...def, initial: e.target.value === "true" })}>
@@ -69,7 +71,7 @@ export function VariablesTab({ story, update }: { story: Story; update: Update }
                     )}
                     {def.type === "string" && <Input aria-label={`${name} start value`} maxLength={LIMITS.name} value={def.initial} onChange={(e) => set(name, { ...def, initial: e.target.value }, "initial")} />}
                   </TableCell>
-                  <TableCell>
+                  <TableCell data-label="Min" className="@max-xl:row-start-4">
                     {def.type === "number" && (
                       <Input aria-label={`${name} minimum`} type="number" placeholder="none" value={def.min ?? ""} onChange={(e) => {
                         const { min: _m, ...rest } = def;
@@ -77,7 +79,7 @@ export function VariablesTab({ story, update }: { story: Story; update: Update }
                       }} />
                     )}
                   </TableCell>
-                  <TableCell>
+                  <TableCell data-label="Max" className="@max-xl:row-start-4">
                     {def.type === "number" && (
                       <Input aria-label={`${name} maximum`} type="number" placeholder="none" value={def.max ?? ""} onChange={(e) => {
                         const { max: _m, ...rest } = def;
@@ -85,7 +87,7 @@ export function VariablesTab({ story, update }: { story: Story; update: Update }
                       }} />
                     )}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="@max-xl:col-start-3 @max-xl:row-start-1 @max-xl:justify-self-end">
                     <Button
                       variant="ghost"
                       size="icon"
@@ -104,9 +106,10 @@ export function VariablesTab({ story, update }: { story: Story; update: Update }
               ))}
             </TableBody>
           </Table>
+          </div>
         )}
-        <div className="flex items-end gap-2 border-t pt-3">
-          <div className="grid w-56 gap-1">
+        <div className="flex flex-wrap items-end gap-2 border-t pt-3">
+          <div className="grid w-full gap-1 sm:w-56">
             <label className="text-xs text-muted-foreground" htmlFor="new-var">
               New variable
             </label>
@@ -122,12 +125,11 @@ export function VariablesTab({ story, update }: { story: Story; update: Update }
               }}
             />
           </div>
-          <Pick aria-label="New variable type" className="w-40" value={type} onChange={(e) => setType(e.target.value as T)}>
+          <Pick aria-label="New variable type" className="w-full sm:w-40" value={type} onChange={(e) => setType(e.target.value as T)}>
             <option value="number">number</option>
             <option value="boolean">flag</option>
             <option value="string">text</option>
           </Pick>
-          <Plus className="mb-2.5 size-4 text-muted-foreground" aria-hidden />
         </div>
         <p className="text-xs text-muted-foreground">Type a name and press Enter. Changing a type resets its start value.</p>
       </Section>

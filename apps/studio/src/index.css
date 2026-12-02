@@ -140,6 +140,8 @@ body { overflow: hidden; }
 
 /* Visible keyboard focus on native controls that shadcn does not wrap. */
 :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+/* Radix ScrollArea wraps content in display:table, which lets long rows push past the pane. */
+[data-slot="scroll-area-viewport"] > div { display: block !important; }
 /* The command palette draws its own rounded ring on the wrapper; a square outline inside it doubles up. */
 [data-slot="command-input"]:focus-visible { outline: none; }
 
@@ -166,6 +168,7 @@ body { overflow: hidden; }
   [data-slot="select-trigger"],
   [data-slot="input"],
   [data-slot="input-group"],
+  [data-slot="input-group-control"],
   [data-slot="toggle"],
   [data-slot="toggle-group-item"],
   [data-slot="dropdown-menu-sub-trigger"],
