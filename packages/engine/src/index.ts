@@ -5,6 +5,8 @@
 export { create, MAX_HISTORY } from "./interpreter.ts";
 export { validate } from "./validate.ts";
 export { stats } from "./stats.ts";
+export { MAX_HUD_BARS, hudProblems } from "./hud.ts";
+export { THEME_FONTS, THEME_PRESETS, MIN_CONTRAST, contrastRatio, effectiveTheme, isHexColour, themeProblems, themeVars } from "./theme.ts";
 export { loadStoryFromObject } from "./load.ts";
 export type { LoadResult } from "./load.ts";
 export { createLocalStorageAdapter, createMemoryAdapter } from "./save.ts";
@@ -37,6 +39,8 @@ export type {
   Scalar,
   Id,
   Meta,
+  ThemeObject,
+  HudBar,
   Speaker,
   Assets,
   Ending,
