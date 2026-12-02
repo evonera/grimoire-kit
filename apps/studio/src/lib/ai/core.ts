@@ -4,14 +4,16 @@
  * by `setKey` and stay in this closure. No reply ever contains a key: replies
  * are images, parsed JSON, booleans, or redacted error text.
  */
-import { FAL, GEMINI, isAllowedHost } from "./models.ts";
-import { falBackgroundCall, falImageCall, geminiImageCall, geminiTextCall, parseFalImage, parseGeminiImage, parseGeminiText, providerError } from "./providers.ts";
+import { FAL, GEMINI, audioModel, isAllowedHost } from "./models.ts";
+import { falAudioCall, falBackgroundCall, falImageCall, geminiImageCall, geminiTextCall, parseFalAudio, parseFalImage, parseGeminiImage, parseGeminiText, providerError } from "./providers.ts";
 import type { HttpCall } from "./providers.ts";
 import { fakeText } from "./fake.ts";
+import { FAKE_MUSIC_MP3, FAKE_SFX_MP3 } from "./fakeAudio.ts";
+import { LIMITS } from "../limits.ts";
 import { redact } from "./redact.ts";
 import { DEFAULT_CAPS, capNoun } from "./spend.ts";
 import type { SpendKind } from "./spend.ts";
-import type { FromWorker, ImageKind, ImageRequest, ImageResult, KeyStatus, Provider, TextRequest, TextResult, ToWorker } from "./types.ts";
+import type { AudioRequest, AudioResult, FromWorker, ImageKind, ImageRequest, ImageResult, KeyStatus, Provider, TextRequest, TextResult, ToWorker } from "./types.ts";
 
 export interface CoreDeps {
   fetch: typeof fetch;
@@ -44,7 +46,7 @@ export class AiCore {
    * cannot skip the page's confirm and cap. The page may only lower them.
    */
   private caps: Record<SpendKind, number> = { ...DEFAULT_CAPS };
-  private used: Record<SpendKind, number> = { image: 0, story: 0 };
+  private used: Record<SpendKind, number> = { image: 0, story: 0, audio: 0 };
   /** Set once a request has gone to the provider, so it is counted even if it then fails. */
   private reached = false;
 
@@ -79,7 +81,7 @@ export class AiCore {
         case "status":
           return { id, ok: true, value: this.status() };
         case "setCaps":
-          for (const k of ["image", "story"] as const) {
+          for (const k of ["image", "story", "audio"] as const) {
             const n = Math.floor(Number(msg.caps?.[k]));
             // One way: a cap can only go down this session, so a script cannot undo the user's lower limit.
             if (Number.isFinite(n)) this.caps[k] = Math.max(0, Math.min(this.caps[k], n));
@@ -92,6 +94,8 @@ export class AiCore {
           return { id, ok: true, counted: true, value: await this.track(id, "image", (signal) => this.image(msg.req, signal)) };
         case "text":
           return { id, ok: true, counted: true, value: await this.track(id, "story", (signal) => this.text(msg.req, signal)) };
+        case "audio":
+          return { id, ok: true, counted: true, value: await this.track(id, "audio", (signal) => this.audio(msg.req, signal)) };
         default:
           return { id, ok: false, error: "Unknown request." };
       }
@@ -216,6 +220,58 @@ export class AiCore {
       transparent,
       note: req.kind === "sprite" && !transparent ? "FLUX does not make transparent backgrounds. Tick \"Remove background\" to cut the character out." : undefined,
     };
+  }
+
+  /**
+   * Download a fal audio file as a data URL. Refuses a host outside ALLOWED_HOSTS, a file over
+   * the Studio's audio cap (checked on the announced size first, then on the real bytes), and WAV.
+   */
+  private async audioData(url: string, signal: AbortSignal): Promise<string> {
+    const max = LIMITS.audio.bytes;
+    const mb = (n: number) => (n / 1024 / 1024).toFixed(1);
+    if (!url.startsWith("data:audio/")) {
+      try {
+        checkRequestUrl(url);
+      } catch {
+        throw new Error("fal returned the sound from a host this Studio does not allow, so it was not downloaded. Nothing was added.");
+      }
+    }
+    let bytes: Uint8Array;
+    if (url.startsWith("data:audio/")) {
+      const b64 = url.slice(url.indexOf(",") + 1);
+      if ((b64.length * 3) / 4 > max) throw new Error(`The sound is over ${mb(max)} MB, the Studio's limit. Ask for a shorter clip.`);
+      bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    } else {
+      const res = await this.deps.fetch(url, { signal, credentials: "omit", referrerPolicy: "no-referrer" });
+      if (!res.ok) throw new Error(`Could not download the sound (${res.status}).`);
+      const len = Number(res.headers?.get?.("content-length") ?? 0);
+      if (len > max) throw new Error(`The sound is ${mb(len)} MB. The Studio's limit is ${mb(max)} MB. Ask for a shorter clip.`);
+      bytes = new Uint8Array(await (await res.blob()).arrayBuffer());
+    }
+    if (bytes.length > max) throw new Error(`The sound is ${mb(bytes.length)} MB. The Studio's limit is ${mb(max)} MB. Ask for a shorter clip.`);
+    const t = String.fromCharCode(...bytes.subarray(0, 12));
+    if (t.startsWith("RIFF") && t.slice(8, 12) === "WAVE") throw new Error("The model returned a WAV file. The Studio takes only MP3 or OGG, so it was not added.");
+    let s = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return `data:${t.startsWith("OggS") ? "audio/ogg" : "audio/mpeg"};base64,${btoa(s)}`;
+  }
+
+  private async audio(req: AudioRequest, signal: AbortSignal): Promise<AudioResult> {
+    const m = audioModel(String(req?.model));
+    if (!m) throw new Error("Pick a sound model from the list.");
+    if (req.kind !== m.kind) throw new Error(`${m.label} makes ${m.kind === "sfx" ? "sound effects" : "music"}, not ${req.kind === "sfx" ? "sound effects" : "music"}.`);
+    if (typeof req.prompt !== "string" || req.prompt.trim().length < 3) throw new Error("Write a prompt of a few words first.");
+    if (req.prompt.length > 600) throw new Error("Keep the prompt under 600 characters.");
+    if (!Number.isFinite(req.seconds) || req.seconds < m.minSeconds || req.seconds > m.maxSeconds) throw new Error(`Ask for ${m.minSeconds} to ${m.maxSeconds} seconds with ${m.label}.`);
+    if (this.fake) {
+      this.reached = true;
+      await this.sleep(this.deps.fakeDelayMs ?? 1200, signal);
+      return { dataUrl: m.kind === "sfx" ? FAKE_SFX_MP3 : FAKE_MUSIC_MP3, provider: "fake", model: `fake-${m.kind}`, note: "Fake provider: a short test tone, no network call, no cost." };
+    }
+    const key = this.needKey("fal");
+    const parsed = parseFalAudio(await this.call(falAudioCall(req, key), signal));
+    if (!parsed.ok) throw new Error(parsed.message);
+    return { dataUrl: await this.audioData(parsed.url, signal), provider: "fal", model: m.id };
   }
 
   private async text(req: TextRequest, signal: AbortSignal): Promise<TextResult> {

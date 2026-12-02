@@ -137,11 +137,11 @@ export function AiSettingsDialog({ open, onOpenChange, client }: { open: boolean
             </a>
             .
           </p>
-          <div className="grid grid-cols-2 gap-3">
-            {(["image", "story"] as const).map((k) => (
+          <div className="grid grid-cols-3 gap-3">
+            {(["image", "story", "audio"] as const).map((k) => (
               <div key={k} className="grid gap-1">
                 <Label htmlFor={`cap-${k}`} className="text-xs text-muted-foreground">
-                  {k === "image" ? "Images" : "Story requests"} (used {s.used[k]} of {s.caps[k]}; can only be lowered)
+                  {k === "image" ? "Images" : k === "audio" ? "Sound clips" : "Story requests"} (used {s.used[k]} of {s.caps[k]}; can only be lowered)
                 </Label>
                 <Input
                   id={`cap-${k}`}

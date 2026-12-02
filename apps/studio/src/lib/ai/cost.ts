@@ -1,4 +1,4 @@
-import { FAL, GEMINI, SIZES } from "./models.ts";
+import { FAL, GEMINI, SIZES, audioModel } from "./models.ts";
 import type { ImageKind, Provider } from "./types.ts";
 
 /** Rough USD estimate for one image. */
@@ -7,6 +7,13 @@ export function imageCost(provider: Provider, kind: ImageKind, removeBackground 
   const s = SIZES.fal[kind];
   const mp = (s.width * s.height) / 1_000_000;
   return mp * FAL.pricePerMegapixel + (removeBackground ? FAL.bgPrice : 0);
+}
+
+/** Rough USD estimate for one clip of `seconds`, on the unit fal bills that model by. Unknown model: 0. */
+export function audioCost(modelId: string, seconds: number): number {
+  const m = audioModel(modelId);
+  if (!m) return 0;
+  return m.per === "second" ? m.usd * seconds : m.per === "minute" ? m.usd * Math.max(1, Math.ceil(seconds / 60)) : m.usd;
 }
 
 /** Token budget we assume for one story request (prompt plus schema in, story out). */
