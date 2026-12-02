@@ -113,11 +113,11 @@ The Studio is the third app, so `pnpm create-app` makes a fourth. Re-time the ch
 | Time | Screen | Note |
 |---|---|---|
 | 2:15 - 2:22 (7 s) | **[OWNER]** Kiro Crew dashboard: the conductor and its workers. | Capture this screen. No copy is in the repo. |
-| 2:22 - 2:33 (11 s) | `docs/reviews/README.md` on GitHub: the table of nine reports, then scroll to the findings list. | Captions: `Code review + UX and security audit on every Studio PR` and `Caught: Jump crash, upload race, key on a shared origin, spend caps, clipped menus` |
+| 2:22 - 2:33 (11 s) | `docs/reviews/README.md` on GitHub: the table of 14 reports, then scroll to the findings list. | Captions: `Code review + UX and security audit on every Studio PR` and `Caught: Jump crash, upload race, key on a shared origin, spend caps, clipped menus` |
 | 2:33 - 2:40 (7 s) | `tools/mcp-validator.mjs` beside `.kiro/settings/mcp.json`. | Caption: `MCP: validator server, no dependencies` |
 
 **Narration (53 words):**
-"I built this in Kiro Crew. A conductor split the work into twenty five pull requests, one worker each. Before each Studio merge, a separate reviewer and a browser-driven auditor read it. They caught a crash, a lost-edit race and a key readable from a shared origin. The reports are in the repo."
+"I built this in Kiro Crew. A conductor split the work into thirty five pull requests, one worker each. Before each Studio merge, a separate reviewer and a browser-driven auditor read it. They caught a crash, a lost-edit race and a key readable from a shared origin. The reports are in the repo."
 
 **Do not claim** Kiro IDE, CLI or Web use, a hook firing, the custom agent running or the power being installed unless the owner tasks in `docs/KIRO-WRITEUP.md` are done first.
 
