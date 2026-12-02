@@ -44,6 +44,8 @@ export function plainProblem(p?: string): string | undefined {
     E009: "a scene has no choice that is always open",
     E010: "a number is changed on something that is not a number",
     E011: "the story has no valid starting scene",
+    E013: "a status bar uses a variable that is missing or is not a number",
+    E012: "the theme has a bad colour or font, or its text is hard to read",
   };
   const code = /^(E\d{3})/.exec(p)?.[1];
   return code ? (says[code] ?? "a story rule is broken") : p.slice(0, 80);

@@ -6,7 +6,8 @@
   "private": true,
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build:player": "vite build --config vite.player.config.ts",
+    "build": "pnpm build:player && tsc --noEmit && vite build",
     "preview": "vite preview"
   },
   "dependencies": {

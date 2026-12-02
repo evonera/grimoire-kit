@@ -2,7 +2,7 @@
 
 Deadline: **Dec 4 2026, 2:00 PM PT = Dec 5 03:30 IST**. Internal deadline: **Dec 3, about 23:00 IST**. Dec 4 and the early hours of Dec 5 are buffer only.
 
-Run `pnpm preflight` (add `--offline` without a network). It prints PASS, WARN or FAIL per check and exits non-zero on any FAIL. State on 2026-12-01 (`f5222e5` plus `docs-pass-3`), online: 11 PASS, 1 WARN, 0 FAIL. The one WARN is the Kiro write-up markers. Preflight now also checks the Studio page, the Studio's `preview.html`, and that the old GitHub Pages address points to the new site.
+Run `pnpm preflight` (add `--offline` without a network). It prints PASS, WARN or FAIL per check and exits non-zero on any FAIL. State on 2026-12-02 (`origin/main` `9481d26` plus this docs change), run with `--offline`: 11 PASS, 2 WARN, 0 FAIL. The 2 WARNs are the two live-URL checks, skipped offline; run it online on submission day. Preflight also checks the Studio page, the Studio's `preview.html`, that the old GitHub Pages address points to the new site, and (since PR #31) the site metadata: favicon, theme-color, og image and the frozen lockfile in CI.
 
 The rules below are paraphrased from the brief. I could not fetch the Devpost rules page (HTTP 403). Re-read https://kiroween.devpost.com/rules once and check this list against it.
 
@@ -19,7 +19,7 @@ Tick when `pnpm preflight` shows PASS on submission day.
 - [x] The four pages and `/studio/preview.html` return 200, and `https://evonera.github.io/grimoire-kit/` shows a page that links to the new site (online run only).
 - [x] No genre words in `packages/engine/src` or `packages/ui/src`.
 - [x] No tracked `.env` files and no key-looking strings (`FAL_KEY=value`, `sk_...`, `xi-api-key` with a value).
-- [ ] WARN: `docs/KIRO-WRITEUP.md` has 6 "Owner to do" markers left (the draft notice and 5 open tasks). Goes to PASS at 0.
+- [x] `docs/KIRO-WRITEUP.md` has no "Owner to do" markers (preflight PASS). Its "Not used yet" section still lists what the repo cannot show; the 5 Kiro tasks below stay open and the write-up must stay as it is until you do them.
 - [x] Every asset declared in a `story.json` exists under `apps/<app>/public/`: The Hollow present 16 of 16, Exam Dungeon present 4 of 4. A missing file is a FAIL.
 
 Not covered by preflight (checked by hand during this task):
@@ -35,7 +35,8 @@ Not covered by preflight (checked by hand during this task):
 - [ ] Listen to The Hollow with sound on, start to end. Nobody has listened to the synthesised audio yet.
 - [ ] Re-read `docs/submission/video-script.md`. Rehearse the narration against a timer.
 - [ ] Record the clips in `docs/submission/video-script.md` (Studio demo, broken-link import, quiz CSV, mirror scene, wrong answer, third app). Delete `demo-third` afterwards. Never commit it.
-- [ ] **Decide the AI demo.** `?ai=fake` (placeholder output, say so) or a real run with your own key. No real Gemini or fal call has been made while building, so a real run is untested.
+- [ ] **Decide the AI demo.** `?ai=fake` (placeholder output, say so) or a real run with your own key. No real Gemini or fal call has been made while building (text, images or sound), so a real run is untested.
+- [ ] **Try AI sound with a real key**, if you want it in the video or the claims. Studio > Assets > generate music or a sound effect, with your own fal key (it needs a spending limit on the key). Nothing has ever run against fal. Tell the conductor what happened, including any error. Do the same for `tools/gen-assets.mjs` (`FAL_KEY=... node tools/gen-assets.mjs --model <id> ... --dry-run` first). Until you do, the docs say "not tested against the provider".
 - [ ] Record the Crew dashboard screen (conductor and workers). No copy exists in the repo.
 - [ ] Record the full video: about 2:45 as scripted, never over 3:00. No music unless licensed (the Hollow's own synthesised sound is ours). No third-party trademarks.
 - [ ] Check the exported length (under 180 s).
@@ -51,24 +52,26 @@ Not covered by preflight (checked by hand during this task):
 - [ ] Paste the judges' testing steps, including `?ai=fake`.
 - [ ] Choose category: Skeleton Crew.
 - [ ] Confirm GitHub shows "MIT license" in the repo's About panel (the repo is public, `LICENSE` is MIT).
-- [ ] Upload screenshots from `docs/screenshots/` (119 files; start with `studio-templates-mystery.png`, `studio-templates-quiz-builder.png`, `studio-ai-draft-confirm.png`, `ux-after-hollow-choice-1280x800.jpg` and `ux-after-dungeon-choice-1280x800.jpg`).
+- [ ] Upload screenshots from `docs/screenshots/` (149 files; start with `studio-templates-mystery.png`, `studio-templates-quiz-builder.png`, `studio-ai-draft-confirm.png`, `ux-after-hollow-choice-1280x800.jpg` and `ux-after-dungeon-choice-1280x800.jpg`).
 - [ ] Submit. Keep the confirmation.
 
-### Kiro write-up (5 open tasks, 6 marker phrases in `docs/KIRO-WRITEUP.md`)
+### Kiro write-up (5 open tasks; the write-up lists them under "Not used yet")
 
 - [ ] Kiro IDE or CLI: say what you used it for, or confirm you did not.
 - [ ] Run the `story-writer` custom agent once and keep the transcript.
 - [ ] Save a `story.json` in the IDE and screenshot a hook firing.
 - [ ] Open the repo in Kiro and confirm `grimoire-validator` connects.
 - [ ] Install the power `.kiro/powers/grimoire-story-tools/` and use it (needs `GRIMOIRE_REPO` set).
-- [ ] Delete the draft notice and each marker you completed. Re-run `pnpm preflight`: the WARN should go.
+- [ ] For each task you complete, move its line out of "Not used yet" in `docs/KIRO-WRITEUP.md` and the matching "Owner to do" marker in `docs/submission/devpost-text.md`, and add the transcript or screenshot.
 
 ### AI-generated assets
 
-- [x] Done and disclosed: 13 SVG backdrops and 7 template covers written as code, 7 synthesised sounds, no fal.ai, ElevenLabs or Gemini content. The Studio's AI features make content only for a user's own key. Text is in `README.md` and `docs/submission/devpost-text.md` (Disclosure).
+- [x] Done and disclosed: 13 SVG backdrops and 7 template covers written as code, 7 synthesised sounds, no fal.ai, ElevenLabs or Gemini content, and no real provider call ever made. `tools/gen-assets.mjs` exists (PR #36) but has never run against fal, and no shipped game contains a file from it. The Studio's AI features, now including sound, make content only for a user's own key. Text is in `README.md` and `docs/submission/devpost-text.md` (Disclosure).
 - [ ] Read the disclosure once and confirm it matches how you want to describe your part.
 - [ ] If you add a demo game made with the Studio's AI features, add it to the disclosure in `README.md` and `docs/submission/devpost-text.md` with the model and date.
-- [ ] After this PR merges, run `pnpm deploy:cloudflare` so the live site is the merged `main`.
+- [ ] After this PR merges, run `pnpm deploy:cloudflare` so the live site is the merged `main`. PRs #31 to #36 (favicon and social card, backup, theme, status bars, HTML export, AI sound) are on `main` but not deployed.
+- [ ] After the deploy, check the live social card: paste `https://grimoire-kit.pages.dev/` into a link-preview or card-validator tool, and check the favicon in a browser tab. Neither was checked in a real scraper or tab.
+- [ ] After the deploy, try the live Studio once: File > Back up all projects, File > Export as playable HTML (open the file by double-click), Theme tab. These were tested on a local copy in Chrome, Firefox and WebKit (Playwright), not on the live site.
 
 ### Bonus prizes (all optional)
 
@@ -87,11 +90,11 @@ Not covered by preflight (checked by hand during this task):
 
 ## Timeline (IST, working back from Dec 3 23:00)
 
-Today is Tue Dec 1 (about 02:00 IST when this was written).
+Written Tue Dec 1 (about 02:00 IST), facts updated Wed Dec 2. The rows for days already past are the original plan.
 
 | When (IST) | What |
 |---|---|
-| Tue Dec 1 | Merge this PR. Run `pnpm deploy:cloudflare`. Listen to The Hollow with sound on. Decide the AI demo (fake or a real key). Start the Kiro IDE or CLI to-dos. |
+| Tue Dec 1 | Merge the docs PR. Run `pnpm deploy:cloudflare`. Listen to The Hollow with sound on. Decide the AI demo (fake or a real key). Start the Kiro IDE or CLI to-dos. |
 | Tue Dec 1, evening | Re-run `pnpm check` and `pnpm preflight`. |
 | Wed Dec 2, morning | Kiro to-dos done. Write-up markers removed. Capture the Crew screen. |
 | Wed Dec 2, afternoon | Rehearse the script. Record the Studio, games and third-app clips. |

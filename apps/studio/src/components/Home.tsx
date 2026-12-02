@@ -23,6 +23,7 @@ import { STARTER_IDS, TEMPLATES } from "../templates";
 import { QuizBuilderDialog } from "./QuizBuilderDialog";
 import type { Template } from "../templates";
 import { Confirm } from "./Confirm";
+import { BackupPanel } from "./BackupPanel";
 import { DraftDialog } from "./ai/DraftDialog";
 import { useAi } from "./ai/AiContext";
 import type { ConfirmState } from "./Confirm";
@@ -264,6 +265,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
           <h2 id="projects-h" tabIndex={-1} className="text-sm font-semibold outline-none">
             Your stories
           </h2>
+          <BackupPanel onRestored={refresh} />
           {projects === null && (
             <div className="grid gap-2">
               <Skeleton className="h-14 w-full" />
@@ -394,7 +396,7 @@ function TemplateCard({ t, kind, onPick }: { t: Template; kind: string; onPick: 
       data-testid={`template-${t.id}`}
       role="button"
       tabIndex={0}
-      aria-label={`New story from ${t.title}: ${t.genre}, ${t.scenes} scenes. ${t.description}`}
+      // No aria-label: the name comes from the visible text, so voice control can say what it sees.
       onClick={onPick}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {

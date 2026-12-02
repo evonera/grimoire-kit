@@ -16,7 +16,7 @@
   "scripts": {
     "validate": "node tools/validate.mjs",
     "typecheck": "tsc -p packages/engine --noEmit && pnpm -r --filter \"./packages/ui\" --filter \"./apps/*\" exec tsc --noEmit",
-    "build:apps": "pnpm -r --filter \"./apps/*\" exec vite build",
+    "build:apps": "pnpm -F studio build:player && pnpm -r --filter \"./apps/*\" exec vite build",
     "test": "vitest run && vitest run --root tools",
     "create-app": "node tools/create-app.mjs",
     "preflight": "node tools/preflight.mjs",

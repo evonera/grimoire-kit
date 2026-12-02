@@ -3,9 +3,9 @@
  * worker turns a request into `fetch(url, init)`; these functions never see
  * a key except to put it in a header. Keeping them pure makes them testable.
  */
-import { FAL, GEMINI, SIZES } from "./models.ts";
+import { FAL, GEMINI, SIZES, audioModel } from "./models.ts";
 import { STYLES } from "./types.ts";
-import type { ImageRequest, TextRequest } from "./types.ts";
+import type { AudioRequest, ImageRequest, TextRequest } from "./types.ts";
 
 export interface HttpCall {
   url: string;
@@ -137,4 +137,32 @@ export function providerError(status: number, body: unknown): string {
     typeof b?.error === "string" ? b.error : b?.error?.message ?? (typeof b?.detail === "string" ? b.detail : Array.isArray(b?.detail) ? JSON.stringify(b.detail) : b?.message);
   const hint = status === 401 || status === 403 ? "The key was refused. Check it in Settings." : status === 429 ? "Rate limit or quota reached. Wait a moment, or check your plan." : `The provider answered ${status}.`;
   return raw ? `${hint} (${String(raw).slice(0, 200)})` : hint;
+}
+
+// ─── fal audio ───────────────────────────────────────────────────────────────
+
+/**
+ * Request for one fal text-to-audio model. Field names come from each model's page
+ * (see FAL_AUDIO in models.ts). Always asks for MP3, since the Studio takes only MP3 and OGG.
+ * Throws for a model that is not in the list.
+ */
+export function falAudioCall(req: AudioRequest, key: string): HttpCall {
+  const m = audioModel(req.model);
+  if (!m) throw new Error("That sound model is not in the list.");
+  const s = Math.round(req.seconds * 10) / 10;
+  const prompt = req.prompt.trim();
+  let body: Record<string, unknown>;
+  if (m.id === "fal-ai/elevenlabs/sound-effects/v2") body = { text: prompt, duration_seconds: s, output_format: "mp3_44100_128" };
+  else if (m.id === "fal-ai/stable-audio-3/medium/text-to-audio") body = { prompt, duration: s, output_format: "mp3", bitrate: "128k" };
+  else body = { prompt, music_length_ms: Math.round(s * 1000), force_instrumental: true, output_format: "mp3_44100_128" };
+  return { url: FAL.url(m.id), init: { method: "POST", headers: { "content-type": "application/json", authorization: `Key ${key}` }, body: JSON.stringify(body) } };
+}
+
+/** The `audio` field is a File `{ url }`, or a bare string, or (some models) a list of files. */
+export function parseFalAudio(json: unknown): { ok: true; url: string } | { ok: false; message: string } {
+  const a = (json as { audio?: unknown })?.audio;
+  const f = Array.isArray(a) ? a[0] : a;
+  const url = typeof f === "string" ? f : (f as { url?: unknown } | undefined)?.url;
+  if (typeof url === "string" && url) return { ok: true, url };
+  return { ok: false, message: "fal answered without an audio file. Try again." };
 }

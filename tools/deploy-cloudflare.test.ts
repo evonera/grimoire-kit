@@ -56,7 +56,8 @@ describe("deploy-cloudflare", () => {
     // CORS for the sandboxed preview: Pages' default "*" is dropped site-wide and set again only on the Studio's assets.
     expect(h).toContain("/studio/assets/*\n  Access-Control-Allow-Origin: *");
     expect(h.match(/^  Access-Control-Allow-Origin: /gm)).toHaveLength(1);
-    expect(checkStaging(d)).toEqual([]);
+    // The stub pages here carry no site metadata; site-meta.test.ts checks a complete staging folder.
+    expect(checkStaging(d).filter((p: string) => p.startsWith("_headers"))).toEqual([]);
   });
 
   it("the landing page and both games get a CSP that forbids framing and network access", () => {
@@ -74,6 +75,14 @@ describe("deploy-cloudflare", () => {
   it("refuses a staging folder that still names the old host or lacks headers", () => {
     const d = fakeStaging({ "studio/assets/x.js": `fetch("https://${OLD_HOST}/grimoire-kit/the-hollow/a.svg")` });
     expect(checkStaging(d)).toEqual(expect.arrayContaining(["_headers is missing", `studio/assets/x.js still names ${OLD_HOST}`]));
+  });
+
+  it("accepts the favicon link Vite writes for an app base (/the-hollow/favicon.svg)", () => {
+    const page = (href: string) => `<link rel="icon" type="image/svg+xml" href="${href}" />`;
+    const bad = (d: string) => checkStaging(d).filter((p: string) => p.startsWith("the-hollow/") && p.includes("favicon link"));
+    expect(bad(fakeStaging({ "the-hollow/index.html": page("/the-hollow/favicon.svg") }))).toEqual([]);
+    expect(bad(fakeStaging({ "the-hollow/index.html": page("/favicon.svg") }))).toEqual([]);
+    expect(bad(fakeStaging({ "the-hollow/index.html": page("/other.svg") }))).toEqual(["the-hollow/index.html has no favicon link"]);
   });
 
   it("scrubs token-like strings from wrangler output", () => {

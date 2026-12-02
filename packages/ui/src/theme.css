@@ -141,6 +141,45 @@ body {
   pointer-events: auto;
 }
 
+/* Generic status bars (meta.hud). Apps with their own HUD never render these. */
+.gk-bars {
+  display: grid;
+  gap: var(--gk-s-2);
+  max-width: 22rem;
+}
+.gk-bar {
+  display: grid;
+  grid-template-columns: minmax(4rem, auto) 1fr auto;
+  align-items: center;
+  gap: var(--gk-s-2);
+  padding: var(--gk-s-1) var(--gk-s-3);
+  border-radius: var(--gk-r-md);
+  background: var(--gk-panel);
+  color: var(--gk-text);
+  font-size: var(--gk-fs-sm);
+}
+.gk-bar__track {
+  height: 0.6rem;
+  border-radius: 999px;
+  background: var(--gk-choice-bg);
+  border: 1px solid var(--gk-muted);
+  overflow: hidden;
+}
+.gk-bar__fill {
+  display: block;
+  height: 100%;
+  background: var(--gk-accent);
+  transition: width var(--gk-dur) ease;
+}
+.gk-bar__num {
+  font-variant-numeric: tabular-nums;
+  color: var(--gk-muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gk-bar__fill { transition: none; }
+}
+.gk-player[data-reduce-motion="true"] .gk-bar__fill { transition: none; }
+
 /* -- Sprites --------------------------------------------------------- */
 
 .gk-sprites {

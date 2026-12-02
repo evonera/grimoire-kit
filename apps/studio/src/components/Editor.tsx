@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, BookOpen, Download, FileUp, Film, ImagePlus, ListTree, Map as MapIcon, Maximize2, Minimize2, MoreHorizontal, PenLine, Play, Plus, Redo2, RotateCcw, Search, Settings2, ShieldCheck, Sparkles, Star, Trash2, Undo2, Users, Variable } from "lucide-react";
+import { ArrowLeft, BookOpen, Download, FileUp, Film, ImagePlus, ListTree, Map as MapIcon, Maximize2, Minimize2, MoreHorizontal, Palette, PenLine, Play, Plus, Redo2, RotateCcw, Search, Settings2, ShieldCheck, Sparkles, Star, Trash2, Undo2, Users, Variable } from "lucide-react";
 import { toast } from "sonner";
 import { stats as engineStats, validate } from "@grimoire/engine";
 import type { Diagnostic, Id, Story } from "@grimoire/engine";
@@ -13,6 +13,7 @@ import { SNIPPETS, insertSnippet } from "../lib/snippets";
 import type { SnippetId } from "../lib/snippets";
 import { withCredits } from "../lib/ai/disclosure";
 import { GenerateDialog } from "./ai/GenerateDialog";
+import { SoundDialog } from "./ai/SoundDialog";
 import { ImproveDialog } from "./ai/ImproveDialog";
 import { useAi } from "./ai/AiContext";
 import { Menubar, MenubarCheckboxItem, MenubarContent, MenubarItem, MenubarMenu, MenubarSeparator, MenubarShortcut, MenubarSub, MenubarSubContent, MenubarSubTrigger, MenubarTrigger } from "./ui/menubar";
@@ -36,17 +37,22 @@ import type { Project } from "../lib/db";
 import { commit, initHistory, redo, undo } from "../lib/history";
 import type { History } from "../lib/history";
 import { exportStory, importStory, storyBytes } from "../lib/io";
+import { slugId } from "../lib/ids";
+import { exportHtml } from "../lib/exportHtml";
+import { loadPlayerBundle } from "../lib/playerBundle";
 import { guidanceScenes, storyHasGuidance } from "../lib/guidance";
 import { LIMITS } from "../lib/limits";
 import { addAsset, metaKey } from "../lib/addAsset";
 import type { AssetMeta } from "../lib/addAsset";
 import type { AssetKind } from "../lib/limits";
 import { addNode, deleteNode, incomingLinks, moveNodeStart } from "../lib/ops";
+import { BackupMenuItem } from "./BackupPanel";
 import { Confirm } from "./Confirm";
 import type { ConfirmState } from "./Confirm";
 import { CastTab } from "./CastTab";
 import { AssetsTab } from "./AssetsTab";
 import { VariablesTab } from "./VariablesTab";
+import { ThemeTab } from "./ThemeTab";
 import { SceneEditor } from "./SceneEditor";
 import { SceneList } from "./SceneList";
 import { StoryGraph } from "./StoryGraph";
@@ -55,7 +61,7 @@ import { PreviewFrame } from "./PreviewFrame";
 import type { Update } from "./kit";
 
 /** Errors that would stop the player from running at all; the preview keeps the last good story past these. */
-const BLOCKING = new Set(["E000", "E001", "E002", "E011"]);
+const BLOCKING = new Set(["E000", "E001", "E002", "E011", "E012"]);
 /** iPad landscape (1024 px) can edit: teachers use tablets. */
 const MIN_WIDTH = 1024;
 
@@ -156,6 +162,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
     setFullOpen(true);
   };
   const [gen, setGen] = useState<{ kind: "backdrop" | "sprite"; forScene?: Id; forSpeaker?: string } | null>(null);
+  const [snd, setSnd] = useState<{ kind: "music" | "sfx" } | null>(null);
   const [improveOpen, setImproveOpen] = useState(false);
   const { openSettings, client: ai } = useAi();
   const [saved, setSaved] = useState<"saved" | "saving">("saved");
@@ -295,14 +302,32 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
 
   // ── import / export ──
   const fileInput = useRef<HTMLInputElement>(null);
-  const doExport = () => {
-    if (!storyHasGuidance(story)) return exportNow();
+  const doExport = (html = false) => {
+    const go = html === true ? exportHtmlNow : exportNow;
+    if (!storyHasGuidance(story)) return go();
     setConfirm({
       title: "Export anyway?",
       action: "Export anyway",
       body: `Some text still has [guidance]${guidance.length ? ` (${guidance.length} scene${guidance.length > 1 ? "s" : ""})` : ""}. Players will see the brackets as they are.`,
-      run: exportNow,
+      run: go,
     });
+  };
+  const exportHtmlNow = async () => {
+    try {
+      const r = await exportHtml(withCredits(story, assetMeta), await loadPlayerBundle());
+      const url = URL.createObjectURL(new Blob([r.html], { type: "text/html" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${slugId(story.meta.title, "story")}.html`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const mb = `${(r.bytes / 1024 / 1024).toFixed(1)} MB`;
+      toast.success(`Exported a playable HTML file (${mb}). It uses the story's own theme, not a game app's status panel or fonts.`);
+      if (r.tooBig) toast.warning(`This file is ${mb}. It may be slow to open or hard to share.`);
+      if (r.failed.length) toast.warning(`${r.failed.length} picture or sound could not be fetched and is missing from the file (${r.failed.slice(0, 3).join(", ")}).`);
+    } catch {
+      toast.error("Could not build the HTML file. Run the Studio build once so the player exists, then try again.");
+    }
   };
   const exportNow = () => {
     // AI disclosure travels with the file: see lib/ai/disclosure.ts.
@@ -373,7 +398,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
     <Tabs value={tab} onValueChange={(v) => { setTab(v); setMapWide(v === "map" && !compact); }} className="h-full min-h-0 gap-0">
       <div className={cn("flex items-center justify-between gap-2 border-b py-2", compact ? "px-2" : "px-4")}>
         {/* On a phone the five tabs share the row evenly, icon over label, so none is cut off. */}
-        <TabsList className={cn(compact && "grid w-full grid-cols-5 [&>button]:h-auto [&>button]:flex-col [&>button]:gap-0.5 [&>button]:px-0.5 [&>button]:py-1 [&>button]:text-[11px]")}>
+        <TabsList className={cn(compact && "grid w-full grid-cols-6 [&>button]:h-auto [&>button]:flex-col [&>button]:gap-0.5 [&>button]:px-0.5 [&>button]:py-1 [&>button]:text-[11px]")}>
           <TabsTrigger value="scene">
             <BookOpen /> Scene
           </TabsTrigger>
@@ -385,6 +410,9 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
           </TabsTrigger>
           <TabsTrigger value="variables">
             <Variable /> Variables
+          </TabsTrigger>
+          <TabsTrigger value="theme">
+            <Palette /> Theme
           </TabsTrigger>
           <TabsTrigger value="map">
             <MapIcon /> Map
@@ -424,7 +452,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
       <TabsContent value="assets" className="min-h-0">
         <ScrollArea className="h-full">
           <div className="p-4">
-            <AssetsTab story={story} update={update} projectBytes={bytes} confirm={setConfirm} onAdd={addAssetFile} assetMeta={assetMeta} onGenerate={(kind) => setGen({ kind })} />
+            <AssetsTab story={story} update={update} projectBytes={bytes} confirm={setConfirm} onAdd={addAssetFile} assetMeta={assetMeta} onGenerate={(kind) => setGen({ kind })} onGenerateSound={(kind) => setSnd({ kind })} />
           </div>
         </ScrollArea>
       </TabsContent>
@@ -432,6 +460,13 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
         <ScrollArea className="h-full">
           <div className="p-4">
             <VariablesTab story={story} update={update} />
+          </div>
+        </ScrollArea>
+      </TabsContent>
+      <TabsContent value="theme" className="min-h-0">
+        <ScrollArea className="h-full">
+          <div className="p-4">
+            <ThemeTab story={story} update={update} />
           </div>
         </ScrollArea>
       </TabsContent>
@@ -469,6 +504,19 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
           toast.success(`Added ${a.name} (AI-made).`);
         }}
       />
+      <SoundDialog
+        open={snd !== null}
+        onOpenChange={(o) => !o && setSnd(null)}
+        kind={snd?.kind ?? "sfx"}
+        onAdd={(a) => {
+          // Also set it on the scene being edited, so Play shows it at once.
+          addAssetFile(a.kind, a.name, a.dataUrl, a.meta, (s, key) => {
+            const n = s.nodes[current];
+            return n ? { ...s, nodes: { ...s.nodes, [current]: { ...n, scene: { ...(n.scene ?? {}), [a.kind]: key } } } } : s;
+          });
+          toast.success(`Added ${a.name} (AI-made) to this scene.`);
+        }}
+      />
       <ImproveDialog
         open={improveOpen}
         onOpenChange={setImproveOpen}
@@ -486,7 +534,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
         onPick={selectAndShow}
         onAdd={addScene}
         onMap={() => setTab("map")}
-        onExport={doExport}
+        onExport={() => doExport()}
       />
       <Dialog open={fullOpen} onOpenChange={setFullOpen}>
         {/* Focus the dialog, not the first tabbable thing (the iframe): Escape then reaches Radix at once, and from inside the frame it arrives by postMessage. */}
@@ -587,8 +635,11 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
               <DropdownMenuItem onSelect={() => fileInput.current?.click()}>
                 <FileUp /> Import story.json…
               </DropdownMenuItem>
-              <DropdownMenuItem onSelect={doExport} disabled={sizeState === "over"}>
+              <DropdownMenuItem onSelect={() => doExport()} disabled={sizeState === "over"}>
                 <Download /> Export story.json
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => doExport(true)} disabled={sizeState === "over"}>
+                <Download /> Export as playable HTML
               </DropdownMenuItem>
               <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Project size {fmtBytes(bytes)} of {fmtBytes(LIMITS.projectMax)}</DropdownMenuLabel>
             </DropdownMenuContent>
@@ -679,9 +730,13 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
               <MenubarItem onSelect={() => fileInput.current?.click()}>
                 <FileUp /> Import story.json…
               </MenubarItem>
-              <MenubarItem onSelect={doExport} disabled={sizeState === "over"}>
+              <MenubarItem onSelect={() => doExport()} disabled={sizeState === "over"}>
                 <Download /> Export story.json
               </MenubarItem>
+              <MenubarItem onSelect={() => doExport(true)} disabled={sizeState === "over"}>
+                <Download /> Export as playable HTML (story theme only)
+              </MenubarItem>
+              <BackupMenuItem />
               <MenubarSeparator />
               <MenubarItem onSelect={leave}>
                 <ArrowLeft /> Back to projects
@@ -807,7 +862,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
               <Search /> Jump <Kbd className="hidden xl:inline-flex">{MOD} K</Kbd>
             </Button>
           </IconTip>
-          <Button size="sm" onClick={doExport} disabled={sizeState === "over"} aria-label="Export story.json">
+          <Button size="sm" onClick={() => doExport()} disabled={sizeState === "over"} aria-label="Export story.json">
             <Download /> Export<span className="hidden xl:inline"> story.json</span>
           </Button>
         </div>

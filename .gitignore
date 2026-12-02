@@ -6,3 +6,4 @@ dist/
 .wrangler/
 coverage/
 # NEVER add .kiro/ here. The hackathon requires it to be committed.
+apps/studio/player-dist/

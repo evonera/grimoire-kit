@@ -37,7 +37,7 @@ const KINDS: Kind[] = [
 const fmt = fmtBytes;
 const approxBytes = (url: string) => (url.startsWith("data:") ? Math.round(((url.length - url.indexOf(",") - 1) * 3) / 4) : 0);
 
-export function AssetsTab({ story, update, projectBytes, confirm, onAdd, assetMeta = {}, onGenerate }: { story: Story; update: Update; projectBytes: number; confirm: (c: ConfirmState) => void; onAdd: (kind: AssetKind, name: string, dataUrl: string) => void; assetMeta?: Record<string, AssetMeta>; onGenerate?: (kind: "backdrop" | "sprite") => void }) {
+export function AssetsTab({ story, update, projectBytes, confirm, onAdd, assetMeta = {}, onGenerate, onGenerateSound }: { story: Story; update: Update; projectBytes: number; confirm: (c: ConfirmState) => void; onAdd: (kind: AssetKind, name: string, dataUrl: string) => void; assetMeta?: Record<string, AssetMeta>; onGenerate?: (kind: "backdrop" | "sprite") => void; onGenerateSound?: (kind: "music" | "sfx") => void }) {
   const [notes, setNotes] = useState<Array<{ ok: boolean; text: string; n: number }>>([]);
   const counter = useRef(0);
   const say = (ok: boolean, text: string) => setNotes((x) => [{ ok, text, n: counter.current++ }, ...x].slice(0, 4));
@@ -96,6 +96,11 @@ export function AssetsTab({ story, update, projectBytes, confirm, onAdd, assetMe
               <div className="flex flex-wrap justify-end gap-2">
               {onGenerate && (k.kind === "background" || k.kind === "sprite") && (
                 <Button size="sm" variant="outline" onClick={() => onGenerate(k.kind === "background" ? "backdrop" : "sprite")} aria-label={`Generate ${k.kind === "background" ? "a backdrop" : "a sprite"} with AI`}>
+                  <Sparkles /> Generate
+                </Button>
+              )}
+              {onGenerateSound && (k.kind === "music" || k.kind === "sfx") && (
+                <Button size="sm" variant="outline" onClick={() => onGenerateSound(k.kind as "music" | "sfx")} aria-label={`Generate ${k.kind === "music" ? "music" : "a sound effect"} with AI`}>
                   <Sparkles /> Generate
                 </Button>
               )}
