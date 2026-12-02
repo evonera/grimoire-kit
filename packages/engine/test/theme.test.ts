@@ -37,6 +37,17 @@ describe("meta.theme", () => {
     expect(codes({ preset: "paper", text: "#dddddd" })).toEqual(["E012"]);
     expect(codes({ preset: "paper", text: "#000000" })).toEqual([]);
   });
+  it("judges a lone text or bg against the player's default colour", () => {
+    expect(codes({ text: "#111111" })).toEqual(["E012"]);
+    expect(codes({ bg: "#ece6d6" })).toEqual(["E012"]);
+    expect(codes({ text: "#ffffff" })).toEqual([]);
+    expect(codes({ bg: "#000000" })).toEqual([]);
+  });
+  it("refuses an accent that vanishes into the background", () => {
+    expect(codes({ accent: "#0c1020" })).toEqual(["E012"]);
+    expect(codes({ preset: "paper", accent: "#fafafa" })).toEqual(["E012"]);
+    expect(codes({ accent: "#e0b84a" })).toEqual([]);
+  });
   it("is malformed (E000) when a field is not text or theme is a number", () => {
     expect(codes({ bg: 5 })).toEqual(["E000"]);
     expect(codes(7)).toEqual(["E000"]);
@@ -71,13 +82,15 @@ describe("property: theme objects", () => {
     },
     { requiredKeys: [] },
   );
-  it("schema accepts it, and validate gives E012 exactly when contrast is under 4.5:1", () => {
+  it("schema accepts it, and validate gives E012 exactly when text contrast is under 4.5:1 or accent contrast is under 3:1", () => {
     fc.assert(
       fc.property(themeArb, (t) => {
         expect(schemaValidate(base(t))).toBe(true);
-        const bg = t.bg ?? (t.preset ? THEME_PRESETS[t.preset]!.bg : undefined);
-        const text = t.text ?? (t.preset ? THEME_PRESETS[t.preset]!.text : undefined);
-        const low = bg !== undefined && text !== undefined && contrastRatio(text, bg) < 4.5;
+        const bg = t.bg ?? (t.preset ? THEME_PRESETS[t.preset]!.bg : "#0b0f1a");
+        const text = t.text ?? (t.preset ? THEME_PRESETS[t.preset]!.text : "#ece6d6");
+        const accent = t.accent ?? (t.preset ? THEME_PRESETS[t.preset]!.accent : undefined);
+        const set = t.bg !== undefined || t.text !== undefined || t.preset !== undefined;
+        const low = (set && contrastRatio(text, bg) < 4.5) || (accent !== undefined && contrastRatio(accent, bg) < 3);
         expect(codes(t).includes("E012")).toBe(low);
         expect(Object.keys(themeVars(t)).length > 0).toBe(!low && Object.keys(t).length > 0);
       }),
