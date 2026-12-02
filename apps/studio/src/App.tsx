@@ -12,8 +12,8 @@ export function App() {
     <TooltipProvider>
       <AiProvider>
       {open ? <Editor key={open.id} project={open} onHome={() => setOpen(null)} /> : <Home onOpen={setOpen} />}
-      {/* Top centre, below the 56 px editor header, so a toast covers neither the menubar nor the player bar. */}
-      <Toaster position="top-center" offset={{ top: 64 }} mobileOffset={{ top: 64 }} />
+      {/* Top right, below the 56 px editor header: clear of the menubar, the tab names and the player bar. */}
+      <Toaster position="top-right" offset={{ top: 64, right: 16 }} mobileOffset={{ top: 64 }} />
       </AiProvider>
     </TooltipProvider>
   );

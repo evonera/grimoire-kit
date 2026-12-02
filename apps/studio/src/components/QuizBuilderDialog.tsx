@@ -101,17 +101,17 @@ export function QuizBuilderDialog({ open, onOpenChange, onCreate, returnFocus }:
         </div>
         <p className="-mt-2 text-xs text-muted-foreground">The pass mark counts questions answered right the first time.</p>
 
-        <details className="rounded-md border p-3">
+        <details className="min-w-0 rounded-md border p-3">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-medium [&::-webkit-details-marker]:hidden"><ChevronRight className="size-4 transition-transform [details[open]_&]:rotate-90" aria-hidden />Paste or upload a CSV instead</summary>
           <div className="mt-3 grid gap-2">
             <p className="text-xs text-muted-foreground">
-              One row per question: <code>prompt,a,b,c,d,answer,explain</code>. The answer is A, B, C or D. A header row is fine. Quote cells that hold commas or line breaks (Excel and Google Sheets do this for you). This replaces the questions below.
+              One row per question: <code className="break-all">prompt,a,b,c,d,answer,explain</code>. The answer is A, B, C or D. A header row is fine. Quote cells that hold commas or line breaks (Excel and Google Sheets do this for you). This replaces the questions below.
             </p>
             <Label htmlFor="qb-csv" className="sr-only">
               CSV rows
             </Label>
             <Textarea id="qb-csv" rows={4} className="font-mono text-xs" placeholder={'What is 2 + 2?,3,4,5,6,B,"Two and two make four"'} value={csv} onChange={(e) => setCsv(e.target.value)} />
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" disabled={!csv.trim()} onClick={() => loadCsv(csv)}>
                 Use these rows
               </Button>

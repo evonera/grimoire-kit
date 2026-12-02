@@ -121,6 +121,8 @@ export function VariablesTab({ story, update }: { story: Story; update: Update }
             update((s) => ({ ...s, variables: { ...s.variables, [name]: defaultVar(type) } }));
             setNewName("");
             setNewErr("");
+            // The Add button disables once the field is empty: keep focus in the field for the next name.
+            document.getElementById("new-var")?.focus();
           }}
         >
           <div className="grid w-full gap-1 sm:w-56">

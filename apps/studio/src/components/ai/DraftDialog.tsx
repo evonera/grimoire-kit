@@ -192,7 +192,7 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
             {log.length > 0 && (
               <ol className="grid gap-1 rounded-md border bg-muted/40 p-3 text-sm" aria-live="polite" aria-label="Agent progress">
                 {log.map((l, i) => (
-                  <li key={i} className="flex items-center gap-2">
+                  <li key={i} className="flex items-start gap-2 [&>svg]:mt-0.5 [&>svg]:shrink-0">
                     {l.includes("Fixing") ? <Wrench className="size-4 text-warning" /> : l.includes("Ready") ? <CheckCircle2 className="size-4 text-success" /> : <Loader2 className={`size-4 ${running && i === log.length - 1 ? "animate-spin motion-reduce:animate-none" : ""}`} />}
                     {l}
                   </li>

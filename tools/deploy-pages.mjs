@@ -118,7 +118,7 @@ export function landingHtml(apps = APPS) {
       .card { display: grid; grid-template-rows: auto 1fr; height: 100%; color: inherit; text-decoration: none; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
       li.lead .card { grid-template-rows: none; grid-template-columns: 3fr 2fr; }
       .card:hover, .card:focus-visible, .btn:focus-visible { border-color: var(--gold); }
-      .card:focus-visible, .btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+      .card:focus-visible, .btn:focus-visible, footer a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
       img { display: block; width: 100%; height: auto; }
       .text { display: block; padding: .9rem 1.1rem 1.1rem; }
       li.lead .text { align-self: start; padding: 1.75rem 1.75rem 1.5rem; }

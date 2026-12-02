@@ -576,6 +576,10 @@ body {
   flex-direction: column;
   width: min(100%, 560px);
   max-height: 100%;
+  /* A grid item grows to its content unless told not to: without these a wide map or a
+     tall settings list pushed the sheet past the screen and its body never scrolled. */
+  min-width: 0;
+  min-height: 0;
   background: var(--gk-surface);
   color: var(--gk-text);
   border: 1px solid var(--gk-line-strong);
@@ -1062,4 +1066,18 @@ body {
   .gk-quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
   .gk-quick:has(> :nth-child(7)) { grid-template-columns: repeat(4, 1fr); }
   .gk-quick__btn { min-width: 44px; }
+}
+
+/* A game HUD (meters, score) sits over the top of the stage: keep choices
+   clear of it, and clear of the nameplate that pokes up from the textbox. */
+.gk-player:has(.gk-hud > *) .gk-stage {
+  padding-top: 64px;
+}
+.gk-stage {
+  padding-bottom: 32px;
+}
+/* Short phone screens: tighter choices, so four of them fit without scrolling. */
+@media (max-height: 700px) and (max-width: 480px) {
+  .gk-choices { gap: var(--gk-s-2); }
+  .gk-choice { min-height: 44px; padding-block: 6px; }
 }
