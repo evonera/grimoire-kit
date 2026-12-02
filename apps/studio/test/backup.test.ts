@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { starterStory } from "../../../tools/create-app.mjs";
 import type { Story } from "@grimoire/engine";
 import type { Project } from "../src/lib/db.ts";
-import { BACKUP_FORMAT, backupBlob, planRestore } from "../src/lib/backup.ts";
+import { BACKUP_FORMAT, backupBlob, planRestore, writeAll } from "../src/lib/backup.ts";
 
 const ORIGIN = "http://localhost:4173";
 const PNG = "data:image/png;base64,iVBORw0KGgo=";
@@ -98,5 +98,31 @@ describe("backup and restore", () => {
 
   it("header names the format", async () => {
     expect(JSON.parse(await text([])).format).toBe(BACKUP_FORMAT);
+  });
+});
+
+describe("writeAll", () => {
+  const ps = ["a", "b", "c"].map((id) => proj(id, id));
+  it("rolls back what was written when a later write fails", async () => {
+    const store = new Set<string>();
+    const put = async (p: Project) => {
+      if (p.id === "c") throw new Error("quota");
+      store.add(p.id);
+    };
+    const r = await writeAll(ps, put, async (id) => void store.delete(id));
+    expect(r.ok).toBe(false);
+    expect(store.size).toBe(0);
+  });
+  it("says how many stayed when the rollback also fails", async () => {
+    const put = async (p: Project) => {
+      if (p.id === "c") throw new Error("quota");
+    };
+    const r = await writeAll(ps, put, async () => {
+      throw new Error("no");
+    });
+    expect(r).toEqual({ ok: false, message: expect.stringContaining("2 of 3 projects were saved") });
+  });
+  it("writes all on success", async () => {
+    expect((await writeAll(ps, async () => 1, async () => 1)).ok).toBe(true);
   });
 });

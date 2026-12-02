@@ -1,5 +1,5 @@
 /** Back up and restore every Studio project as one file. Pure parts are tested; the browser parts are at the bottom. */
-import { listProjects, newProjectId, putProject } from "./db.ts";
+import { deleteProject, listProjects, newProjectId, putProject } from "./db.ts";
 import type { Project } from "./db.ts";
 import type { AssetMeta } from "./addAsset.ts";
 import { checkStored } from "./io.ts";
@@ -105,9 +105,40 @@ export async function downloadBackup(): Promise<{ count: number; bytes: number }
   const a = document.createElement("a");
   a.href = url;
   a.download = `grimoire-studio-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a); // Safari ignores a click on a detached anchor
   a.click();
+  a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   return { count: list.length, bytes: blob.size };
+}
+
+/**
+ * Write every project, or none. Ids are new or unused, so on a failure the ones already written are deleted again.
+ * shortcut: rollback is a second pass, not one IndexedDB transaction; upgrade if deletes can fail too (the message then says how many stayed).
+ */
+export async function writeAll(
+  projects: Project[],
+  put: (p: Project) => Promise<unknown>,
+  del: (id: string) => Promise<unknown>,
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  const done: string[] = [];
+  try {
+    for (const p of projects) {
+      await put(p);
+      done.push(p.id);
+    }
+    return { ok: true };
+  } catch {
+    let left = 0;
+    for (const id of done) {
+      try {
+        await del(id);
+      } catch {
+        left++;
+      }
+    }
+    return { ok: false, message: left ? `Could not restore (the browser may be out of space). ${left} of ${projects.length} projects were saved before it stopped.` : "Could not restore (the browser may be out of space). Nothing was restored." };
+  }
 }
 
 /** Restore a backup file. Never overwrites: every project is added, with a new id on a clash. */
@@ -117,7 +148,8 @@ export async function restoreBackup(file: File): Promise<{ ok: true; added: numb
   const existing = await listProjects();
   const plan = planRestore(text, existing.map((p) => p.id), newProjectId, globalThis.location?.origin);
   if (!plan.ok) return plan;
-  for (const p of plan.projects) await putProject(p);
+  const stored = await writeAll(plan.projects, putProject, deleteProject);
+  if (!stored.ok) return stored;
   return { ok: true, added: plan.projects.length, renamed: plan.renamed };
 }
 
