@@ -3,11 +3,11 @@
  * memory-only: handed to the worker once and gone when the tab closes. They
  * are never written to localStorage, IndexedDB or anywhere else.
  */
-import { textCost, imageCost } from "./cost.ts";
+import { textCost, imageCost, audioCost } from "./cost.ts";
 import { redact } from "./redact.ts";
 import { SpendGuard } from "./spend.ts";
 import type { SpendKind } from "./spend.ts";
-import type { FromWorker, ImageRequest, ImageResult, KeyStatus, Provider, TextRequest, TextResult, ToWorker } from "./types.ts";
+import type { AudioRequest, AudioResult, FromWorker, ImageRequest, ImageResult, KeyStatus, Provider, TextRequest, TextResult, ToWorker } from "./types.ts";
 
 /** Where an older build kept "remembered" keys. Deleted on load. */
 export const LEGACY_KEY_PREFIX = "grimoire-studio-ai-key:";
@@ -135,6 +135,10 @@ export class AiClient {
 
   text(req: TextRequest, signal?: AbortSignal): Promise<TextResult> {
     return this.run("story", textCost(req.purpose), { op: "text", req }, signal);
+  }
+
+  audio(req: AudioRequest, signal?: AbortSignal): Promise<AudioResult> {
+    return this.run("audio", audioCost(req.model, req.seconds), { op: "audio", req }, signal);
   }
 
   subscribe(f: () => void): () => void {

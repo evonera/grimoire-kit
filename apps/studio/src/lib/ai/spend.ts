@@ -2,18 +2,18 @@
  * Session spend guard: one request at a time, a per-session cap per kind, and
  * a running total of estimated cost. Lives in memory, so a reload resets it.
  */
-export type SpendKind = "image" | "story";
+export type SpendKind = "image" | "story" | "audio";
 
-export const DEFAULT_CAPS: Record<SpendKind, number> = { image: 20, story: 10 };
+export const DEFAULT_CAPS: Record<SpendKind, number> = { image: 20, story: 10, audio: 10 };
 
 /** "1 image", "3 story requests". */
-export const capNoun = (kind: SpendKind, n: number): string => (kind === "image" ? (n === 1 ? "image" : "images") : n === 1 ? "story request" : "story requests");
+export const capNoun = (kind: SpendKind, n: number): string => (kind === "image" ? (n === 1 ? "image" : "images") : kind === "audio" ? (n === 1 ? "sound clip" : "sound clips") : n === 1 ? "story request" : "story requests");
 
 export type Reservation = { ok: true; release: (spent: boolean) => void } | { ok: false; message: string };
 
 export class SpendGuard {
   caps: Record<SpendKind, number>;
-  used: Record<SpendKind, number> = { image: 0, story: 0 };
+  used: Record<SpendKind, number> = { image: 0, story: 0, audio: 0 };
   total = 0;
   busy = false;
   private listeners = new Set<() => void>();

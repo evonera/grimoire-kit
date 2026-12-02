@@ -4,6 +4,8 @@
  * carries an API key back to the page.
  */
 
+import type { AudioKind } from "./models.ts";
+
 export type Provider = "gemini" | "fal";
 export type ImageKind = "backdrop" | "sprite";
 
@@ -37,6 +39,23 @@ export interface ImageResult {
   note?: string;
 }
 
+export interface AudioRequest {
+  /** A model id from FAL_AUDIO. The user picks it; nothing chooses one for them. */
+  model: string;
+  kind: AudioKind;
+  prompt: string;
+  /** Length asked for, in seconds. Drives the cost on some models. */
+  seconds: number;
+}
+
+export interface AudioResult {
+  /** The clip as a data URL (checked again on the page). */
+  dataUrl: string;
+  provider: "fal" | "fake";
+  model: string;
+  note?: string;
+}
+
 export interface TextRequest {
   /** Instructions plus the user's idea. */
   prompt: string;
@@ -62,9 +81,10 @@ export type ToWorker =
   | { id: number; op: "forget"; provider?: Provider }
   | { id: number; op: "status" }
   /** Lower the session caps; the worker never raises them past its defaults. */
-  | { id: number; op: "setCaps"; caps: { image?: number; story?: number } }
+  | { id: number; op: "setCaps"; caps: { image?: number; story?: number; audio?: number } }
   | { id: number; op: "image"; req: ImageRequest }
   | { id: number; op: "text"; req: TextRequest }
+  | { id: number; op: "audio"; req: AudioRequest }
   | { id: number; op: "cancel"; target: number };
 
 /** What the page may know about keys: whether one is set, never the key. */

@@ -79,3 +79,12 @@ export async function acceptGenerated(dataUrl: string, kind: "background" | "spr
   }
   return first;
 }
+
+/** A generated sound clip, put through the same checks as an upload (magic bytes: MP3 or OGG only, and the 3 MB cap). */
+export async function acceptGeneratedAudio(dataUrl: string, kind: "music" | "sfx"): Promise<ReadResult> {
+  const raw = dataUrlBytes(dataUrl);
+  if (!raw) return { ok: false, message: "The provider did not return a sound file." };
+  const t = String.fromCharCode(...raw.subarray(0, 12));
+  if (t.startsWith("RIFF") && t.slice(8, 12) === "WAVE") return { ok: false, message: "The model returned a WAV file. The Studio takes only MP3 or OGG." };
+  return checkAssetBytes(raw, kind);
+}

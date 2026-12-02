@@ -13,6 +13,7 @@ import { SNIPPETS, insertSnippet } from "../lib/snippets";
 import type { SnippetId } from "../lib/snippets";
 import { withCredits } from "../lib/ai/disclosure";
 import { GenerateDialog } from "./ai/GenerateDialog";
+import { SoundDialog } from "./ai/SoundDialog";
 import { ImproveDialog } from "./ai/ImproveDialog";
 import { useAi } from "./ai/AiContext";
 import { Menubar, MenubarCheckboxItem, MenubarContent, MenubarItem, MenubarMenu, MenubarSeparator, MenubarShortcut, MenubarSub, MenubarSubContent, MenubarSubTrigger, MenubarTrigger } from "./ui/menubar";
@@ -155,6 +156,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
     setFullOpen(true);
   };
   const [gen, setGen] = useState<{ kind: "backdrop" | "sprite"; forScene?: Id; forSpeaker?: string } | null>(null);
+  const [snd, setSnd] = useState<{ kind: "music" | "sfx" } | null>(null);
   const [improveOpen, setImproveOpen] = useState(false);
   const { openSettings, client: ai } = useAi();
   const [saved, setSaved] = useState<"saved" | "saving">("saved");
@@ -440,7 +442,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
       <TabsContent value="assets" className="min-h-0">
         <ScrollArea className="h-full">
           <div className="p-4">
-            <AssetsTab story={story} update={update} projectBytes={bytes} confirm={setConfirm} onAdd={addAssetFile} assetMeta={assetMeta} onGenerate={(kind) => setGen({ kind })} />
+            <AssetsTab story={story} update={update} projectBytes={bytes} confirm={setConfirm} onAdd={addAssetFile} assetMeta={assetMeta} onGenerate={(kind) => setGen({ kind })} onGenerateSound={(kind) => setSnd({ kind })} />
           </div>
         </ScrollArea>
       </TabsContent>
@@ -695,6 +697,19 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
             return s;
           });
           toast.success(`Added ${a.name} (AI-made).`);
+        }}
+      />
+      <SoundDialog
+        open={snd !== null}
+        onOpenChange={(o) => !o && setSnd(null)}
+        kind={snd?.kind ?? "sfx"}
+        onAdd={(a) => {
+          // Also set it on the scene being edited, so Play shows it at once.
+          addAssetFile(a.kind, a.name, a.dataUrl, a.meta, (s, key) => {
+            const n = s.nodes[current];
+            return n ? { ...s, nodes: { ...s.nodes, [current]: { ...n, scene: { ...(n.scene ?? {}), [a.kind]: key } } } } : s;
+          });
+          toast.success(`Added ${a.name} (AI-made) to this scene.`);
         }}
       />
       <ImproveDialog
