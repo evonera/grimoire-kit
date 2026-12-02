@@ -31,6 +31,7 @@ import { SLOT_COUNT, choicesReady, lastKey, pickContinue, slotKey, storyIdOf } f
 import { sfxTrigger } from "./sfx.ts";
 import type { LineView } from "./useEngine.ts";
 import { createLocalStorageAdapter } from "@grimoire/engine";
+import { playerStyle } from "./themeStyle.ts";
 
 /** Mapping from CSS variable name to value. e.g. { "--gk-bg": "#0d0d1a" } */
 export type ThemeConfig = Record<string, string>;
@@ -257,7 +258,7 @@ export function GrimoirePlayer({
   ];
   const quick = <QuickMenu items={items} />;
 
-  const style = { ...(theme ?? {}), "--gk-text-scale": String(textScale(textSize)) } as CSSProperties;
+  const style = playerStyle(story, theme, textScale(textSize)) as CSSProperties;
 
   return (
     <div className="gk-player" style={style} data-reduce-motion={reducedMotion ? "true" : undefined}>

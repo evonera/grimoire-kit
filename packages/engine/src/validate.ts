@@ -2,9 +2,10 @@
  * Semantic validation of a story document.
  * Returns an array of Diagnostic objects; never throws for story-data errors.
  *
- * Rules implemented: E000-E011, W001-W003.
+ * Rules implemented: E000-E012, W001-W003.
  */
 import { own, shapeProblems } from "./shape.ts";
+import { themeProblems } from "./theme.ts";
 import type {
   Story,
   Node,
@@ -158,6 +159,12 @@ export function validate(input: unknown): Diagnostic[] {
   const startId = story.meta?.start;
   if (!startId || !own(nodes, startId)) {
     diags.push(err("E011", `meta.start "${startId}" is missing or not a node`));
+  }
+
+  // ── E012: theme object has a bad colour, font or preset, or unreadable contrast ──
+  const theme = story.meta?.theme;
+  if (typeof theme === "object" && theme !== null) {
+    for (const m of themeProblems(theme)) diags.push(err("E012", m));
   }
 
   // ── Collect all references for W001-W003 ───────────────────────────────────

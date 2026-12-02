@@ -16,6 +16,7 @@ Grimoire Kit is a skeleton for building story-driven apps. Everything an app doe
 2. THE story document SHALL contain `meta`, `variables` and `nodes`, and MAY contain `speakers` and `assets`.
 3. EACH node SHALL declare exactly one exit: `choices`, `next`, or `ending`.
 4. THE story format SHALL NOT contain executable code, only data (conditions and effects are structured objects).
+5. WHEN `meta.theme` is an object THEN colours SHALL be `#rrggbb`, the font SHALL be one of a fixed list of stacks, and text on background SHALL have a contrast ratio of at least 4.5:1. A text label stays valid and has no effect.
 
 ### Requirement 2: Deterministic interpreter
 
@@ -67,7 +68,7 @@ Grimoire Kit is a skeleton for building story-driven apps. Everything an app doe
 #### Acceptance Criteria
 
 1. THE `validate(story)` function SHALL return diagnostics with `code`, `severity`, optional `nodeId` and a human-readable `message`.
-2. THE validator SHALL implement every rule in the design document's rule table (E001 to E011, W001 to W003).
+2. THE validator SHALL implement every rule in the design document's rule table (E001 to E012, W001 to W003).
 3. WHEN a story has no errors THEN every node SHALL be reachable from `meta.start`, and every node SHALL be able to reach an ending.
 4. WHEN a node offers choices THEN at least one choice SHALL have no `if`, so a player can never be soft-locked.
 5. Cycles SHALL be allowed (retry loops, hubs) provided E008 does not fire.
