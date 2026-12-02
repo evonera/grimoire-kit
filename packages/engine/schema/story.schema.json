@@ -36,7 +36,37 @@
           "const": 1
         },
         "theme": {
-          "type": "string"
+          "description": "An old free-text label, or a theme object. Colours are #rrggbb only; font is one of sans, serif, book, mono; preset is one of ink, midnight, ember, parchment, paper. Text on background needs a contrast ratio of at least 4.5:1 (checked by validate()).",
+          "oneOf": [
+            { "type": "string" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "preset": { "enum": ["ink", "midnight", "ember", "parchment", "paper"] },
+                "bg": { "$ref": "#/$defs/hexColour" },
+                "text": { "$ref": "#/$defs/hexColour" },
+                "accent": { "$ref": "#/$defs/hexColour" },
+                "font": { "enum": ["sans", "serif", "book", "mono"] }
+              }
+            }
+          ]
+        },
+        "hud": {
+          "description": "Status bars drawn by the player when the app has no HUD of its own. var must be a declared number variable (checked by validate()).",
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "required": ["label", "var", "max"],
+            "additionalProperties": false,
+            "properties": {
+              "label": { "type": "string", "minLength": 1, "maxLength": 24 },
+              "var": { "$ref": "#/$defs/id" },
+              "max": { "type": "number", "exclusiveMinimum": 0 },
+              "color": { "$ref": "#/$defs/hexColour" }
+            }
+          }
         },
         "start": {
           "$ref": "#/$defs/id"
@@ -105,6 +135,10 @@
     }
   },
   "$defs": {
+    "hexColour": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+    },
     "id": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*$"

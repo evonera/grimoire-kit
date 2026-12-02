@@ -56,7 +56,8 @@ describe("deploy-cloudflare", () => {
     // CORS for the sandboxed preview: Pages' default "*" is dropped site-wide and set again only on the Studio's assets.
     expect(h).toContain("/studio/assets/*\n  Access-Control-Allow-Origin: *");
     expect(h.match(/^  Access-Control-Allow-Origin: /gm)).toHaveLength(1);
-    expect(checkStaging(d)).toEqual([]);
+    // The stub pages here carry no site metadata; site-meta.test.ts checks a complete staging folder.
+    expect(checkStaging(d).filter((p: string) => p.startsWith("_headers"))).toEqual([]);
   });
 
   it("the landing page and both games get a CSP that forbids framing and network access", () => {

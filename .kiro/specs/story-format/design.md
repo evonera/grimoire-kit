@@ -14,7 +14,7 @@ packages/engine/
   src/conditions.ts          # evaluate(condition, vars)
   src/effects.ts             # apply(effect, vars, variableDefs) with clamping
   src/interpolate.ts         # {var} substitution
-  src/validate.ts            # rules E001-E011, W001-W003
+  src/validate.ts            # rules E001-E013, W001-W003
   src/stats.ts
   src/save.ts                # snapshot model + adapter interface
   test/                      # vitest + fast-check
@@ -24,7 +24,7 @@ packages/engine/
 
 See `packages/engine/schema/story.schema.json` for the authoritative shape and `apps/the-hollow/story.json` for a working example.
 
-- **Story**: `meta { title, start, ... }`, `variables`, `speakers`, `assets { images, music, sfx }`, `nodes`.
+- **Story**: `meta { title, start, theme?, ... }` (`hud` lists status bars `{ label, var, max, color? }`; `theme` is an old text label, ignored, or an object `{ preset?, bg?, text?, accent?, font? }`; the player puts it under the app's `theme` prop), `variables`, `speakers`, `assets { images, music, sfx }`, `nodes`.
 - **Node**: `lines[]`, optional `scene { image, music, sfx, fx[] }`, optional `onEnter` effects, and exactly one of `choices[]`, `next`, `ending`.
 - **Choice**: `text`, `go`, optional `if` (condition), optional `effects[]`.
 - **Condition**: `{var, op, value}` | `{all: []}` | `{any: []}` | `{not: {}}`. Operators: `== != > >= < <=`.
@@ -66,6 +66,8 @@ stats(story): Stats
 | E009 | error | Node offers choices but every choice has an `if` (soft-lock) |
 | E010 | error | `add` applied to a non-number variable |
 | E011 | error | `meta.start` is missing or not a node |
+| E012 | error | `meta.theme` object has a colour that is not `#rrggbb`, a font or preset not in the fixed lists, an unknown field, or text on background under 4.5:1 contrast |
+| E013 | error | `meta.hud` bar names an undeclared or non-number variable, has no positive `max`, a colour that is not `#rrggbb`, an empty label, or the list is longer than 6 bars |
 | W001 | warning | Declared variable never used |
 | W002 | warning | Declared speaker never used |
 | W003 | warning | Declared asset never referenced |

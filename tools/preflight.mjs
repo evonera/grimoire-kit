@@ -203,6 +203,29 @@ export function checkAssets(root) {
   return ok(name, parts.join("; "));
 }
 
+/** Every page has a favicon link and a theme-color, the shared files exist, and CI installs with a frozen lockfile. */
+export function checkSiteMeta(root) {
+  const name = "site metadata (favicon, theme-color, og image, frozen lockfile)";
+  const bad = [];
+  for (const a of listApps(root)) {
+    const f = join(root, "apps", a, "index.html");
+    if (!existsSync(f)) continue;
+    const html = readText(f);
+    if (!/<link rel="icon"[^>]*href="\/favicon\.svg"/.test(html)) bad.push(`${a}: no favicon link`);
+    if (!/<meta name="theme-color" content="#[0-9a-f]{6}"/.test(html)) bad.push(`${a}: no hex theme-color`);
+  }
+  if (!existsSync(join(root, "tools/site/favicon.svg"))) bad.push("tools/site/favicon.svg missing");
+  const og = join(root, "tools/site/og-image.png");
+  if (!existsSync(og)) bad.push("tools/site/og-image.png missing");
+  else {
+    const b = readFileSync(og);
+    if (b.readUInt32BE(16) !== 1200 || b.readUInt32BE(20) !== 630) bad.push("og-image.png is not 1200x630");
+  }
+  const ci = join(root, ".github/workflows/ci.yml");
+  if (existsSync(ci) && /--no-frozen-lockfile/.test(readText(ci))) bad.push("ci.yml installs with --no-frozen-lockfile");
+  return bad.length ? fail(name, bad.join("; ")) : ok(name);
+}
+
 const SECRET_PATTERNS = [
   [/FAL_KEY\s*=\s*["']?[A-Za-z0-9:_\-]{8,}/, "FAL_KEY value"],
   [/\bsk_[A-Za-z0-9_]{16,}/, "sk_ key"],
@@ -240,6 +263,7 @@ export async function runAll(root, { offline = false, validate } = {}) {
     checkBoundary(root),
     checkWriteup(root),
     checkAssets(root),
+    checkSiteMeta(root),
     checkSecrets(root),
   ];
   results.push(offline ? warn("live URLs return 200", "skipped (--offline)") : await checkLiveUrls());
