@@ -78,9 +78,9 @@ export function StoryGraph({ story, selected, actions, diagnostics, onSelect, on
       // Big maps open at a readable size on the selected scene; the Fit button shows everything.
       const whole = Math.min(size.w / graph.width, size.h / graph.height);
       const n = byId.get(selected);
-      // Open showing the whole story when it fits at a readable size (75%: 9 px card text and up).
-      // A bigger map opens at 75% on the selected scene instead, and Fit shows everything.
-      const k = 0.75;
+      // Open showing the whole story when it fits at full size (card text 12 px and up).
+      // A bigger map opens at 100% on the selected scene instead, and Fit shows everything.
+      const k = 1;
       if (whole < k && n) setView({ k, x: Math.min(24, size.w / 2 - (n.x + NODE_W / 2) * k), y: size.h / 2 - (n.y + NODE_H / 2) * k });
       else fit(size.w, size.h);
     }
@@ -300,8 +300,8 @@ function Node({ n, story, selected, isStart, status, onSelect, onOpen, ...rest }
       <text x={16} y={22} fontSize={12.5} fontWeight={600} style={{ fill: "var(--foreground)" }}>
         {clip(n.id, 17)}
       </text>
-      <text x={16} y={41} fontSize={10.5} style={{ fill: "var(--muted-foreground)" }}>
-        {clip(node?.ending ? `Ending: ${node.ending.title}` : first, 22)}
+      <text x={16} y={42} fontSize={12} style={{ fill: "var(--muted-foreground)" }}>
+        {clip(node?.ending ? `Ending: ${node.ending.title}` : first, 20)}
       </text>
       {isStart && (
         <g transform={`translate(${NODE_W - 22} 8)`}>

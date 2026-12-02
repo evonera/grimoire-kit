@@ -55,6 +55,7 @@ export function ThemeTab({ story, update }: { story: Story; update: Update }) {
                     id={id}
                     type="color"
                     aria-label={`${label} colour picker`}
+                    data-touch-target
                     className="h-8 w-10 shrink-0 cursor-pointer rounded border bg-transparent p-0.5"
                     value={eff[k] ?? "#000000"}
                     onChange={(e) => change({ [k]: e.target.value.toLowerCase() }, k)}

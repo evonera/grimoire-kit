@@ -900,7 +900,7 @@ body {
   gap: var(--gk-s-1);
 }
 .gk-slot__actions .gk-btn {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 var(--gk-s-3);
 }
 @media (max-width: 719px) {

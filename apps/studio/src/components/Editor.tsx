@@ -59,12 +59,39 @@ import { StoryGraph } from "./StoryGraph";
 import { ValidatorPanel } from "./ValidatorPanel";
 import { PreviewFrame } from "./PreviewFrame";
 import type { Update } from "./kit";
+import { hiddenChrome, isTextField } from "../lib/chrome";
+import type { Focus } from "../lib/chrome";
 
 /** Errors that would stop the player from running at all; the preview keeps the last good story past these. */
 const BLOCKING = new Set(["E000", "E001", "E002", "E011", "E012"]);
 /** iPad landscape (1024 px) can edit: teachers use tablets. */
 const MIN_WIDTH = 1024;
 
+
+function useHeight(): number {
+  const [h, setH] = useState(window.innerHeight);
+  useEffect(() => {
+    const on = () => setH(window.innerHeight);
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  return h;
+}
+
+/** Where the focused text field lives: the top bar, the page, or nowhere. */
+function useFieldFocus(): Focus {
+  const [f, setF] = useState<Focus>(null);
+  useEffect(() => {
+    const on = () => {
+      const el = document.activeElement;
+      setF(isTextField(el) ? (el?.closest("header") ? "header" : el?.closest("main") ? "main" : null) : null);
+    };
+    document.addEventListener("focusin", on);
+    document.addEventListener("focusout", on);
+    return () => { document.removeEventListener("focusin", on); document.removeEventListener("focusout", on); };
+  }, []);
+  return f;
+}
 
 function useWidth(): number {
   const [w, setW] = useState(window.innerWidth);
@@ -168,6 +195,23 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
   const [saved, setSaved] = useState<"saved" | "saving">("saved");
   const width = useWidth();
   const compact = width < MIN_WIDTH;
+  const hide = hiddenChrome(useHeight(), useFieldFocus());
+  const strip = useRef<HTMLDivElement>(null);
+  const [stripMore, setStripMore] = useState(false);
+  useEffect(() => {
+    const el = strip.current;
+    if (!el) return;
+    const on = () => setStripMore(el.scrollWidth - el.clientWidth - el.scrollLeft > 1);
+    on();
+    const ro = new ResizeObserver(on);
+    ro.observe(el);
+    el.addEventListener("scroll", on, { passive: true });
+    return () => { ro.disconnect(); el.removeEventListener("scroll", on); };
+  }, [compact, mapWide, tab]);
+  // Keep the chosen tab in view when the strip scrolls.
+  useEffect(() => {
+    strip.current?.querySelector('[data-state="active"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [tab, compact]);
 
   const current = story.nodes[selected] ? selected : (Object.keys(story.nodes)[0] ?? story.meta.start);
 
@@ -396,9 +440,10 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
 
   const centre = (
     <Tabs value={tab} onValueChange={(v) => { setTab(v); setMapWide(v === "map" && !compact); }} className="h-full min-h-0 gap-0">
-      <div className={cn("flex items-center justify-between gap-2 border-b py-2", compact ? "px-2" : "px-4")}>
-        {/* On a phone the five tabs share the row evenly, icon over label, so none is cut off. */}
-        <TabsList className={cn(compact && "grid w-full grid-cols-6 [&>button]:h-auto [&>button]:flex-col [&>button]:gap-0.5 [&>button]:px-0.5 [&>button]:py-1 [&>button]:text-[11px]")}>
+      <div hidden={compact && hide.tabStrip} className={cn("flex items-center justify-between gap-2 border-b py-2", compact ? "px-2" : "px-4")}>
+        {/* On a phone the six tabs share the row evenly, icon over label, so none is cut off. In the tablet layout the strip scrolls sideways when the pane is narrow, so every tab stays reachable. */}
+        <div className="@container min-w-0 flex-1" data-overflow={stripMore || undefined} data-testid="tab-strip">
+        <TabsList ref={strip} className={cn(compact ? "grid w-full grid-cols-6 [&>button]:h-auto [&>button]:flex-col [&>button]:gap-0.5 [&>button]:px-0.5 [&>button]:py-1 [&>button]:text-[11px]" : "max-w-full justify-start overflow-x-auto [&>button]:flex-none @max-[519px]:[&_svg]:hidden")}>
           <TabsTrigger value="scene">
             <BookOpen /> Scene
           </TabsTrigger>
@@ -418,6 +463,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
             <MapIcon /> Map
           </TabsTrigger>
         </TabsList>
+        </div>
         {tab === "map" && !compact && (
           <IconTip label={mapWide ? "Show the side panels" : "Give the map the whole window"}>
             <Button variant="outline" size="sm" onClick={() => setMapWide((w) => !w)} aria-pressed={mapWide}>
@@ -585,7 +631,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
     ] as const;
     return (
       <div className="flex h-full flex-col" data-testid="editor-compact">
-        <header className="flex shrink-0 items-center gap-1.5 border-b px-2 py-1.5">
+        <header hidden={hide.header} className="flex shrink-0 items-center gap-1.5 border-b px-2 py-1.5">
           <Button variant="ghost" size="icon" onClick={leave} aria-label="Back to projects">
             <ArrowLeft />
           </Button>
@@ -669,7 +715,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
           </div>
         </main>
 
-        <nav aria-label="Editor panes" className="grid shrink-0 grid-cols-4 border-t bg-card pb-[env(safe-area-inset-bottom)]">
+        <nav hidden={hide.bottomBar} aria-label="Editor panes" className="grid shrink-0 grid-cols-4 border-t bg-card pb-[env(safe-area-inset-bottom)]">
           {panes.map((p) => (
             <button
               key={p.id}

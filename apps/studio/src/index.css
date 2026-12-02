@@ -155,6 +155,11 @@ body { overflow: hidden; }
   }
 }
 
+/* The editor tab strip scrolls sideways in a narrow pane; fade its right edge while more tabs are hidden. */
+[data-testid="tab-strip"][data-overflow] [data-slot="tabs-list"] {
+  mask-image: linear-gradient(to right, black calc(100% - 28px), transparent);
+}
+
 /* Touch and narrow screens: every control is at least 44 px (WCAG 2.5.5, Apple HIG).
    Desktop with a mouse keeps the compact 32-36 px sizes, which pass WCAG 2.5.8 (24 px). */
 @media (pointer: coarse), (max-width: 1023px) {
@@ -165,6 +170,12 @@ body { overflow: hidden; }
   [data-slot="tabs-trigger"],
   [data-slot="dropdown-menu-item"],
   [data-slot="menubar-item"],
+  [data-slot="menubar-checkbox-item"],
+  [data-slot="menubar-radio-item"],
+  [data-slot="dropdown-menu-checkbox-item"],
+  [data-slot="dropdown-menu-radio-item"],
+  /* A Tooltip or Sheet trigger with asChild replaces the button's own data-slot, so match every trigger button. */
+  button[data-slot$="-trigger"],
   [data-slot="select-trigger"],
   [data-slot="input"],
   [data-slot="input-group"],
@@ -181,6 +192,8 @@ body { overflow: hidden; }
     min-height: 44px;
   }
   [data-slot="dialog-close"],
+  [data-slot="menubar-trigger"],
+  [data-slot="popover-trigger"],
   [data-touch-target] {
     min-width: 44px;
   }
