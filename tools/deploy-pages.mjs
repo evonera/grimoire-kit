@@ -239,6 +239,9 @@ export function injectMeta(html, siteUrl, path) {
 
 /** Build every app with its base path, plus the landing page and 404, into `staging`. */
 export function buildSite(root, staging, repoBase, siteUrl = SITE_URL) {
+  // The Studio's "Export as playable HTML" embeds this build, and it is not committed. Build it first so it is never missing or stale.
+  console.log("Building the Studio's export player");
+  run("pnpm", ["-F", "studio", "build:player"], { cwd: root, stdio: "inherit" });
   for (const a of APPS) {
     const base = appBase(repoBase, a.dir);
     console.log(`Building ${a.dir} with base ${base}`);

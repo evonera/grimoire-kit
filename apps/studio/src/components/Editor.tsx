@@ -36,6 +36,9 @@ import type { Project } from "../lib/db";
 import { commit, initHistory, redo, undo } from "../lib/history";
 import type { History } from "../lib/history";
 import { exportStory, importStory, storyBytes } from "../lib/io";
+import { slugId } from "../lib/ids";
+import { exportHtml } from "../lib/exportHtml";
+import { loadPlayerBundle } from "../lib/playerBundle";
 import { guidanceScenes, storyHasGuidance } from "../lib/guidance";
 import { LIMITS } from "../lib/limits";
 import { addAsset, metaKey } from "../lib/addAsset";
@@ -293,14 +296,32 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
 
   // ── import / export ──
   const fileInput = useRef<HTMLInputElement>(null);
-  const doExport = () => {
-    if (!storyHasGuidance(story)) return exportNow();
+  const doExport = (html = false) => {
+    const go = html === true ? exportHtmlNow : exportNow;
+    if (!storyHasGuidance(story)) return go();
     setConfirm({
       title: "Export anyway?",
       action: "Export anyway",
       body: `Some text still has [guidance]${guidance.length ? ` (${guidance.length} scene${guidance.length > 1 ? "s" : ""})` : ""}. Players will see the brackets as they are.`,
-      run: exportNow,
+      run: go,
     });
+  };
+  const exportHtmlNow = async () => {
+    try {
+      const r = await exportHtml(withCredits(story, assetMeta), await loadPlayerBundle());
+      const url = URL.createObjectURL(new Blob([r.html], { type: "text/html" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${slugId(story.meta.title, "story")}.html`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const mb = `${(r.bytes / 1024 / 1024).toFixed(1)} MB`;
+      toast.success(`Exported a playable HTML file (${mb}). It uses the story's own theme, not a game app's status panel or fonts.`);
+      if (r.tooBig) toast.warning(`This file is ${mb}. It may be slow to open or hard to share.`);
+      if (r.failed.length) toast.warning(`${r.failed.length} picture or sound could not be fetched and is missing from the file (${r.failed.slice(0, 3).join(", ")}).`);
+    } catch {
+      toast.error("Could not build the HTML file. Run the Studio build once so the player exists, then try again.");
+    }
   };
   const exportNow = () => {
     // AI disclosure travels with the file: see lib/ai/disclosure.ts.
@@ -503,8 +524,11 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
               <MenubarItem onSelect={() => fileInput.current?.click()}>
                 <FileUp /> Import story.json…
               </MenubarItem>
-              <MenubarItem onSelect={doExport} disabled={sizeState === "over"}>
+              <MenubarItem onSelect={() => doExport()} disabled={sizeState === "over"}>
                 <Download /> Export story.json
+              </MenubarItem>
+              <MenubarItem onSelect={() => doExport(true)} disabled={sizeState === "over"}>
+                <Download /> Export as playable HTML (story theme only)
               </MenubarItem>
               <BackupMenuItem />
               <MenubarSeparator />
@@ -632,7 +656,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
               <Search /> Jump <Kbd className="hidden xl:inline-flex">Ctrl K</Kbd>
             </Button>
           </IconTip>
-          <Button size="sm" onClick={doExport} disabled={sizeState === "over"} aria-label="Export story.json">
+          <Button size="sm" onClick={() => doExport()} disabled={sizeState === "over"} aria-label="Export story.json">
             <Download /> Export<span className="hidden xl:inline"> story.json</span>
           </Button>
         </div>
@@ -727,7 +751,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
         onPick={selectAndShow}
         onAdd={addScene}
         onMap={() => setTab("map")}
-        onExport={doExport}
+        onExport={() => doExport()}
       />
       <Dialog open={fullOpen} onOpenChange={setFullOpen}>
         {/* Focus the dialog, not the first tabbable thing (the iframe): Escape then reaches Radix at once, and from inside the frame it arrives by postMessage. */}
