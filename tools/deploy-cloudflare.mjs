@@ -137,7 +137,8 @@ export function checkStaging(staging, siteUrl = SITE_URL) {
     if (html === null) continue;
     const want = { "og:url": `${base}/${path ? `${path}/` : ""}`, "og:image": `${base}/og-image.png` };
     for (const [prop, value] of Object.entries(want)) if (!html.includes(`<meta property="${prop}" content="${value}"`)) problems.push(`${file} lacks ${prop} ${value}`);
-    if (!/<link rel="icon"[^>]*href="\/favicon\.svg"/.test(html)) problems.push(`${file} has no favicon link`);
+    // Vite prefixes public files with the app's base, so the built link is /the-hollow/favicon.svg.
+    if (!/<link rel="icon"[^>]*href="(?:\/[a-z-]+)?\/favicon\.svg"/.test(html)) problems.push(`${file} has no favicon link`);
     if (!/<meta property="og:title"/.test(html)) problems.push(`${file} has no og:title`);
     if (!html.includes('name="twitter:card" content="summary_large_image"')) problems.push(`${file} lacks twitter:card summary_large_image`);
   }
