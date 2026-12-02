@@ -4,7 +4,7 @@ Every claim points at a file or PR in this repo. What the repo cannot show is li
 
 ## How the work was run
 
-We ran the project from Kiro Crew. One conductor session split the goal into work items and decided what came next after reading each report. One worker session took each item and opened a pull request (25 merged on `evonera/grimoire-kit`, #1 to #25, between the first commit on 2026-11-29 and the last merge on 2026-12-01 at 01:34 IST). The engine, the UI, the three apps (The Hollow, Exam Dungeon, Grimoire Studio), the art, the audio, the hosting scripts and these documents were built by Crew worker sessions, not in the IDE. The first model hit a usage limit during the UI build, and the work continued on another model. CI was waived by the owner because of GitHub issues, so every merge was gated on local checks (`pnpm check`: typecheck, tests, validate, build all apps). At the end of PR #25 that is 368 tests: 126 engine, 36 UI, 150 Studio, 11 in the two games and 45 in the tools run.
+We ran the project from Kiro Crew. One conductor session split the goal into work items and decided what came next after reading each report. One worker session took each item and opened a pull request (34 merged on `evonera/grimoire-kit`, #1 to #36 except #28 and #30, which are open, between the first commit on 2026-11-29 and the last merge on 2026-12-02 at 05:56 IST). The engine, the UI, the three apps (The Hollow, Exam Dungeon, Grimoire Studio), the art, the audio, the hosting scripts and these documents were built by Crew worker sessions, not in the IDE. The first model hit a usage limit during the UI build, and the work continued on another model. CI was waived by the owner because of GitHub issues, so every merge was gated on local checks (`pnpm check`: typecheck, tests, validate, build all apps). On `main` at `c597eb0` that is 491 tests: 141 engine, 44 UI, 227 Studio, 13 in the two games and 66 in the tools run.
 
 ## IDE, CLI, Web, Crew: how they differed
 
@@ -18,7 +18,7 @@ What Crew gave us in practice: parallel items with a clear acceptance line each,
 
 **Browser-driven checks by workers.** Workers drove headless Chromium through playwright-core. In the UI fix they found the stall when the player only pressed next, and they checked that save and load restore the right line. The review sessions repeated this against the live URLs.
 
-**Art and audio as a build decision.** The asset-pipeline spec (`.kiro/specs/asset-pipeline/`) planned build-time generation with fal.ai and ElevenLabs. Its licence research (FLUX.2 dev is non-commercial; the ElevenLabs free tier is non-commercial and needs attribution) is why we did not use those services. The 13 scene backdrops are SVG written as code by an AI model through Crew (PRs #16 and #17), and the 7 Hollow sounds are synthesised by `tools/gen-audio.mjs` (PR #18). The generator is deterministic, and `tools/gen-audio.test.ts` checks that two renders give an identical SHA-256. No fal.ai or ElevenLabs content is used and no key was used. We did not build the spec's `gen-assets` tool.
+**Art and audio as a build decision.** The asset-pipeline spec (`.kiro/specs/asset-pipeline/`) planned build-time generation with fal.ai and ElevenLabs. Its licence research (FLUX.2 dev is non-commercial; the ElevenLabs free tier is non-commercial and needs attribution) is why we did not use those services for the shipped assets. The 13 scene backdrops are SVG written as code by an AI model through Crew (PRs #16 and #17), and the 7 Hollow sounds are synthesised by `tools/gen-audio.mjs` (PR #18). The generator is deterministic, and `tools/gen-audio.test.ts` checks that two renders give an identical SHA-256. No fal.ai or ElevenLabs content is used and no key was used. After the Studio's AI sound feature (PR #36), `tools/gen-assets.mjs` exists: a smaller tool than the spec describes, for one image or one sound made with your own `FAL_KEY`. It has never been run against fal (its tests use a fake `fetch`), and no shipped game contains a file made with it.
 
 ## Review gates on the Studio
 
@@ -40,7 +40,7 @@ What they caught, with the report that says so:
 - **CSV cells with line breaks** inside quotes were cut in half by a line split ([review of PR #25](reviews/review-pr25-code.md)). Fix: a one-pass reader.
 - **Clipped choice menus.** A four-choice menu was cut off at the top of the preview ([audit of PR #25](reviews/audit-pr25-ux.md)). Fix: a player change (`align-items: safe center`) and a taller preview.
 
-Each fix round is in the PR's commit list (`git log --oneline`). The code review of PR #23 said one Gemini request shape was unverified against the docs; the fix round changed it to the documented REST shape. No real Gemini or fal call was made while building this repo, so the live AI path is untested against the providers.
+Each fix round is in the PR's commit list (`git log --oneline`). The code review of PR #23 said one Gemini request shape was unverified against the docs; the fix round changed it to the documented REST shape. No real Gemini or fal call was made while building this repo, so the live AI path (text, images and sound) is untested against the providers.
 
 **Hosting moved because of an audit.** The key finding above showed that GitHub Pages gives every project page of the account the same origin, and GitHub Pages cannot send response headers. PR #24 moved the site to Cloudflare Pages: its own origin, a `_headers` file with the CSP, `X-Frame-Options` and others, and a redirect page left on GitHub Pages. The audit of PR #25 then tested the Cloudflare layout under `wrangler pages dev`.
 
@@ -61,9 +61,9 @@ The third file, `.kiro/hooks/validate-story.kiro.hook`, is the scaffold's origin
 
 ## Spec-driven development, compared with vibe coding
 
-`.kiro/specs/story-format/` has requirements in EARS form (WHEN ... THEN ... SHALL), a design with a rule table (E001 to E011, W001 to W003) and seven correctness properties, and ordered tasks. The engine worker built from it (PR #1); every task is ticked now, including the validator MCP server (task 9.3). Two things the spec bought us. The properties became the property tests directly. And the validator rule table became the validator's test list, one bad story per code.
+`.kiro/specs/story-format/` has requirements in EARS form (WHEN ... THEN ... SHALL), a design with a rule table (E001 to E013, W001 to W003; E012 and E013, for `meta.theme` and `meta.hud`, were added in PRs #33 and #34) and seven correctness properties, and ordered tasks. The engine worker built from it (PR #1); every task is ticked now, including the validator MCP server (task 9.3). Two things the spec bought us. The properties became the property tests directly. And the validator rule table became the validator's test list, one bad story per code.
 
-What it did not do: the spec did not cover the UI, and the UI was the part with the worst bugs (PR #6). We did not run a vibe-coded control, so we cannot give a measured comparison. `.kiro/specs/asset-pipeline/` was written before any asset code, including a price and licence check dated 2026-11-30. That check changed two decisions: it picked the FLUX schnell model because its licence is permissive, and later it is the reason we dropped the services for hand-authored SVG and synthesis. The pipeline itself was never built.
+What it did not do: the spec did not cover the UI, and the UI was the part with the worst bugs (PR #6). We did not run a vibe-coded control, so we cannot give a measured comparison. `.kiro/specs/asset-pipeline/` was written before any asset code, including a price and licence check dated 2026-11-30. That check changed two decisions: it picked the FLUX schnell model because its licence is permissive, and later it is the reason we dropped the services for hand-authored SVG and synthesis. The full pipeline was never built; only the small `tools/gen-assets.mjs` exists, and it has never run against fal.
 
 ## Steering
 
@@ -98,7 +98,7 @@ Context7 and Mobbin were configured as MCP servers in the environment the work r
 - The power: never installed.
 - The validator MCP server inside Kiro: tested only as a child process.
 - Context7 and Mobbin: configured, switched off.
-- Any real call to a Gemini or fal API: no key was used while building.
+- Any real call to a Gemini or fal API, for text, images or sound: no key was used while building. The same goes for `tools/gen-assets.mjs`.
 - IDE-only features: no Autopilot, vibe or spec mode run in the IDE.
 
 ## Docs we followed (read 2026-11-30)

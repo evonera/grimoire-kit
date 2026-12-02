@@ -1,18 +1,18 @@
 # Devpost text: Grimoire Kit
 
-Ready to paste. Checked against the repo at `f5222e5` (main, PR #25) plus the `docs-pass-3` branch, on 2026-12-01. Field names are inferred from the rules and from typical Devpost forms, so match them to the real form when you open it. I could not fetch the Devpost pages (HTTP 403).
+Ready to paste. Checked against `origin/main` at `c597eb0` (PRs #1 to #36, without the open #28 and #30), on 2026-12-02. Field names are inferred from the rules and from typical Devpost forms, so match them to the real form when you open it. I could not fetch the Devpost pages (HTTP 403).
 
-Numbers below were recomputed on 2026-12-01: `stats()` on each story, `pnpm test` output, the files under `apps/*/public/assets/`, `gh pr list`, a `curl -sI` of the live site. Re-read them on the day you submit (`pnpm check`, `pnpm validate`, `pnpm preflight`).
+Numbers below were recomputed on 2026-12-02: `stats()` on each story, `pnpm test` output, the files under `apps/*/public/assets/`, `gh pr list`, a `curl -sI` of the live site. Re-read them on the day you submit (`pnpm check`, `pnpm validate`, `pnpm preflight`).
 
 ## Owner to do (everything that is not yet done or not mine to say)
 
 Fill or remove each of these before you submit. Every one is also marked in place below.
 
 1. **Video URL.** Record, upload as Public, paste the YouTube link into the form. See `docs/submission/video-script.md`.
-2. **A real AI demo (optional).** No real Gemini or fal call has ever been made while building this repo. The video can use `?ai=fake` (placeholder output, no key) if it says so. If you want a real draft or art, run it once with your own key and decide what to show. If you add a game made that way, add it to the disclosure below.
+2. **A real AI demo (optional).** No real Gemini or fal call has ever been made while building this repo: not for text, images or sound, and not through `tools/gen-assets.mjs`. The video can use `?ai=fake` (placeholder output, no key) if it says so. If you want a real draft, art or sound, run it once with your own key and decide what to show. The sound path and `gen-assets.mjs` are not tested against the provider. If you add a game made that way, add it to the disclosure below.
 3. **Listen to The Hollow with sound on.** The 7 sounds are synthesised and nobody has listened to them yet.
 4. **Kiro IDE and CLI to-dos from `docs/KIRO-WRITEUP.md`** (5 open tasks: IDE/CLI notes, run the custom agent, see a hook fire, confirm MCP connects, install the power). Do them, then update the Kiro section here and in the write-up, or keep the "not run" wording.
-5. **Redeploy if needed.** After this PR merges, run `pnpm deploy:cloudflare` so the live site matches `main` (the live Studio already has the PR #25 features; the file hashes differ from a fresh local build, so the live copy may be a commit or two behind).
+5. **Redeploy.** PRs #31 to #36 are merged on `main` but were not deployed by this PR. After this PR merges, run `pnpm deploy:cloudflare` so the live site matches `main`. Until then the live Studio does not have backup, HTML export, the Theme tab or AI sound, and the live site has no favicon or social card. Then paste the landing URL into a social-card preview tool and look at the card.
 6. **Team members and roles.** Not stated anywhere in the repo.
 7. **Owner-only facts for the extra prizes:** Kiroween 2025 registration (Ghost of Kiroween Past), startup, student status. See `checklist.md`.
 8. **Blog URL and social post URL**, if you enter those bonuses.
@@ -43,18 +43,21 @@ Grimoire Kit lets someone make a story game, or a study game, by writing or clic
 
 - A story is one JSON file: scenes with lines, and exactly one exit each (choices, a next scene, or an ending). Variables, conditions and effects are structured data, not code.
 - `packages/engine` plays the story. You call `step()` or `choose(i)` and get events back. It supports variables with limits, gated choices, save slots, rollback (the last 200 steps) and warping to any scene. It has no runtime dependencies.
-- A validator checks a story before anyone plays it: 12 error codes (E000 to E011) and 3 warnings (W001 to W003). Broken links, unreachable scenes, scenes that can never reach an ending, choices that could soft-lock the player, undeclared variables, and more.
+- A validator checks a story before anyone plays it: 14 error codes (E000 to E013) and 3 warnings (W001 to W003). Broken links, unreachable scenes, scenes that can never reach an ending, choices that could soft-lock the player, undeclared variables, and more.
 - `packages/ui` is a React shell: dialogue box, choices, history, settings, save slots, an SVG story map, audio with a mute switch, a title screen and one HUD slot an app can fill.
 - An app is a thin folder. `pnpm create-app my-game` writes one in under a second.
 
-**Grimoire Studio** (`apps/studio`, live at `/studio/`) is the third app, built only on the public engine and UI exports. It runs in the browser; projects stay in the browser and export as one `story.json`.
+**Grimoire Studio** (`apps/studio`, live at `/studio/`) is the third app, built only on the public engine and UI exports. It runs in the browser; projects stay in the browser and export as one `story.json` or one playable HTML file.
 
 - 6 starters (Blank, Mystery, Romance, Adventure, Sci-fi, Study quiz) with `[fill-in]` guidance, plus The Hollow and Exam Dungeon as templates.
 - A scene editor with lines, speakers, choices, conditions and effects in plain words; a cast, assets, variables and a story map; a Jump palette (Ctrl or Cmd + K); undo and redo.
 - Snippets (dialogue exchange, choice fork, gated choice, quiz question, score-check ending, explore-and-return hub) and 6 cast presets.
 - A quiz builder: paste questions as CSV or type them; it writes a quiz game with lives, retry rooms, a score and one ending per passing score.
 - A live validator, a Studio-only check for `[guidance]` you have not replaced, a live preview with Play from here, and Export.
-- **Draft with AI, bring your own key.** A story draft from one line (Gemini), checked by the validator and repaired up to 3 drafts; Improve this scene; and generated backdrops and sprites (Gemini or fal). Every request shows an estimated cost first. The key lives only in a Web Worker's memory and is never saved. Spend caps (20 images, 10 story requests per session by default) live inside the worker and can only be lowered. `?ai=fake` shows the whole flow with placeholder output and no key.
+- A Theme tab for `meta.theme` (a preset, or your own colours and font, checked for contrast) and `meta.hud` (up to 6 status bars). Both are in the story file, so the player uses them.
+- **Export as playable HTML.** One file that plays offline from a double-click. Tested in Chrome from `file://`; not in Firefox or Safari.
+- **Back up all projects** to one JSON file and **Restore** it, because projects live only in the browser. The Studio also asks the browser to keep its storage.
+- **Draft with AI, bring your own key.** A story draft from one line (Gemini), checked by the validator and repaired up to 3 drafts; Improve this scene; generated backdrops and sprites (Gemini or fal); and generated music or sound effects (fal, you pick one of three models). Every request shows an estimated cost first. The key lives only in a Web Worker's memory and is never saved. Spend caps (20 images, 10 story requests and 10 sound requests per session by default) live inside the worker and can only be lowered. `?ai=fake` shows the whole flow with placeholder output and no key.
 
 Two games prove the skeleton:
 
@@ -71,12 +74,12 @@ The target user is a teacher or an indie writer who wants a story or a study gam
 ## How we built it
 
 - **Engine.** TypeScript, pure functions and an immutable state, written from a spec (`.kiro/specs/story-format/`). The JSON Schema and the validator describe the same format.
-- **Tests.** 368 tests in total: `pnpm test` runs 323 in the root run (126 engine, 36 UI, 150 Studio, 4 The Hollow, 7 Exam Dungeon) and 45 in the tools run. They include 8 properties in 9 test cases in `packages/engine/test/pbt.test.ts` (fast-check) and a second property test for the Studio's quiz compiler.
+- **Tests.** 491 tests in total: `pnpm test` runs 425 in the root run (141 engine, 44 UI, 227 Studio, 4 The Hollow, 9 Exam Dungeon) and 66 in the tools run. They include 8 properties in 9 test cases in `packages/engine/test/pbt.test.ts` (fast-check) and a second property test for the Studio's quiz compiler.
 - **UI.** React 19 with plain CSS and CSS variables for themes. The shell derives its screen from the engine snapshot, so Load, Back and Play again cannot drift.
-- **Studio.** React 19, Vite 6, Tailwind 4 and shadcn-style components over Radix. Projects in IndexedDB. The AI client runs in a dedicated Web Worker. The page ships 507 kB of JavaScript for the editor (160 kB gzipped) plus a 225 kB shared chunk (70 kB gzipped); The Hollow and Exam Dungeon are about 85 kB gzipped each (`vite build` output, 2026-12-01).
-- **Art and audio.** The 13 game backdrops are SVG written as code. The 7 Hollow sounds are generated by `tools/gen-audio.mjs`, a deterministic synthesiser. See Disclosure.
+- **Studio.** React 19, Vite 6, Tailwind 4 and shadcn-style components over Radix. Projects in IndexedDB. The AI client runs in a dedicated Web Worker. The editor's main script is 581 kB (178 kB gzipped) plus a 228 kB shared chunk (71 kB gzipped); The Hollow and Exam Dungeon are about 87 kB gzipped each (`pnpm build:apps` output, 2026-12-02).
+- **Art and audio.** The 13 game backdrops are SVG written as code. The 7 Hollow sounds are generated by `tools/gen-audio.mjs`, a deterministic synthesiser. `tools/gen-assets.mjs` can make one image or sound with your own fal key; it has never been run against fal. See Disclosure.
 - **Hosting.** Cloudflare Pages at https://grimoire-kit.pages.dev, deployed by `pnpm deploy:cloudflare`, with a `_headers` file. The Studio's CSP allows scripts from the site only and network calls only to Google's Gemini API and fal.ai. The story preview runs in a sandboxed iframe with no network.
-- **Process.** All code was built in Kiro Crew: one conductor session and one worker session per work item, 25 merged pull requests before the docs PR. On every Studio PR, an independent code-review worker and a UX and security audit worker (with a real browser) ran before merge, each followed by a fix round. Their nine reports are committed in `docs/reviews/`. CI was waived by the owner (GitHub Actions was unreliable), so every merge was gated on `pnpm check` run locally.
+- **Process.** All code was built in Kiro Crew: one conductor session and one worker session per work item, 34 merged pull requests (#1 to #36 except #28 and #30, which are open) before this docs PR. On every Studio PR, an independent code-review worker and a UX and security audit worker (with a real browser) ran before merge, each followed by a fix round. Their reports are committed in `docs/reviews/`. CI was waived by the owner (GitHub Actions was unreliable), so every merge was gated on `pnpm check` run locally.
 
 Timeline from `git log`: first commit 2026-11-29 03:37 IST, engine merged 04:44 the same day, UI shell merged 2026-11-30 10:24 (a monthly usage limit stopped the first model mid-build, and a second model finished it), both games and the Kiro configuration by 12:10, art and audio by 15:59, then the player UX overhaul (PR #20, 17:43), the Studio (PRs #21 to #24, 19:16 to 23:44) and the templates (PR #25, merged 2026-12-01 01:34 IST).
 
@@ -93,10 +96,10 @@ Timeline from `git log`: first commit 2026-11-29 03:37 IST, engine merged 04:44 
 ## Accomplishments
 
 - A skeleton with three different apps on the same public APIs and no engine change between them.
-- A validator with 12 error codes and 3 warnings. Both shipped stories pass with 0 errors and 0 warnings.
+- A validator with 14 error codes and 3 warnings. Both shipped stories pass with 0 errors and 0 warnings.
 - A no-code Studio that makes a playable story, or a quiz from a pasted CSV, in minutes.
 - Bring-your-own-key AI with its safety rules enforced and tested: memory-only key, worker-side caps, a host allow-list.
-- Nine review and audit reports, committed unchanged, with the fixes they led to.
+- Review and audit reports, committed unchanged, with the fixes they led to.
 - A skeleton boundary enforced by a test: `tools/boundary.test.ts` fails if a genre word appears in the engine or UI source.
 - The engine has no runtime dependencies. A fourth app takes about 9 seconds of tooling on a warm machine (README table).
 - Live demos with no login, on real security headers.
@@ -110,7 +113,7 @@ Timeline from `git log`: first commit 2026-11-29 03:37 IST, engine merged 04:44 
 
 ## What's next
 
-- A real, recorded demo game made with the AI features, and a check of the Gemini and fal calls against real keys (not done: no key was used while building).
+- A real, recorded demo game made with the AI features, and a check of the Gemini and fal calls (text, images and sound) against real keys. Not done: no key was used while building.
 - Art and sound for Exam Dungeon beyond the four backdrops.
 - Sharing stories by link, which would need a backend we chose not to build.
 - A mobile layout for the Studio editor (it edits from 1024 px wide).
@@ -137,7 +140,7 @@ No login. Use a desktop browser, 1280 px wide or more.
 
 1. Open the Studio: https://grimoire-kit.pages.dev/studio/. Click **Mystery**. Edit a line, then click **Play from this scene**.
 2. In the Studio, open **Quiz builder** from Home, paste a few questions as CSV or type them, build it and play it.
-3. **AI:** it needs your own Gemini or fal key (Settings in the AI dialog), which stays in memory and is gone on reload. To see the flow with no key, open https://grimoire-kit.pages.dev/studio/?ai=fake and use **Draft with AI**: it shows the cost confirm, the validator check and repair, and the result with placeholder output.
+3. **AI:** it needs your own Gemini or fal key (Settings in the AI dialog), which stays in memory and is gone on reload. Not tested against either provider. To see the flow with no key, open https://grimoire-kit.pages.dev/studio/?ai=fake and use **Draft with AI**: it shows the cost confirm, the validator check and repair, and the result with placeholder output.
 4. Play The Hollow (sound on) and Exam Dungeon from the links above. In The Hollow, press the Map button and warp to a node ending in `_loud` to see the low-sanity version.
 
 To run it locally you need Node 24 and pnpm 11:
@@ -166,7 +169,7 @@ pnpm create-app my-game         # scaffold another app
 
 Adapted from `docs/KIRO-WRITEUP.md`. The "Owner to do" markers are kept so you can see what is not proven. Remove each marker only after you have done it.
 
-**How the work was run.** One Crew conductor session split the goal into work items. One worker session took each item and opened a pull request (25 merged on `evonera/grimoire-kit` before this docs PR). The engine, UI, the three apps and the hosting scripts were built by Crew workers, not in the IDE. The first model hit a usage limit during the UI build, and work continued on another model. CI was waived by the owner, so merges were gated on `pnpm check` run locally.
+**How the work was run.** One Crew conductor session split the goal into work items. One worker session took each item and opened a pull request (34 merged on `evonera/grimoire-kit` before this docs PR: #1 to #36 except #28 and #30, which are open). The engine, UI, the three apps and the hosting scripts were built by Crew workers, not in the IDE. The first model hit a usage limit during the UI build, and work continued on another model. CI was waived by the owner, so merges were gated on `pnpm check` run locally.
 
 **IDE, CLI, Web, Crew.** Crew for all the code. Per the `KIRO.md` log, the first `.kiro/` scaffold came from Kiro IDE; there is no transcript of that in the repo. CLI and Web were not used. **Owner to do:** if you used the IDE or CLI, say what it was good for and what it was not.
 
@@ -176,13 +179,13 @@ Adapted from `docs/KIRO-WRITEUP.md`. The "Owner to do" markers are kept so you c
 
 **Browser-driven checks.** Workers and auditors drove Chromium through ego-browser and playwright-core: the stall when the player only pressed next, every Studio screen, and save and load.
 
-**Art and audio.** The asset-pipeline spec planned fal.ai and ElevenLabs. Its licence research (FLUX.2 dev non-commercial; ElevenLabs free tier non-commercial) is why we wrote SVG as code and synthesised the audio instead. `tools/gen-audio.test.ts` checks that two renders give an identical SHA-256.
+**Art and audio.** The asset-pipeline spec planned fal.ai and ElevenLabs. Its licence research (FLUX.2 dev non-commercial; ElevenLabs free tier non-commercial) is why we wrote SVG as code and synthesised the audio instead. A smaller `tools/gen-assets.mjs` was added later (PR #36) and has never run against fal. `tools/gen-audio.test.ts` checks that two renders give an identical SHA-256.
 
 **Custom agents.** `.kiro/agents/story-writer.json` writes story JSON. It must read the schema and steering first, can write only under `apps/**/story.json`, and must run `validate_story` and get `valid: true` before it shows anything. **Owner to do:** run it in Kiro CLI or IDE and add the transcript. It has not been run.
 
 **Hooks.** `.kiro/hooks/validate-story.json` runs `pnpm validate` when a `story.json` is saved. `.kiro/hooks/engine-tests-on-save.json` runs the engine tests on save in `packages/engine/src`. Both are shell commands and spend no credits. The third file, `validate-story.kiro.hook`, is the scaffold's original format of the first; we kept both because we could not confirm which format the installed IDE reads. **Owner to do:** save a story in the IDE and screenshot the hook firing. We have not seen either fire.
 
-**Spec-driven development against vibe coding.** `.kiro/specs/story-format/` has EARS requirements, a design with the rule table and seven correctness properties, and ordered tasks (all ticked). The properties became the property tests; the rule table became the validator's test list. The spec did not cover the UI, and the UI had the worst bugs. We did not run a vibe-coded control, so there is no measured comparison. `.kiro/specs/asset-pipeline/` was written before any asset code and its licence research changed the plan; the pipeline was never built.
+**Spec-driven development against vibe coding.** `.kiro/specs/story-format/` has EARS requirements, a design with the rule table and seven correctness properties, and ordered tasks (all ticked). The properties became the property tests; the rule table became the validator's test list. The spec did not cover the UI, and the UI had the worst bugs. We did not run a vibe-coded control, so there is no measured comparison. `.kiro/specs/asset-pipeline/` was written before any asset code and its licence research changed the plan; the full pipeline was never built. Only the small `tools/gen-assets.mjs` exists, and it has never run against fal.
 
 **Steering.** Five files in `.kiro/steering/`. `skeleton-boundary.md` says the engine and UI contain no genre words, and `tools/boundary.test.ts` enforces it.
 
@@ -198,7 +201,7 @@ Adapted from `docs/KIRO-WRITEUP.md`. The "Owner to do" markers are kept so you c
 
 **Powers.** `.kiro/powers/grimoire-story-tools/` bundles the validator server and the `write-story-node` skill. **Owner to do:** install it in Kiro (Powers panel, Add Custom Power, Import from a folder) and use it. It is authored, not installed.
 
-**Not used.** Kiro Web. Context7 and Mobbin results. Kiro IDE features such as Autopilot, vibe mode and spec mode. Real Gemini or fal calls.
+**Not used.** Kiro Web. Context7 and Mobbin results. Kiro IDE features such as Autopilot, vibe mode and spec mode. Real Gemini or fal calls, for text, images or sound.
 
 ## Disclosure
 
@@ -217,9 +220,10 @@ Adapted from `docs/KIRO-WRITEUP.md`. The "Owner to do" markers are kept so you c
 
 - The 13 game backdrops (9 for The Hollow, 4 for Exam Dungeon) and the 7 Studio template covers are SVG authored as code by an AI model (Claude) through Kiro Crew. No external images, fonts or generators were used.
 - The 7 Hollow sounds (2 music loops, 5 sound effects) are synthesised by `tools/gen-audio.mjs`. It is deterministic and uses no samples or recordings.
-- No fal.ai, ElevenLabs or Gemini content is in the repo, and no key for any of them was used to build it.
-- **AI features in the Studio** (story drafts, scene rewrites, generated backdrops and sprites) create content only for a user who enters their own key, in that user's browser, at that user's cost. Exported stories say so: `meta.author` marks an AI draft and `meta.description` lists AI-made assets with model, date and prompt. The judges' site has no key in it, so judges see no real AI output unless they bring a key. `?ai=fake` shows placeholder output only.
+- No fal.ai, ElevenLabs or Gemini content is in the repo, and no key for any of them was used to build it. No real request to any of these providers has ever been made.
+- `tools/gen-assets.mjs` (PR #36) exists. It makes one image or sound with the user's own `FAL_KEY` and writes a credit entry. It has never been run against fal (its tests use a fake `fetch`), and no shipped game contains a file made with it.
+- **AI features in the Studio** (story drafts, scene rewrites, generated backdrops, sprites, music and sound effects) create content only for a user who enters their own key, in that user's browser, at that user's cost. Exported stories say so: `meta.author` marks an AI draft and `meta.description` lists AI-made assets with model, date and prompt. The judges' site has no key in it, so judges see no real AI output unless they bring a key. `?ai=fake` shows placeholder output only.
 - No AI demo game is in the repo yet. If the owner adds one, list it here with its model and date.
-- `.kiro/specs/asset-pipeline/` is the original design (fal.ai and ElevenLabs at build time); hand-authored SVG and synthesis superseded it.
+- `.kiro/specs/asset-pipeline/` is the original design (fal.ai and ElevenLabs at build time); hand-authored SVG and synthesis superseded it. `gen-assets.mjs` is a smaller tool than that spec describes.
 
 **Data.** The games send nothing anywhere. The Studio keeps projects in the browser (IndexedDB) and sends data to Google or fal only when the user adds a key and confirms a request. Saves and preferences use `localStorage` and IndexedDB. No analytics.

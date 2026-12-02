@@ -2,7 +2,7 @@
 
 Kiroween 2026, Skeleton Crew category.
 
-Grimoire Kit is a skeleton for story games. A story is one JSON file. A small typed engine with no runtime dependencies plays it, and a React shell draws it. Three apps stand on the same public APIs: **The Hollow**, a horror story; **Exam Dungeon**, a study game; and **Grimoire Studio**, a no-code editor where a teacher or writer picks a template, edits it, checks it, plays it and exports it in the browser. The Studio can draft and illustrate a story with AI if you bring your own key. The key stays in memory only.
+Grimoire Kit is a skeleton for story games. A story is one JSON file. A small typed engine with no runtime dependencies plays it, and a React shell draws it. Three apps stand on the same public APIs: **The Hollow**, a horror story; **Exam Dungeon**, a study game; and **Grimoire Studio**, a no-code editor where a teacher or writer picks a template, edits it, checks it, plays it and exports it in the browser, as `story.json` or as one playable HTML file. The Studio can draft a story, make art and make sound with AI if you bring your own key. The key stays in memory only.
 
 ## Built with Kiro: what the repo shows
 
@@ -37,26 +37,26 @@ Details and the gaps are in `docs/KIRO-WRITEUP.md`.
                      v
   +--------------------------------------+
   | packages/engine   (no runtime deps)  |   validate, play, save, rollback
-  |   1,407 lines of src                 |
+  |   1,606 lines of src                 |
   +--------------------------------------+
                      |  events
                      v
   +--------------------------------------+
   | packages/ui   (React)                |   dialogue, choices, audio,
   |   <GrimoirePlayer story theme />     |   history, saves, story map
-  |   1,888 lines of src                 |
+  |   1,935 lines of src                 |
   +--------------------------------------+
         ^                ^                 ^                 ^
         |                |                 |                 |
   apps/the-hollow   apps/exam-dungeon   apps/studio        apps/<yours>
-  110 lines of src  103 lines of src    (editor: uses      (pnpm create-app)
+  118 lines of src  110 lines of src    (editor: uses      (pnpm create-app)
   (story + theme)   (compiler + story   validate(), the
                      + theme)            player and the
                                          public exports
                                          only)
 ```
 
-Line counts are `.ts` and `.tsx` files under each `src/` folder, measured with `find <dir> -type f \( -name '*.ts' -o -name '*.tsx' \) | xargs cat | wc -l`. They leave out `packages/ui/src/theme.css` (1,047 lines), `apps/exam-dungeon/scripts/compile.mjs` and `apps/studio/src` (9,964 lines, the editor).
+Line counts are `.ts` and `.tsx` files under each `src/` folder, measured with `find <dir> -type f \( -name '*.ts' -o -name '*.tsx' \) | xargs cat | wc -l`. They leave out `packages/ui/src/theme.css` (1,089 lines), `apps/exam-dungeon/scripts/compile.mjs` and `apps/studio/src` (12,375 lines, the editor).
 
 The engine is a state machine: you call `step()` or `choose(i)` and get events back (line, scene, choices, ending, variables changed). It knows nothing about genre. The UI turns events into screens. Apps configure both with data, CSS variables and one optional HUD slot. The Studio imports only `@grimoire/engine` and `@grimoire/ui` (by package name, never by file path into `packages/`), and no Studio PR changed the engine. The genre-word test `tools/boundary.test.ts` still covers the engine and UI sources.
 
@@ -74,12 +74,17 @@ A story editor that runs in the browser. Nothing is uploaded: projects live in y
 - **Variables, Map, Jump.** A variables table, a story map, and a Jump palette (Ctrl or Cmd + K) to any scene.
 - **Validator, live.** The engine's `validate()` runs as you type: broken links, unreachable scenes, dead ends. A Studio-only check counts `[guidance]` text you have not replaced, and Export asks you to confirm if any is left.
 - **Play from here.** The preview restarts at the scene you are editing, or play it full window. Undo and redo work for 30 steps.
+- **Theme and status bars.** A Theme tab sets `meta.theme` (a preset, or your own colours and font) and `meta.hud` (up to 6 bars). The players use them. See "Story format" below.
 - **Export** `story.json` (the same format the games use; `pnpm validate` takes it).
+- **Export as playable HTML** (File menu). One `.html` file that plays offline from a double-click, with the story's assets inside it. It uses system fonts and the story's own theme. Its own CSP allows no network. Tested in Chrome from `file://` only.
+- **Back up all projects** (File menu and Home). Projects live only in this browser, so this saves them all to one JSON file, and **Restore from backup** adds them back. A project with the same id as one here is kept as a second copy. The file holds no AI key. The Studio also asks the browser not to clear its storage (`navigator.storage.persist()`); the browser may say no, and the Studio shows the answer.
 
 **Draft with AI (your own key)**
 - **Draft a story** from a one-line idea (Gemini). The Studio checks the draft with `validate()` and sends the problems back to the model for a fix, up to 3 drafts in all. You see the result before it is used.
 - **Improve this scene.** The rewrite is refused if it adds a validator error anywhere in the story.
 - **Generate art:** backdrops and character sprites with Gemini (`gemini-nano-banana-2.1`) or fal (`fal-ai/flux/schnell`, with `fal-ai/birefnet/v2` to cut out sprites). The story model is `gemini-3.8-flash`. They are named in `apps/studio/src/lib/ai/models.ts`; check that file for the current names and prices.
+- **Generate sound:** music or a sound effect, from the Assets tab. You pick the fal model; none is chosen for you. They are `fal-ai/elevenlabs/sound-effects/v2`, `fal-ai/stable-audio-3/medium/text-to-audio` and `fal-ai/elevenlabs/music`, with price and licence notes in `apps/studio/src/lib/ai/models.ts` (`FAL_AUDIO`). Files must be MP3 or OGG up to 3 MB.
+- **Not tested against the provider.** No real Gemini or fal request has ever been made, for images, text or sound. The code is tested with a fake provider and mocks.
 - Every request shows an estimated cost and waits for you to confirm.
 - **Try it with no key:** open `/studio/?ai=fake`. It runs the same flow with placeholder images and sample text, and costs $0.
 - **Labelled.** An AI-drafted story is marked in `meta.author`, and exported `meta.description` lists the AI-made assets with model, date and prompt.
@@ -87,7 +92,7 @@ A story editor that runs in the browser. Nothing is uploaded: projects live in y
 **Key safety, in plain words**
 - Your key goes into a separate Web Worker and stays in its memory. It is not saved: no localStorage, no IndexedDB, no export, no URL. Reload and you type it again.
 - Only the worker talks to Google or fal. It refuses any other host and any key in a URL.
-- Spend limits live inside the worker: 20 images and 10 story requests per session by default, one request at a time. You can lower the limits, not raise them. Page script cannot get around them.
+- Spend limits live inside the worker: 20 images, 10 story requests and 10 sound requests per session by default, one request at a time. You can lower the limits, not raise them. Page script cannot get around them.
 - Errors are cleaned of anything that looks like a key before you see them.
 - **Limit:** browser extensions and other scripts on the same page could still see what you type before it reaches the worker. Use a key with a spending limit and revoke it afterwards.
 - **Other limits:** the estimates are estimates; the provider bills the truth. The Studio does not moderate generated content. It is built for desktop (it edits from 1024 px wide; the Home page works on a phone). The fake mode (`?ai=fake`) ships in production on purpose.
@@ -208,6 +213,8 @@ The JSON Schema is `packages/engine/schema/story.schema.json`. Every node has `l
 - Nodes can have `onEnter` effects and a `scene` (`image`, `music`, `sfx`, `fx`).
 - Text can read variables with `{name}`.
 - Optional `speakers` and `assets` tables declare names and file paths used by lines and scenes.
+- Optional `meta.theme` is an old free-text label, or an object with `preset` (`ink`, `midnight`, `ember`, `parchment` or `paper`), `bg`, `text` and `accent` (each `#rrggbb`, six digits) and `font` (`sans`, `serif`, `book` or `mono`). Text on the background must reach a 4.5:1 contrast ratio. A `theme` prop on the player wins over it.
+- Optional `meta.hud` is a list of up to 6 status bars, `{ "label", "var", "max", "color"? }`. `var` is a declared number variable. The player draws them only when the app has no HUD of its own. Neither shipped game uses `meta.hud`.
 
 ## Validator rules
 
@@ -227,6 +234,8 @@ The JSON Schema is `packages/engine/schema/story.schema.json`. Every node has `l
 | E009 | Every choice in a node has an `if`, so a player could be stuck |
 | E010 | `add` on a non-number variable or with a non-number value |
 | E011 | `meta.start` is missing or not a node |
+| E012 | `meta.theme` has a bad colour, font, preset or field, or its text colour is too close to its background (under 4.5:1) |
+| E013 | A `meta.hud` bar names a missing or non-number variable, has a bad `max`, label or colour, or there are more than 6 bars |
 | W001 | Variable declared but never used |
 | W002 | Speaker declared but never used |
 | W003 | Asset declared but never referenced |
@@ -255,7 +264,7 @@ Real bugs found while writing these and the apps:
 ## Security
 
 - **Headers** (Cloudflare Pages, from `_headers`, written by `tools/deploy-cloudflare.mjs` and checked in `tools/deploy-cloudflare.test.ts`): on every page `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, and no wildcard CORS header (except for the Studio's own built files, which the sandboxed preview needs). Under `/studio/` also a Content-Security-Policy and `X-Frame-Options: DENY`.
-- **Studio CSP:** `default-src 'self'; script-src 'self'` (no inline or remote script), `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`, `frame-ancestors 'none'`, `worker-src 'self'`, and `connect-src` only to `generativelanguage.googleapis.com`, `fal.run` and `fal.media`. Read live with `curl -sI https://grimoire-kit.pages.dev/studio/`.
+- **Studio CSP:** `default-src 'self'; script-src 'self'` (no inline or remote script), `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`, `frame-ancestors 'none'`, `worker-src 'self'`, and `connect-src` only to `generativelanguage.googleapis.com`, `fal.run` and `fal.media`. (Unchanged by the sound feature; it is the value in the code at `tools/deploy-cloudflare.mjs`, not re-read from the live site.) Read live with `curl -sI https://grimoire-kit.pages.dev/studio/`.
 - **Sandboxed preview.** Your story plays inside an iframe with `sandbox="allow-scripts"` and no `allow-same-origin`. It has no network (`connect-src 'none'`), cannot read the Studio's storage and may only be framed by the Studio. Story text is rendered as text, never as HTML.
 - **Upload and import checks.** Magic-byte checks (PNG, JPEG, WebP, MP3, OGG), size and pixel limits, SVG refused, decode check for images, import shape check plus the validator, asset URLs restricted, project size cap 8 MB.
 - **BYOK.** See "Key safety" above. Review and audit reports for each Studio PR are in [`docs/reviews/`](docs/reviews/README.md).
@@ -281,7 +290,7 @@ apps/the-hollow/    App 1: horror story
 apps/exam-dungeon/  App 2: question bank compiler and story
 apps/studio/        App 3: the no-code editor (templates, quiz builder, BYOK AI)
 tools/              validate, create-app, deploy-cloudflare, deploy-pages,
-                    preflight, gen-audio, mcp-validator, and their tests
+                    preflight, gen-audio, gen-assets, mcp-validator, and their tests
 docs/               submission texts, Kiro write-up, plans, screenshots, reviews/
 .kiro/              specs, steering, hooks, agent, power, skills
 KIRO.md             log of how Kiro was used
@@ -322,8 +331,10 @@ Versions are the installed ones (`pnpm-lock.yaml`); licences are from each packa
 
 - **Art in the games.** The 13 scene backdrops (`apps/the-hollow/public/assets/img/`, 9 files, and `apps/exam-dungeon/public/assets/img/`, 4 files; 110,189 bytes together) are SVG written as code by an AI model (Claude) through Kiro Crew on 2026-11-30. The Studio's template covers (`apps/studio/public/covers/*.svg`, 7 files) are SVG written the same way. No external images, fonts or generators were used.
 - **Audio.** The 7 Hollow sounds (`apps/the-hollow/public/assets/audio/*.wav`, 1,411,708 bytes) are synthesised by `tools/gen-audio.mjs` (`pnpm gen:audio`). The generator is deterministic and uses no samples or recordings. Exam Dungeon has no audio.
-- **No AI image or audio service was used to make any asset in this repo.** (The SVG art was written as code by an AI model, as the first item says.) No fal.ai, ElevenLabs or Gemini content is in it, and no key was used to build it. `.kiro/specs/asset-pipeline/` is the original design for generating art and sound with fal.ai and ElevenLabs. Hand-authored SVG and synthesis superseded it, because FLUX.2 dev weights are non-commercial and the ElevenLabs free tier is non-commercial and needs attribution. The spec was not edited.
-- **AI features in the Studio** (story drafts, scene rewrites, generated backdrops and sprites) create content only for a user who enters their own key, in that user's browser, at that user's cost. Output is labelled in the exported story (see above). No demo game made with these features is in the repo yet. If one is added, it will be listed here with its model and date.
+- **No AI image or audio service was used to make any asset in this repo.** (The SVG art was written as code by an AI model, as the first item says.) No fal.ai, ElevenLabs or Gemini content is in it, and no key was used to build it. No real request to any of these providers has ever been made.
+- **`tools/gen-assets.mjs` exists but has never been run against fal.** It is a command-line tool that makes one image or one sound with your own `FAL_KEY` and writes the file plus an `ai-credits.json` entry. `--model` is required, and `--dry-run` prints the request and cost and sends nothing. Its tests use a fake `fetch`. No shipped game contains a file made with it.
+- `.kiro/specs/asset-pipeline/` is the original design for generating art and sound with fal.ai and ElevenLabs. Hand-authored SVG and synthesis superseded it, because FLUX.2 dev weights are non-commercial and the ElevenLabs free tier is non-commercial and needs attribution. The spec was not edited, and `gen-assets.mjs` is a smaller tool than that spec describes.
+- **AI features in the Studio** (story drafts, scene rewrites, generated backdrops and sprites) create content only for a user who enters their own key, in that user's browser, at that user's cost. Output is labelled in the exported story (see above). No demo game made with these features is in the repo yet (the Studio's fake mode, `?ai=fake`, makes placeholder output only). If one is added, it will be listed here with its model and date.
 - **Code and story text** were written by Kiro Crew AI agents under the owner's direction.
 - **Pre-existing code:** none copied. Libraries are listed above.
 

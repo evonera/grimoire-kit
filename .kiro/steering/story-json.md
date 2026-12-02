@@ -13,5 +13,7 @@ fileMatchPattern: "**/story*.json"
 - Use `add` for relative changes and `set` for absolute ones. Never `set` a constant.
 - Declare every variable, speaker and asset key before using it.
 - Text may interpolate variables as `{sanity}`; the variable must be declared.
+- `meta.theme` is optional: a free-text label, or an object with `preset` (`ink`, `midnight`, `ember`, `parchment`, `paper`), `bg`, `text`, `accent` (`#rrggbb`, six digits) and `font` (`sans`, `serif`, `book`, `mono`). Text on the background needs a 4.5:1 contrast ratio, or the validator reports E012.
+- `meta.hud` is optional: up to 6 bars `{"label", "var", "max", "color"?}`. `var` must be a declared number variable, or the validator reports E013.
 - Keep lines short (under about 25 words) so they read well in a dialogue box.
 - After editing, run `pnpm validate` and fix every error before moving on.
