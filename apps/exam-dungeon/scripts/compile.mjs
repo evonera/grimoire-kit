@@ -111,7 +111,8 @@ export function compile(bank) {
         // "Try again" needs a torch left. The other choice is always there (an all-conditional list is E009),
         // so a run with 0 torches can only end.
         { text: "Try again", go: qId(i), if: { var: "torch", op: ">", value: 0 } },
-        { text: "Stop and sit in the dark", go: "torch_out" },
+        // Sitting down puts the flame out, so the torch meter agrees with the "Lost in the dark" ending.
+        { text: "Stop and sit in the dark", go: "torch_out", effects: [{ op: "set", var: "torch", value: 0 }] },
       ],
     };
   });
@@ -157,7 +158,7 @@ export function compile(bank) {
   };
   nodes.torch_out = {
     lines: [
-      { text: "The last ember dies. The dark closes in." },
+      { text: "The flame dies. The dark closes in." },
       { speaker: "guide", text: "Score {score}. The dungeon keeps you." },
       { text: "Rank: Buried." },
     ],

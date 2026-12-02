@@ -140,6 +140,8 @@ body { overflow: hidden; }
 
 /* Visible keyboard focus on native controls that shadcn does not wrap. */
 :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+/* The command palette draws its own rounded ring on the wrapper; a square outline inside it doubles up. */
+[data-slot="command-input"]:focus-visible { outline: none; }
 
 /* Reduced motion: menus, dialogs, toasts and the save dot stop animating. */
 @media (prefers-reduced-motion: reduce) {
@@ -162,8 +164,37 @@ body { overflow: hidden; }
   [data-slot="dropdown-menu-item"],
   [data-slot="menubar-item"],
   [data-slot="select-trigger"],
-  [data-slot="input"] {
+  [data-slot="input"],
+  [data-slot="input-group"],
+  [data-slot="toggle"],
+  [data-slot="toggle-group-item"],
+  [data-slot="dropdown-menu-sub-trigger"],
+  [data-slot="menubar-sub-trigger"],
+  [data-slot="dialog-close"],
+  [data-slot="command-item"],
+  [data-touch-target] {
     min-height: 44px;
+  }
+  [data-slot="dialog-close"],
+  [data-touch-target] {
+    min-width: 44px;
+  }
+  /* iOS-size switches (51 x 31); the label beside each one toggles it too. */
+  [data-slot="switch"][data-size="default"] {
+    width: 51px;
+    height: 31px;
+  }
+  [data-slot="switch"][data-size="default"] [data-slot="switch-thumb"] {
+    width: 27px;
+    height: 27px;
+  }
+  [data-slot="switch"][data-size="default"][data-state="checked"] [data-slot="switch-thumb"] {
+    translate: 20px 0;
+  }
+  input.qb-radio {
+    width: 44px;
+    height: 44px;
+    margin: -10px;
   }
   [data-slot="tabs-list"] {
     height: auto;
@@ -172,3 +203,18 @@ body { overflow: hidden; }
     min-width: 44px;
   }
 }
+
+/* Quiz builder "this answer is right" radio: a 20 px ring drawn in the middle of a
+   24 px box (44 px on touch), so the hit area grows without the ring growing. */
+.qb-radio {
+  appearance: none;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  border-radius: 9999px;
+  cursor: pointer;
+  background: radial-gradient(circle, transparent 8px, color-mix(in oklch, var(--muted-foreground) 70%, transparent) 8px 10px, transparent 10.5px);
+}
+.qb-radio:hover { background: radial-gradient(circle, transparent 8px, var(--primary) 8px 10px, transparent 10.5px); }
+.qb-radio:checked { background: radial-gradient(circle, var(--primary) 5px, transparent 5.5px 8px, var(--primary) 8px 10px, transparent 10.5px); }

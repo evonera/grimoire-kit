@@ -78,7 +78,9 @@ export function StoryGraph({ story, selected, actions, diagnostics, onSelect, on
       // Big maps open at a readable size on the selected scene; the Fit button shows everything.
       const whole = Math.min(size.w / graph.width, size.h / graph.height);
       const n = byId.get(selected);
-      if (whole < 0.8 && n) setView({ k: 0.95, x: Math.min(24, size.w / 2 - (n.x + NODE_W / 2) * 0.95), y: size.h / 2 - (n.y + NODE_H / 2) * 0.95 });
+      // Small panes (a phone) open zoomed out further, so a few columns show and not one cut-off card.
+      const k = Math.min(0.95, Math.max(size.w < 480 ? 0.5 : 0.95, whole));
+      if (whole < 0.8 && n) setView({ k, x: Math.min(24, size.w / 2 - (n.x + NODE_W / 2) * k), y: size.h / 2 - (n.y + NODE_H / 2) * k });
       else fit(size.w, size.h);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -199,10 +201,10 @@ export function StoryGraph({ story, selected, actions, diagnostics, onSelect, on
                 const hot = e.from === selected || e.to === selected;
                 if (!hot && view.k <= 1.15) return null;
                 const mid = labelPos(a, b, e.back);
-                const text = clip(e.label, 20);
+                const text = clip(e.label, 18);
                 return (
                   <g key={i} transform={`translate(${mid.x} ${mid.y})`} opacity={hot ? 1 : e.back ? 0.6 : 0.9}>
-                    <rect x={-Math.min(66, text.length * 3.1 + 6)} y={-8} width={Math.min(132, text.length * 6.2 + 12)} height={16} rx={4} style={{ fill: "var(--background)", stroke: hot ? "var(--primary)" : "var(--border)" }} />
+                    <rect x={-Math.min(60, text.length * 3.1 + 6)} y={-8} width={Math.min(120, text.length * 6.2 + 12)} height={16} rx={4} style={{ fill: "var(--background)", stroke: hot ? "var(--primary)" : "var(--border)" }} />
                     <text textAnchor="middle" y={3.5} fontSize={10} style={{ fill: hot ? "var(--primary)" : "var(--muted-foreground)" }}>
                       {e.conditional ? "? " : ""}
                       {text}
@@ -213,7 +215,10 @@ export function StoryGraph({ story, selected, actions, diagnostics, onSelect, on
             </g>
           </g>
         </svg>
-        <p className="pointer-events-none absolute bottom-2 left-3 text-xs text-muted-foreground">Drag to move · scroll to zoom · click a scene to see its choices · double-click to edit</p>
+        <p className="pointer-events-none absolute bottom-2 left-3 right-3 text-xs text-muted-foreground">
+          <span className="pointer-coarse:hidden">Drag to move · scroll to zoom · click a scene to see its choices · double-click to edit</span>
+          <span className="hidden pointer-coarse:inline">Drag to move · − and + zoom · tap a scene to see its choices · double-tap to edit</span>
+        </p>
       </div>
     </div>
   );

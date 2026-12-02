@@ -701,7 +701,7 @@ body {
 }
 .gk-field input[type="range"] {
   width: 100%;
-  height: 28px;
+  height: 44px; /* the whole row is the touch target, not just the 6 px track */
   margin: 0;
   background: transparent;
   -webkit-appearance: none;
@@ -742,7 +742,7 @@ body {
 }
 .gk-seg__btn {
   flex: 1;
-  min-height: 40px;
+  min-height: 44px;
   font: inherit;
   font-size: var(--gk-fs-sm);
   color: var(--gk-muted);

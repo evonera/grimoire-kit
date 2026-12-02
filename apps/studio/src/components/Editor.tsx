@@ -371,8 +371,9 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
 
   const centre = (
     <Tabs value={tab} onValueChange={(v) => { setTab(v); setMapWide(v === "map" && !compact); }} className="h-full min-h-0 gap-0">
-      <div className={cn("flex items-center justify-between gap-2 border-b py-2", compact ? "overflow-x-auto px-2" : "px-4")}>
-        <TabsList className={cn(compact && "w-full min-w-max")}>
+      <div className={cn("flex items-center justify-between gap-2 border-b py-2", compact ? "px-2" : "px-4")}>
+        {/* On a phone the five tabs share the row evenly, icon over label, so none is cut off. */}
+        <TabsList className={cn(compact && "grid w-full grid-cols-5 [&>button]:h-auto [&>button]:flex-col [&>button]:gap-0.5 [&>button]:px-0.5 [&>button]:py-1 [&>button]:text-[11px]")}>
           <TabsTrigger value="scene">
             <BookOpen /> Scene
           </TabsTrigger>
@@ -497,7 +498,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
             back.focus();
           }}>
           <DialogHeader>
-            <DialogTitle>Play "{story.meta.title}"</DialogTitle>
+            <DialogTitle>Play “{story.meta.title}”</DialogTitle>
             <DialogDescription>The same player as the preview, at full size. Escape closes it.</DialogDescription>
           </DialogHeader>
           <div className="min-h-0 flex-1 overflow-hidden rounded-lg border">
@@ -511,7 +512,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
 
   const previewTools = (
     <div className="flex flex-wrap items-center gap-1.5">
-      {pinned && <Badge variant="secondary">from "{pinned}"</Badge>}
+      {pinned && <Badge variant="secondary">from “{pinned}”</Badge>}
       {pinned && (
         <Button size="sm" variant="ghost" onClick={() => { setPinned(null); setPlayKey((k) => k + 1); }}>
           From start
@@ -545,10 +546,11 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
             {saved === "saved" ? "Saved in this browser" : "Saving…"}
           </span>
           <span aria-hidden className={cn("size-2 shrink-0 rounded-full", saved === "saved" ? "bg-success" : "animate-pulse bg-warning")} title={saved === "saved" ? "Saved in this browser" : "Saving…"} />
-          <Button variant="ghost" size="icon" aria-label="Undo" disabled={h.past.length === 0} onClick={() => stepHistory("undo")}>
+          {/* Under 360 px Undo and Redo move into the menu so the title keeps room. */}
+          <Button variant="ghost" size="icon" className="max-[359px]:hidden" aria-label="Undo" disabled={h.past.length === 0} onClick={() => stepHistory("undo")}>
             <Undo2 />
           </Button>
-          <Button variant="ghost" size="icon" aria-label="Redo" disabled={h.future.length === 0} onClick={() => stepHistory("redo")}>
+          <Button variant="ghost" size="icon" className="max-[359px]:hidden" aria-label="Redo" disabled={h.future.length === 0} onClick={() => stepHistory("redo")}>
             <Redo2 />
           </Button>
           <input ref={fileInput} type="file" tabIndex={-1} accept=".json,application/json" className="sr-only" aria-label="Import story.json" onChange={(e) => { void doImport(e.target.files?.[0]); e.target.value = ""; }} />
@@ -559,6 +561,12 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-60">
+              <DropdownMenuItem className="min-[360px]:hidden" disabled={h.past.length === 0} onSelect={() => stepHistory("undo")}>
+                <Undo2 /> Undo
+              </DropdownMenuItem>
+              <DropdownMenuItem className="min-[360px]:hidden" disabled={h.future.length === 0} onSelect={() => stepHistory("redo")}>
+                <Redo2 /> Redo
+              </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => setJumpOpen(true)}>
                 <Search /> Jump to scene…
               </DropdownMenuItem>

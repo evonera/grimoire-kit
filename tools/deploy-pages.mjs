@@ -109,7 +109,6 @@ export function landingHtml(apps = APPS) {
       h1 { font: 400 clamp(2.75rem, 7vw, 4.5rem)/1 var(--display); margin: 0 0 .75rem; letter-spacing: -0.01em; }
       p { margin: 0 0 1.25rem; color: var(--muted); }
       p.tag { color: var(--fg); margin-bottom: 1rem; }
-      p.lede::first-letter { float: left; font: 400 3.4em/0.8 var(--display); color: var(--gold); margin: .08em .1em 0 0; }
       .cta { display: flex; flex-wrap: wrap; gap: .75rem; }
       .btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.1rem; border-radius: 6px; font-weight: 600; text-decoration: none; border: 1px solid var(--line); color: var(--fg); }
       .btn.primary { background: var(--gold); color: var(--gold-fg); border-color: transparent; }

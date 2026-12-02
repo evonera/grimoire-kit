@@ -21,3 +21,11 @@ describe("uniqueTitle", () => {
     expect(uniqueTitle(long, [long], 40).length).toBeLessThanOrEqual(40);
   });
 });
+
+import { quizProblems } from "../src/lib/quiz.ts";
+describe("quiz builder blank question", () => {
+  it("has no right answer picked until the teacher picks one", () => {
+    const spec = { title: "T", lives: 3, passMark: 1, art: false, questions: [{ prompt: "Q?", answers: ["a", "b", "c", "d"] as [string, string, string, string], correct: -1, explain: "e" }] };
+    expect(quizProblems(spec as never).some((p) => p.includes("pick which answer is right"))).toBe(true);
+  });
+});

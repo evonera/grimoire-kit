@@ -19,7 +19,7 @@ import { ownAppUrl } from "../lib/urls";
 const BACKDROPS = { bg_study_hall: "quiz/bg_study_hall.svg" };
 
 // Starts empty: the examples live in placeholders, so a teacher has nothing to clear.
-const blankQuestion = (): QuizQuestion => ({ prompt: "", answers: ["", "", "", ""], correct: 1, explain: "" });
+const blankQuestion = (): QuizQuestion => ({ prompt: "", answers: ["", "", "", ""], correct: -1, explain: "" });
 const ANSWER_HINTS = ["e.g. Rome", "e.g. Paris", "e.g. Madrid", "e.g. Berlin"];
 
 /** A form for teachers: questions in, a playable quiz story out (as a new project). */
@@ -79,8 +79,8 @@ export function QuizBuilderDialog({ open, onOpenChange, onCreate, returnFocus }:
           <DialogDescription>Write questions with four answers. Each question becomes a room; a wrong answer costs a life and shows your explanation. It opens as a new project you can still edit.</DialogDescription>
         </DialogHeader>
 
-        <div className="grid grid-cols-[1fr_110px_110px] gap-3">
-          <div className="grid gap-1.5">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_110px_110px]">
+          <div className="col-span-2 grid gap-1.5 sm:col-span-1">
             <Label htmlFor="qb-title" className="text-xs text-muted-foreground">
               Title
             </Label>
@@ -165,11 +165,11 @@ export function QuizBuilderDialog({ open, onOpenChange, onCreate, returnFocus }:
                 Question {i + 1}
               </Label>
               <Textarea id={`qb-q${i}`} rows={2} maxLength={QUIZ_LIMITS.prompt} placeholder={i === 0 ? "Write the question, e.g. What is the capital of France?" : "Write the question"} value={q.prompt} onChange={(e) => setQ(i, (x) => ({ ...x, prompt: e.target.value }))} />
-              <fieldset className="grid grid-cols-2 gap-2">
-                <legend className="mb-1 text-xs text-muted-foreground">Answers (pick the right one)</legend>
+              <fieldset className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <legend className="mb-1 text-xs text-muted-foreground">Answers: tick the circle next to the right one</legend>
                 {q.answers.map((a, j) => (
                   <div key={j} className="flex items-center gap-2">
-                    <input type="radio" className="grid size-5 shrink-0 cursor-pointer appearance-none place-content-center rounded-full border-2 border-muted-foreground/60 bg-transparent transition-colors before:size-2.5 before:scale-0 before:rounded-full before:bg-primary before:transition-transform before:content-[''] checked:border-primary checked:before:scale-100 hover:border-primary/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" name={`qb-right-${i}`} id={`qb-r${i}-${j}`} checked={q.correct === j} onChange={() => setQ(i, (x) => ({ ...x, correct: j }))} aria-label={`Answer ${"ABCD"[j]} is right`} />
+                    <input type="radio" className="qb-radio" name={`qb-right-${i}`} id={`qb-r${i}-${j}`} checked={q.correct === j} onChange={() => setQ(i, (x) => ({ ...x, correct: j }))} aria-label={`Answer ${"ABCD"[j]} is right`} />
                     <Label htmlFor={`qb-a${i}-${j}`} className="w-4 text-xs text-muted-foreground">
                       {"ABCD"[j]}
                     </Label>

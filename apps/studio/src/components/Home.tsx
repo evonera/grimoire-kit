@@ -88,7 +88,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
   const duplicate = async (p: Project) => {
     const copy = structuredClone(p.story);
     copy.meta.title = uniqueTitle(`${p.story.meta.title} copy`.slice(0, LIMITS.name), (projects ?? []).map((x) => x.story?.meta?.title ?? ""), LIMITS.name);
-    await putProject({ id: newProjectId(), story: copy, updatedAt: Date.now(), assetMeta: p.assetMeta });
+    await putProject({ id: newProjectId(), story: copy, updatedAt: Date.now(), assetMeta: p.assetMeta, ...(p.aiDrafted ? { aiDrafted: p.aiDrafted } : {}) });
     refresh();
   };
 
@@ -265,7 +265,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
                     </Badge>
                   )}
                   <ItemDescription>
-                    {p.broken ? `Cannot be opened: ${p.broken}` : `${Object.keys(p.story.nodes).length} scenes · edited ${new Date(p.updatedAt).toLocaleString()}`}
+                    {p.broken ? `Cannot be opened: ${p.broken}` : `${Object.keys(p.story.nodes).length} scenes · edited ${editedAt(p.updatedAt)}`}
                   </ItemDescription>
                 </ItemContent>
                 <ItemActions>
@@ -366,7 +366,7 @@ function TemplateCard({ t, onPick }: { t: Template; onPick: () => void }) {
     >
       <img src={`${import.meta.env.BASE_URL}${t.cover}`} alt="" className="h-24 w-full object-cover" />
       <CardHeader className="gap-1 py-3">
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <div className="flex h-5 items-center gap-2 text-xs text-muted-foreground">
           {/* The genre only when it says something the title does not ("Mystery" over "Mystery" says it twice). */}
           {t.genre.toLowerCase() !== t.title.toLowerCase() && (
             <Badge variant="secondary" className="px-1.5">
@@ -382,3 +382,5 @@ function TemplateCard({ t, onPick }: { t: Template; onPick: () => void }) {
   );
 }
 
+/** "2 Dec 2026, 04:55": a month name, so 02/12 cannot be read as 12 February. */
+const editedAt = (t: number): string => new Date(t).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
