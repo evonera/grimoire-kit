@@ -175,6 +175,8 @@ body { overflow: hidden; }
   [data-slot="menubar-sub-trigger"],
   [data-slot="dialog-close"],
   [data-slot="command-item"],
+  [data-slot="alert-dialog-action"],
+  [data-slot="alert-dialog-cancel"],
   [data-touch-target] {
     min-height: 44px;
   }

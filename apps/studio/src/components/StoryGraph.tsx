@@ -78,9 +78,9 @@ export function StoryGraph({ story, selected, actions, diagnostics, onSelect, on
       // Big maps open at a readable size on the selected scene; the Fit button shows everything.
       const whole = Math.min(size.w / graph.width, size.h / graph.height);
       const n = byId.get(selected);
-      // Open showing the whole story. Only a map so big that fitting would make cards unreadable
-      // (under 40%) opens at 40% on the selected scene instead; Fit still shows everything.
-      const k = 0.4;
+      // Open showing the whole story when it fits at a readable size (75%: 9 px card text and up).
+      // A bigger map opens at 75% on the selected scene instead, and Fit shows everything.
+      const k = 0.75;
       if (whole < k && n) setView({ k, x: Math.min(24, size.w / 2 - (n.x + NODE_W / 2) * k), y: size.h / 2 - (n.y + NODE_H / 2) * k });
       else fit(size.w, size.h);
     }
@@ -202,11 +202,11 @@ export function StoryGraph({ story, selected, actions, diagnostics, onSelect, on
                 const hot = e.from === selected || e.to === selected;
                 if (!hot && view.k <= 1.15) return null;
                 const mid = labelPos(a, b, e.back);
-                const text = clip(e.label, 18);
+                const text = clip(e.label, 16);
                 return (
                   <g key={i} transform={`translate(${mid.x} ${mid.y})`} opacity={hot ? 1 : e.back ? 0.6 : 0.9}>
-                    <rect x={-Math.min(60, text.length * 3.1 + 6)} y={-8} width={Math.min(120, text.length * 6.2 + 12)} height={16} rx={4} style={{ fill: "var(--background)", stroke: hot ? "var(--primary)" : "var(--border)" }} />
-                    <text textAnchor="middle" y={3.5} fontSize={10} style={{ fill: hot ? "var(--primary)" : "var(--muted-foreground)" }}>
+                    <rect x={-Math.min(60, text.length * 3.4 + 6)} y={-9} width={Math.min(120, text.length * 6.8 + 12)} height={18} rx={4} style={{ fill: "var(--background)", stroke: hot ? "var(--primary)" : "var(--border)" }} />
+                    <text textAnchor="middle" y={4} fontSize={11} style={{ fill: hot ? "var(--primary)" : "var(--muted-foreground)" }}>
                       {e.conditional ? "? " : ""}
                       {text}
                     </text>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
-import { AlertCircle, FileUp, GraduationCap, Plus, Trash2 } from "lucide-react";
+import { AlertCircle, ChevronRight, FileUp, GraduationCap, Plus, Trash2 } from "lucide-react";
 import type { Story } from "@grimoire/engine";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { Button } from "./ui/button";
@@ -102,7 +102,7 @@ export function QuizBuilderDialog({ open, onOpenChange, onCreate, returnFocus }:
         <p className="-mt-2 text-xs text-muted-foreground">The pass mark counts questions answered right the first time.</p>
 
         <details className="rounded-md border p-3">
-          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">Paste or upload a CSV instead</summary>
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-medium [&::-webkit-details-marker]:hidden"><ChevronRight className="size-4 transition-transform [details[open]_&]:rotate-90" aria-hidden />Paste or upload a CSV instead</summary>
           <div className="mt-3 grid gap-2">
             <p className="text-xs text-muted-foreground">
               One row per question: <code>prompt,a,b,c,d,answer,explain</code>. The answer is A, B, C or D. A header row is fine. Quote cells that hold commas or line breaks (Excel and Google Sheets do this for you). This replaces the questions below.
@@ -178,9 +178,9 @@ export function QuizBuilderDialog({ open, onOpenChange, onCreate, returnFocus }:
                 ))}
               </fieldset>
               <Label htmlFor={`qb-e${i}`} className="text-xs text-muted-foreground">
-                Explanation shown after a wrong answer
+                Explanation shown after a wrong answer <span className="text-destructive" aria-hidden>*</span>
               </Label>
-              <Input id={`qb-e${i}`} placeholder={i === 0 ? "e.g. Paris has been the capital since 987." : "One line that explains the right answer"} maxLength={QUIZ_LIMITS.explain} value={q.explain} onChange={(e) => setQ(i, (x) => ({ ...x, explain: e.target.value }))} />
+              <Input id={`qb-e${i}`} required aria-required="true" placeholder={i === 0 ? "e.g. Paris has been the capital since 987." : "One line that explains the right answer"} maxLength={QUIZ_LIMITS.explain} value={q.explain} onChange={(e) => setQ(i, (x) => ({ ...x, explain: e.target.value }))} />
             </li>
           ))}
         </ol>

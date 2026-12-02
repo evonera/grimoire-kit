@@ -68,11 +68,11 @@ export function AssetsTab({ story, update, projectBytes, confirm, onAdd, assetMe
   };
 
   return (
-    <div className="grid gap-4">
+    <div className="@container grid gap-4">
       <div className="grid gap-2">
-        <div className="flex items-center justify-between text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
           <span className="text-muted-foreground">Uploads are stored inside the story, so one exported <code>story.json</code> holds everything.</span>
-          <span className="tabular-nums">{fmt(projectBytes)} of {fmt(LIMITS.projectMax)}</span>
+          <span className="shrink-0 tabular-nums">{fmt(projectBytes)} of {fmt(LIMITS.projectMax)}</span>
         </div>
         <Progress aria-label="Project size" value={Math.min(100, (projectBytes / LIMITS.projectMax) * 100)} className="h-1.5" />
         <p className="text-xs text-muted-foreground">It warns at 4 MB and stops at 8 MB.</p>
@@ -93,7 +93,7 @@ export function AssetsTab({ story, update, projectBytes, confirm, onAdd, assetMe
             key={k.kind}
             title={k.title}
             action={
-              <div className="flex gap-2">
+              <div className="flex flex-wrap justify-end gap-2">
               {onGenerate && (k.kind === "background" || k.kind === "sprite") && (
                 <Button size="sm" variant="outline" onClick={() => onGenerate(k.kind === "background" ? "backdrop" : "sprite")} aria-label={`Generate ${k.kind === "background" ? "a backdrop" : "a sprite"} with AI`}>
                   <Sparkles /> Generate
@@ -101,7 +101,7 @@ export function AssetsTab({ story, update, projectBytes, confirm, onAdd, assetMe
               )}
               <label className="inline-flex">
                 <input type="file" tabIndex={-1} multiple accept={k.accept} className="sr-only peer" aria-label={`Upload ${k.title.toLowerCase()}`} onChange={(e) => { void upload(k, e.target.files); e.target.value = ""; }} />
-                <span className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-input bg-background px-3 text-sm font-medium hover:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
+                <span data-touch-target className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-input bg-background px-3 text-sm font-medium hover:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
                   <Upload className="size-4" /> Upload
                 </span>
               </label>
@@ -110,13 +110,13 @@ export function AssetsTab({ story, update, projectBytes, confirm, onAdd, assetMe
           >
             <p className="text-xs text-muted-foreground">{k.rule}</p>
             {items.length === 0 && <Empty>None yet.</Empty>}
-            <ul className="grid grid-cols-2 gap-3">
+            <ul className="grid grid-cols-1 gap-3 @xl:grid-cols-2">
               {items.map(([key, url]) => (
-                <li key={key} className="flex items-center gap-3 rounded-md border bg-background/40 p-2">
+                <li key={key} className="flex flex-wrap items-center gap-3 rounded-md border bg-background/40 p-2 @sm:flex-nowrap">
                   {k.group === "images" ? (
                     <img src={url} alt="" className="h-14 w-20 shrink-0 rounded object-cover" />
                   ) : (
-                    <audio src={url} controls preload="none" className="h-9 w-40 shrink-0" aria-label={`Play ${key}`} />
+                    <audio src={url} controls preload="none" className="h-9 w-full shrink-0 @sm:w-40" aria-label={`Play ${key}`} />
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium" title={key}>

@@ -145,7 +145,7 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
                 <Label htmlFor="d-setting" className="text-xs text-muted-foreground">
                   Setting
                 </Label>
-                <Input id="d-setting" maxLength={60} placeholder="e.g. a foggy island" value={idea.setting} onChange={(e) => set("setting", e.target.value)} disabled={locked} />
+                <Input id="d-setting" maxLength={60} placeholder="e.g. an island" value={idea.setting} onChange={(e) => set("setting", e.target.value)} disabled={locked} />
               </div>
             </div>
             <div className="grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">

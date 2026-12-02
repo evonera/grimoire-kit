@@ -372,7 +372,7 @@ body {
   }
   .gk-quick__btn {
     flex: 1 1 0;
-    min-width: 0;
+    min-width: 44px; /* 7 x 44 + gaps fits from 360 px; below that the bar goes to two rows */
     padding: 0;
   }
   .gk-quick__label {
@@ -697,6 +697,9 @@ body {
   .gk-field .gk-seg {
     grid-column: 1 / -1;
     grid-row: 2;
+  }
+  .gk-field:has(.gk-seg) {
+    row-gap: var(--gk-s-2);
   }
 }
 .gk-field input[type="range"] {

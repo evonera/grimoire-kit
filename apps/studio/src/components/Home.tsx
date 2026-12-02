@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertCircle, BookOpen, ChevronDown, Copy, FileUp, FolderOpen, GraduationCap, Library, MoreHorizontal, Pencil, Plus, Settings2, Sparkles, Trash2 } from "lucide-react";
 import type { Story } from "@grimoire/engine";
@@ -57,6 +58,8 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
   };
   const { openSettings, client: ai } = useAi();
   const narrow = useNarrow();
+  const [find, setFind] = useState("");
+  const shown = (projects ?? []).filter((p) => (p.story?.meta?.title ?? "").toLowerCase().includes(find.trim().toLowerCase()));
 
   const starters = TEMPLATES.filter((t) => (STARTER_IDS as readonly string[]).includes(t.id));
   const examples = TEMPLATES.filter((t) => !(STARTER_IDS as readonly string[]).includes(t.id));
@@ -88,9 +91,11 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
 
   const duplicate = async (p: Project) => {
     const copy = structuredClone(p.story);
-    copy.meta.title = uniqueTitle(`${p.story.meta.title} copy`.slice(0, LIMITS.name), (projects ?? []).map((x) => x.story?.meta?.title ?? ""), LIMITS.name);
+    // Same naming as a second copy of a template: "Title 2", "Title 3".
+    copy.meta.title = uniqueTitle(p.story.meta.title, (projects ?? []).map((x) => x.story?.meta?.title ?? ""), LIMITS.name);
     await putProject({ id: newProjectId(), story: copy, updatedAt: Date.now(), assetMeta: p.assetMeta, ...(p.aiDrafted ? { aiDrafted: p.aiDrafted } : {}) });
     refresh();
+    toast.success(`Duplicated as “${copy.meta.title}”.`);
   };
 
   return (
@@ -256,7 +261,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
         <Separator />
 
         <section aria-labelledby="projects-h" className="grid gap-3">
-          <h2 id="projects-h" className="text-sm font-semibold">
+          <h2 id="projects-h" tabIndex={-1} className="text-sm font-semibold outline-none">
             Your stories
           </h2>
           {projects === null && (
@@ -276,9 +281,13 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
               </EmptyHeader>
             </Empty>
           )}
+          {(projects?.length ?? 0) > 6 && (
+            <Input type="search" aria-label="Find a story" placeholder="Find a story by title" className="sm:max-w-xs" value={find} onChange={(e) => setFind(e.target.value)} />
+          )}
+          {!!projects?.length && shown.length === 0 && <p className="text-sm text-muted-foreground">No story matches “{find}”.</p>}
           {!!projects?.length && (
           <ItemGroup className="gap-2">
-            {projects.map((p) => (
+            {shown.map((p) => (
               <Item key={p.id} variant="outline" size="sm">
                 <ItemContent>
                   <ItemTitle>{p.story?.meta?.title ?? "Unreadable story"}</ItemTitle>
@@ -320,7 +329,13 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
                             title: `Delete "${p.story?.meta?.title ?? "this story"}"?`,
                             action: "Delete story", destructive: true,
                             body: "It is removed from this browser. Export it first if you want to keep it. This cannot be undone.",
-                            run: () => void deleteProject(p.id).then(refresh),
+                            run: () =>
+                              void deleteProject(p.id).then(() => {
+                                refresh();
+                                toast.success(`Deleted “${p.story?.meta?.title ?? "story"}”.`);
+                                // The row and its menu are gone: put focus on the list heading, not the page body.
+                                setTimeout(() => document.getElementById("projects-h")?.focus(), 50);
+                              }),
                           })
                         }
                       >
@@ -355,6 +370,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
                 await putProject({ ...renaming, story: { ...renaming.story, meta: { ...renaming.story.meta, title: name.trim() } }, updatedAt: Date.now() });
                 setRenaming(null);
                 refresh();
+                toast.success(`Renamed to “${name.trim()}”.`);
               }}
             >
               Rename

@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
+import { isId } from "../lib/ids";
 import type { Story, VariableDef } from "@grimoire/engine";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
-import { CommitInput, Empty, Pick, Section } from "./kit";
+import { Empty, Pick, Section } from "./kit";
 import type { Update } from "./kit";
 import { LIMITS } from "../lib/limits";
 import { defaultVar, normalizeVar, undeclaredVars } from "../lib/ops";
@@ -15,6 +16,8 @@ export function VariablesTab({ story, update }: { story: Story; update: Update }
   const entries = Object.entries(story.variables);
   const missing = undeclaredVars(story);
   const [type, setType] = useState<T>("number");
+  const [newName, setNewName] = useState("");
+  const [newErr, setNewErr] = useState("");
   const set = (name: string, def: VariableDef, key?: string) => update((s) => ({ ...s, variables: { ...s.variables, [name]: normalizeVar(def) } }), key ? `var:${name}:${key}` : undefined);
 
   return (
@@ -108,30 +111,44 @@ export function VariablesTab({ story, update }: { story: Story; update: Update }
           </Table>
           </div>
         )}
-        <div className="flex flex-wrap items-end gap-2 border-t pt-3">
+        <form
+          className="flex flex-wrap items-start gap-2 border-t pt-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const name = newName.trim();
+            if (!isId(name)) return setNewErr("Lowercase letters, digits and _ only, starting with a letter.");
+            if (name in story.variables) return setNewErr("That variable already exists.");
+            update((s) => ({ ...s, variables: { ...s.variables, [name]: defaultVar(type) } }));
+            setNewName("");
+            setNewErr("");
+          }}
+        >
           <div className="grid w-full gap-1 sm:w-56">
             <label className="text-xs text-muted-foreground" htmlFor="new-var">
               New variable
             </label>
-            <CommitInput
-              id="new-var"
-              validate="id"
-              value=""
-              placeholder="e.g. courage"
-              maxLength={LIMITS.name}
-              onCommit={(name) => {
-                if (name in story.variables) return "That variable already exists.";
-                update((s) => ({ ...s, variables: { ...s.variables, [name]: defaultVar(type) } }));
-              }}
-            />
+            <Input id="new-var" placeholder="e.g. courage" maxLength={LIMITS.name} value={newName} aria-invalid={newErr ? true : undefined} aria-describedby={newErr ? "new-var-err" : undefined} onChange={(e) => { setNewName(e.target.value); setNewErr(""); }} />
+            {newErr && (
+              <p id="new-var-err" role="alert" className="text-xs text-destructive">
+                {newErr}
+              </p>
+            )}
           </div>
-          <Pick aria-label="New variable type" className="w-full sm:w-40" value={type} onChange={(e) => setType(e.target.value as T)}>
-            <option value="number">number</option>
-            <option value="boolean">flag</option>
-            <option value="string">text</option>
-          </Pick>
-        </div>
-        <p className="text-xs text-muted-foreground">Type a name and press Enter. Changing a type resets its start value.</p>
+          <div className="grid w-full gap-1 sm:w-40">
+            <label className="text-xs text-muted-foreground" htmlFor="new-var-type">
+              Type
+            </label>
+            <Pick id="new-var-type" value={type} onChange={(e) => setType(e.target.value as T)}>
+              <option value="number">number</option>
+              <option value="boolean">flag</option>
+              <option value="string">text</option>
+            </Pick>
+          </div>
+          <Button type="submit" variant="outline" className="w-full sm:mt-5 sm:w-auto" disabled={newName.trim() === ""}>
+            <Plus /> Add variable
+          </Button>
+        </form>
+        <p className="text-xs text-muted-foreground">Changing a type resets its start value.</p>
       </Section>
     </div>
   );

@@ -541,7 +541,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
           <Button variant="ghost" size="icon" onClick={leave} aria-label="Back to projects">
             <ArrowLeft />
           </Button>
-          <Input aria-label="Story title" className="h-9 min-w-0 flex-1 font-semibold" maxLength={LIMITS.name} value={story.meta.title} onChange={(e) => update((s) => ({ ...s, meta: { ...s.meta, title: e.target.value } }), "title")} />
+          <Input aria-label="Story title" title={story.meta.title} className="h-9 min-w-0 flex-1 text-ellipsis font-semibold" maxLength={LIMITS.name} value={story.meta.title} onChange={(e) => update((s) => ({ ...s, meta: { ...s.meta, title: e.target.value } }), "title")} />
           <span role="status" data-testid="save-state" className="sr-only">
             {saved === "saved" ? "Saved in this browser" : "Saving…"}
           </span>
@@ -655,7 +655,8 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
         <Separator orientation="vertical" className="h-6" />
         <Input
           aria-label="Story title"
-          className="h-9 w-40 font-semibold xl:w-60"
+          title={story.meta.title}
+          className="h-9 w-40 text-ellipsis font-semibold xl:w-60"
           maxLength={LIMITS.name}
           value={story.meta.title}
           onChange={(e) => update((s) => ({ ...s, meta: { ...s.meta, title: e.target.value } }), "title")}
