@@ -33,3 +33,9 @@ export function editBar(hud: HudBar[], i: number, patch: Partial<HudBar> & { col
   if (next.label.length > 24) return { ok: false, message: "The label can have at most 24 characters." };
   return { ok: true, hud: hud.map((b, j) => (j === i ? next : b)) };
 }
+
+/** Delete a variable, and the status bars that show it (a bar on a missing variable is an error). */
+export function withoutVariable(s: Story, name: string): Story {
+  const { [name]: _gone, ...variables } = s.variables;
+  return withHud({ ...s, variables }, hudOf(s).filter((b) => b.var !== name));
+}

@@ -3,7 +3,6 @@ import { MAX_HUD_BARS } from "@grimoire/engine";
 import type { Story } from "@grimoire/engine";
 import { useState } from "react";
 import { Button } from "./ui/button";
-import { Input } from "./ui/input";
 import { CommitInput, Empty, Field, Pick, Section } from "./kit";
 import type { Update } from "./kit";
 import { editBar, hudOf, newBar, numberVars, withHud } from "../lib/hudEdit";
@@ -52,7 +51,7 @@ export function HudEditor({ story, update }: { story: Story; update: Update }) {
                 </Pick>
               )}
             </Field>
-            <Field label="Most">{(id) => <Input id={id} type="number" min={1} value={b.max} onChange={(e) => change(i, { max: Number(e.target.value) }, "max")} />}</Field>
+            <Field label="Most">{(id) => <CommitInput id={id} value={String(b.max)} onCommit={(v) => change(i, { max: Number(v) }, "max")} />}</Field>
             <Field label="Colour">
               {(id) => <input id={id} type="color" aria-label={`Bar ${i + 1} colour`} className="h-8 w-10 cursor-pointer rounded border bg-transparent p-0.5" value={b.color ?? "#e0b84a"} onChange={(e) => change(i, { color: e.target.value.toLowerCase() }, "color")} />}
             </Field>

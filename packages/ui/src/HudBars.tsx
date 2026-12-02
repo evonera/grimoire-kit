@@ -16,7 +16,7 @@ export function HudBars({ bars, vars }: { bars: HudBar[]; vars: VarMap }) {
         const fill = barFill(v, b.max);
         const shown = typeof v === "number" ? Math.round(v * 100) / 100 : 0;
         return (
-          <div key={`${b.var}:${i}`} className="gk-bar" role="meter" aria-label={b.label} aria-valuemin={0} aria-valuemax={b.max} aria-valuenow={Math.min(shown, b.max)} aria-valuetext={`${shown} of ${b.max}`}>
+          <div key={`${b.var}:${i}`} className="gk-bar" role="meter" aria-label={b.label} aria-valuemin={0} aria-valuemax={b.max} aria-valuenow={Math.max(0, Math.min(shown, b.max))} aria-valuetext={`${shown} of ${b.max}`}>
             <span className="gk-bar__label">{b.label}</span>
             <span className="gk-bar__track" aria-hidden>
               <span className="gk-bar__fill" style={{ width: `${fill * 100}%`, ...(isHexColour(b.color) ? { background: b.color } : {}) }} />

@@ -4,7 +4,7 @@ import type { Story } from "@grimoire/engine";
 import { blankStory } from "../src/lib/ops.ts";
 import { exportStory, importStory } from "../src/lib/io.ts";
 import { commit, initHistory, undo } from "../src/lib/history.ts";
-import { editBar, hudOf, newBar, numberVars, withHud } from "../src/lib/hudEdit.ts";
+import { editBar, hudOf, newBar, numberVars, withHud, withoutVariable } from "../src/lib/hudEdit.ts";
 
 const story = (): Story => ({ ...blankStory(), variables: { courage: { type: "number", initial: 3, min: 0, max: 8 }, torch: { type: "boolean", initial: true }, name: { type: "string", initial: "" } } });
 
@@ -40,5 +40,16 @@ describe("hud editing", () => {
     const h1 = commit(h0, withHud(h0.present, [newBar(h0.present)!]), 50, false, "Add status bar");
     expect(hudOf(h1.present)).toHaveLength(1);
     expect(hudOf(undo(h1).present)).toHaveLength(0);
+  });
+});
+
+describe("deleting a variable", () => {
+  it("drops the bars that show it and leaves the others", () => {
+    const s0 = story();
+    const s1 = withHud(s0, [newBar(s0)!, { label: "Other", var: "other", max: 5 }]);
+    const s2 = withoutVariable({ ...s1, variables: { ...s1.variables, other: { type: "number", initial: 0 } } }, "courage");
+    expect(s2.variables.courage).toBeUndefined();
+    expect(hudOf(s2).map((b) => b.var)).toEqual(["other"]);
+    expect(withoutVariable(s0, "courage").meta.hud).toBeUndefined();
   });
 });
