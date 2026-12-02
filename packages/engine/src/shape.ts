@@ -40,6 +40,13 @@ export function shapeProblems(story: unknown): Diagnostic[] {
       bad("meta.theme must be a text label or an object of text fields");
     }
   }
+  if (isObj(meta) && meta.hud !== undefined) {
+    if (!Array.isArray(meta.hud)) bad("meta.hud must be a list of bars");
+    else if (meta.hud.some((b) => !isObj(b) || typeof b.label !== "string" || typeof b.var !== "string"
+      || typeof b.max !== "number" || (b.color !== undefined && typeof b.color !== "string"))) {
+      bad("meta.hud has an invalid bar (each needs a text label, a text var and a number max)");
+    }
+  }
   if (!isObj(variables)) bad("variables must be an object");
   else {
     for (const [k, d] of Object.entries(variables)) {

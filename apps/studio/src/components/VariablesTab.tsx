@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { withoutVariable } from "../lib/hudEdit";
 import { Plus, Trash2 } from "lucide-react";
 import type { Story, VariableDef } from "@grimoire/engine";
 import { Button } from "./ui/button";
@@ -91,10 +92,7 @@ export function VariablesTab({ story, update }: { story: Story; update: Update }
                       size="icon"
                       aria-label={`Delete variable ${name}`}
                       onClick={() =>
-                        update((s) => {
-                          const { [name]: _gone, ...variables } = s.variables;
-                          return { ...s, variables };
-                        })
+                        update((s) => withoutVariable(s, name))
                       }
                     >
                       <Trash2 />

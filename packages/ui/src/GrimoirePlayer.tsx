@@ -32,6 +32,7 @@ import { sfxTrigger } from "./sfx.ts";
 import type { LineView } from "./useEngine.ts";
 import { createLocalStorageAdapter } from "@grimoire/engine";
 import { playerStyle } from "./themeStyle.ts";
+import { HudBars } from "./HudBars.tsx";
 
 /** Mapping from CSS variable name to value. e.g. { "--gk-bg": "#0d0d1a" } */
 export type ThemeConfig = Record<string, string>;
@@ -276,6 +277,11 @@ export function GrimoirePlayer({
       <SpriteLayer sprites={spriteMap} speaker={line?.speaker} resetKey={sceneEntry ?? ""} baseUrl={assetBase} />
 
       {renderHud && <div className="gk-hud">{renderHud({ vars, nodeId })}</div>}
+      {!renderHud && story.meta.hud && story.meta.hud.length > 0 && (
+        <div className="gk-hud">
+          <HudBars bars={story.meta.hud} vars={vars} />
+        </div>
+      )}
 
       {showIntro && intro && (
         <TitleScreen
