@@ -8,7 +8,7 @@
 // by deploy-cloudflare.mjs. Zero npm dependencies: node built-ins plus git and pnpm.
 import { execFileSync } from "node:child_process";
 import {
-  cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync,
+  cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
@@ -90,8 +90,13 @@ export function landingHtml(apps = APPS) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Grimoire Kit: three apps, one engine</title>
     <meta name="description" content="Kiroween 2026, Skeleton Crew: one engine, three apps. The Studio, The Hollow and Exam Dungeon are built on Grimoire Kit, a zero-dependency story engine skeleton." />
-    <!-- theme-color stays hex: not every browser accepts oklch() here. It matches --bg below. -->
-    <meta name="theme-color" content="#11131e" />
+    <!-- theme-color stays hex: not every browser accepts oklch() here. It equals --bg below (a test checks). -->
+    <meta name="theme-color" content="#0b0f1a" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Grimoire Kit: three apps, one engine" />
+    <meta property="og:description" content="One engine, three apps: a no-code story Studio and two games, The Hollow and Exam Dungeon." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <style>
       /* "Ink and candle" tokens, the same values as the Studio's dark theme. */
       @font-face { font-family: "IM Fell English"; font-style: normal; font-weight: 400; font-display: swap; src: url(${LANDING_FONTS[0].to}) format("woff2"); }
@@ -208,8 +213,32 @@ export function copyFonts(root, staging) {
   }
 }
 
+/** Shared files at the site root: the favicon and the social image. */
+export const SITE_ASSETS = [
+  { from: "tools/site/favicon.svg", to: "favicon.svg" },
+  { from: "tools/site/og-image.png", to: "og-image.png" },
+];
+/** Pages that get og:url and og:image. Not /studio/preview. */
+export const PAGES = [{ path: "" }, ...APPS.map((a) => ({ path: a.dir }))];
+export const OG_IMAGE_SIZE = { width: 1200, height: 630 };
+
+/** Add the tags that need an absolute URL (og:url, og:image, twitter:image) before </head>. */
+export function injectMeta(html, siteUrl, path) {
+  const base = String(siteUrl).replace(/\/+$/, "");
+  const url = `${base}/${path ? `${path}/` : ""}`;
+  const tags = [
+    ["property", "og:url", url],
+    ["property", "og:image", `${base}/og-image.png`],
+    ["property", "og:image:width", OG_IMAGE_SIZE.width],
+    ["property", "og:image:height", OG_IMAGE_SIZE.height],
+    ["name", "twitter:image", `${base}/og-image.png`],
+  ].map(([k, n, v]) => `    <meta ${k}="${n}" content="${esc(String(v))}" />`).join("\n");
+  if (!html.includes("</head>")) throw new Error(`No </head> to add meta tags to (${path || "/"})`);
+  return html.replace("</head>", `${tags}\n  </head>`);
+}
+
 /** Build every app with its base path, plus the landing page and 404, into `staging`. */
-export function buildSite(root, staging, repoBase) {
+export function buildSite(root, staging, repoBase, siteUrl = SITE_URL) {
   for (const a of APPS) {
     const base = appBase(repoBase, a.dir);
     console.log(`Building ${a.dir} with base ${base}`);
@@ -224,6 +253,11 @@ export function buildSite(root, staging, repoBase) {
   writeFileSync(join(staging, "index.html"), landingHtml());
   writeFileSync(join(staging, "404.html"), notFoundHtml(repoBase));
   writeFileSync(join(staging, ".nojekyll"), "");
+  for (const a of SITE_ASSETS) cpSync(join(root, a.from), join(staging, a.to));
+  for (const { path } of PAGES) {
+    const file = join(staging, path, "index.html");
+    writeFileSync(file, injectMeta(readFileSync(file, "utf8"), siteUrl, path));
+  }
 }
 
 function publish(root, staging) {
