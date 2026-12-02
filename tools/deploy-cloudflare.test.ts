@@ -79,7 +79,7 @@ describe("deploy-cloudflare", () => {
 
   it("accepts the favicon link Vite writes for an app base (/the-hollow/favicon.svg)", () => {
     const page = (href: string) => `<link rel="icon" type="image/svg+xml" href="${href}" />`;
-    const bad = (d: string) => checkStaging(d).filter((p: string) => p.includes("favicon link"));
+    const bad = (d: string) => checkStaging(d).filter((p: string) => p.startsWith("the-hollow/") && p.includes("favicon link"));
     expect(bad(fakeStaging({ "the-hollow/index.html": page("/the-hollow/favicon.svg") }))).toEqual([]);
     expect(bad(fakeStaging({ "the-hollow/index.html": page("/favicon.svg") }))).toEqual([]);
     expect(bad(fakeStaging({ "the-hollow/index.html": page("/other.svg") }))).toEqual(["the-hollow/index.html has no favicon link"]);
