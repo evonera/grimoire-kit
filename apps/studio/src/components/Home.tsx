@@ -357,7 +357,8 @@ function TemplateCard({ t, onPick }: { t: Template; onPick: () => void }) {
       data-testid={`template-${t.id}`}
       role="button"
       tabIndex={0}
-      aria-label={`New story from ${t.title}: ${t.genre}, ${t.scenes} scenes. ${t.description}`}
+      // The name repeats the visible text in reading order (genre, scenes, title, pitch), so voice control can say what it sees.
+      aria-label={`New story: ${t.genre.toLowerCase() !== t.title.toLowerCase() ? `${t.genre} ` : ""}${t.scenes} scenes ${t.title} ${t.description}`}
       onClick={onPick}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
