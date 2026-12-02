@@ -39,10 +39,10 @@ describe("editTheme", () => {
 });
 
 describe("story theme in the Studio", () => {
-  const themed = withTheme(blankStory(), { preset: "ember", accent: "#112233" });
+  const themed = withTheme(blankStory(), { preset: "ember", accent: "#e0b84a" });
   it("survives JSON export and import", () => {
     const r = importStory(exportStory(themed));
-    expect(r.ok && r.story.meta.theme).toEqual({ preset: "ember", accent: "#112233" });
+    expect(r.ok && r.story.meta.theme).toEqual({ preset: "ember", accent: "#e0b84a" });
     expect(validate(themed)).toEqual([]);
   });
   it("an old story with a string theme still imports", () => {

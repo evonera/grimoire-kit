@@ -24,6 +24,11 @@ export const THEME_PRESETS: Record<string, Look> = {
 };
 
 export const MIN_CONTRAST = 4.5;
+/** Accent colours mark headings and buttons, so the WCAG large-text/UI floor applies. */
+export const MIN_ACCENT_CONTRAST = 3;
+/** The player's own colours when a theme sets only one of bg/text (same as the ink preset). */
+const DEFAULT_BG = "#0b0f1a";
+const DEFAULT_TEXT = "#ece6d6";
 const HEX = /^#[0-9a-fA-F]{6}$/;
 export const isHexColour = (v: unknown): v is string => typeof v === "string" && HEX.test(v);
 
@@ -73,9 +78,16 @@ export function themeProblems(theme: ThemeObject): string[] {
   }
   if (out.length === 0) {
     const e = effectiveTheme(theme);
-    if (e.bg && e.text) {
-      const r = contrastRatio(e.text, e.bg);
+    // A lone bg or text is judged against the player's default for the other one.
+    const bg = e.bg ?? DEFAULT_BG;
+    const text = e.text ?? DEFAULT_TEXT;
+    if (e.bg || e.text) {
+      const r = contrastRatio(text, bg);
       if (r < MIN_CONTRAST) out.push(`theme text on background has contrast ${r.toFixed(1)}:1, but at least ${MIN_CONTRAST}:1 is needed to be readable`);
+    }
+    if (e.accent) {
+      const r = contrastRatio(e.accent, bg);
+      if (r < MIN_ACCENT_CONTRAST) out.push(`theme accent on background has contrast ${r.toFixed(1)}:1, but at least ${MIN_ACCENT_CONTRAST}:1 is needed for headings and buttons to show`);
     }
   }
   return out;

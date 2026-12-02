@@ -9,7 +9,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { APPS, buildSite, dirtyPaths, formatSize, listFiles } from "./deploy-pages.mjs";
+import { APPS, buildSite, dirtyPaths, formatSize, listFiles, OG_IMAGE_SIZE, PAGES } from "./deploy-pages.mjs";
 import { PROJECT_NAME, SITE_URL } from "./site-url.mjs";
 
 export function parseArgs(argv) {
@@ -81,6 +81,28 @@ export function writeHeaders(staging) {
   return text;
 }
 
+const siteBase = (siteUrl) => String(siteUrl).replace(/\/+$/, "");
+
+/** The four public pages, absolute. The Studio preview frame is left out on purpose. */
+export const pageUrls = (siteUrl = SITE_URL) => PAGES.map(({ path }) => `${siteBase(siteUrl)}/${path ? `${path}/` : ""}`);
+
+export function sitemapXml(siteUrl = SITE_URL) {
+  const urls = pageUrls(siteUrl).map((u) => `  <url><loc>${u}</loc></url>`).join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+}
+
+export const robotsTxt = (siteUrl = SITE_URL) => `User-agent: *\nAllow: /\n\nSitemap: ${siteBase(siteUrl)}/sitemap.xml\n`;
+
+/** Browsers ask for /favicon.ico on their own; send them to the shared SVG. */
+export const REDIRECTS = "/favicon.ico /favicon.svg 302\n";
+
+/** sitemap.xml, robots.txt and _redirects. Cloudflare site only: the GitHub Pages redirect site gets none. */
+export function writeSiteFiles(staging, siteUrl = SITE_URL) {
+  writeFileSync(join(staging, "sitemap.xml"), sitemapXml(siteUrl));
+  writeFileSync(join(staging, "robots.txt"), robotsTxt(siteUrl));
+  writeFileSync(join(staging, "_redirects"), REDIRECTS);
+}
+
 /** Strip anything that looks like a token from wrangler output before printing it. */
 export const scrub = (s) => String(s).replace(/([A-Za-z0-9_-]{32,})/g, "[hidden]");
 
@@ -91,8 +113,34 @@ export const OLD_HOST = "evonera.github.io";
  * a reference to the old GitHub Pages host anywhere except a plain link to the
  * GitHub repo (github.com links are fine; the old Pages host is not).
  */
-export function checkStaging(staging) {
+export function checkStaging(staging, siteUrl = SITE_URL) {
   const problems = [];
+  const base = siteBase(siteUrl);
+  const read = (f) => (existsSync(join(staging, f)) ? readFileSync(join(staging, f), "utf8") : null);
+  const favicon = read("favicon.svg");
+  if (!favicon || !favicon.includes("<svg")) problems.push("favicon.svg is missing");
+  if (!/^\/favicon\.ico\s+\/favicon\.svg\s+30[12]\s*$/m.test(read("_redirects") ?? "")) problems.push("_redirects does not send /favicon.ico to /favicon.svg");
+  const sitemap = read("sitemap.xml");
+  if (sitemap === null) problems.push("sitemap.xml is missing");
+  else {
+    const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    if (JSON.stringify(locs) !== JSON.stringify(pageUrls(siteUrl))) problems.push(`sitemap.xml lists ${locs.join(", ") || "nothing"}, expected ${pageUrls(siteUrl).join(", ")}`);
+  }
+  const robots = read("robots.txt");
+  if (robots === null) problems.push("robots.txt is missing");
+  else if (!robots.includes(`Sitemap: ${base}/sitemap.xml`) || /^Disallow:\s*\S/m.test(robots)) problems.push("robots.txt needs the Sitemap line and no Disallow");
+  const png = existsSync(join(staging, "og-image.png")) ? readFileSync(join(staging, "og-image.png")) : null;
+  if (!png || png.readUInt32BE(16) !== OG_IMAGE_SIZE.width || png.readUInt32BE(20) !== OG_IMAGE_SIZE.height) problems.push(`og-image.png is missing or not ${OG_IMAGE_SIZE.width}x${OG_IMAGE_SIZE.height}`);
+  for (const { path } of PAGES) {
+    const file = `${path ? `${path}/` : ""}index.html`;
+    const html = read(file);
+    if (html === null) continue;
+    const want = { "og:url": `${base}/${path ? `${path}/` : ""}`, "og:image": `${base}/og-image.png` };
+    for (const [prop, value] of Object.entries(want)) if (!html.includes(`<meta property="${prop}" content="${value}"`)) problems.push(`${file} lacks ${prop} ${value}`);
+    if (!/<link rel="icon"[^>]*href="\/favicon\.svg"/.test(html)) problems.push(`${file} has no favicon link`);
+    if (!/<meta property="og:title"/.test(html)) problems.push(`${file} has no og:title`);
+    if (!html.includes('name="twitter:card" content="summary_large_image"')) problems.push(`${file} lacks twitter:card summary_large_image`);
+  }
   const headersPath = join(staging, "_headers");
   if (!existsSync(headersPath)) problems.push("_headers is missing");
   else {
@@ -131,9 +179,10 @@ export function main(argv) {
   const staging = mkdtempSync(join(process.env.KIROCREW_SCRATCH || tmpdir(), "cf-staging-"));
   try {
     // Site root: apps at /the-hollow/, /exam-dungeon/, /studio/.
-    buildSite(root, staging, "");
+    buildSite(root, staging, "", SITE_URL);
     rmSync(join(staging, ".nojekyll"), { force: true });
     writeHeaders(staging);
+    writeSiteFiles(staging, SITE_URL);
     const problems = checkStaging(staging);
     if (problems.length) throw new Error(`Staging check failed:\n${problems.join("\n")}`);
     const files = listFiles(staging);
