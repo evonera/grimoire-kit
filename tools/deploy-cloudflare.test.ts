@@ -77,6 +77,14 @@ describe("deploy-cloudflare", () => {
     expect(checkStaging(d)).toEqual(expect.arrayContaining(["_headers is missing", `studio/assets/x.js still names ${OLD_HOST}`]));
   });
 
+  it("accepts the favicon link Vite writes for an app base (/the-hollow/favicon.svg)", () => {
+    const page = (href: string) => `<link rel="icon" type="image/svg+xml" href="${href}" />`;
+    const bad = (d: string) => checkStaging(d).filter((p: string) => p.includes("favicon link"));
+    expect(bad(fakeStaging({ "the-hollow/index.html": page("/the-hollow/favicon.svg") }))).toEqual([]);
+    expect(bad(fakeStaging({ "the-hollow/index.html": page("/favicon.svg") }))).toEqual([]);
+    expect(bad(fakeStaging({ "the-hollow/index.html": page("/other.svg") }))).toEqual(["the-hollow/index.html has no favicon link"]);
+  });
+
   it("scrubs token-like strings from wrangler output", () => {
     expect(scrub("token abcdefghijklmnopqrstuvwxyz0123456789ABCD done")).toBe("token [hidden] done");
     expect(scrub("https://abc123.grimoire-kit.pages.dev")).toBe("https://abc123.grimoire-kit.pages.dev");
