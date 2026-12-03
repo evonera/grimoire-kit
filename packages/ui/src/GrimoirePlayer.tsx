@@ -295,6 +295,8 @@ export function GrimoirePlayer({
       )}
 
       <div className="gk-ui" hidden={showIntro}>
+        {/* The title screen has the visible h1; while playing, the page keeps one for screen readers. */}
+        <h1 className="gk-sr">{story.meta.title}</h1>
         <div className="gk-scrim" aria-hidden />
         <div className="gk-dim" aria-hidden data-on={choices && ready ? "true" : undefined} />
 

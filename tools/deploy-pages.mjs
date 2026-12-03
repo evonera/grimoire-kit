@@ -114,7 +114,6 @@ export function landingHtml(apps = APPS) {
       h1 { font: 400 clamp(2.75rem, 7vw, 4.5rem)/1 var(--display); margin: 0 0 .75rem; letter-spacing: -0.01em; }
       p { margin: 0 0 1.25rem; color: var(--muted); }
       p.tag { color: var(--fg); margin-bottom: 1rem; }
-      p.lede::first-letter { float: left; font: 400 3.4em/0.8 var(--display); color: var(--gold); margin: .08em .1em 0 0; }
       .cta { display: flex; flex-wrap: wrap; gap: .75rem; }
       .btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.1rem; border-radius: 6px; font-weight: 600; text-decoration: none; border: 1px solid var(--line); color: var(--fg); }
       .btn.primary { background: var(--gold); color: var(--gold-fg); border-color: transparent; }
@@ -124,7 +123,7 @@ export function landingHtml(apps = APPS) {
       .card { display: grid; grid-template-rows: auto 1fr; height: 100%; color: inherit; text-decoration: none; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
       li.lead .card { grid-template-rows: none; grid-template-columns: 3fr 2fr; }
       .card:hover, .card:focus-visible, .btn:focus-visible { border-color: var(--gold); }
-      .card:focus-visible, .btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+      .card:focus-visible, .btn:focus-visible, footer a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
       img { display: block; width: 100%; height: auto; }
       .text { display: block; padding: .9rem 1.1rem 1.1rem; }
       li.lead .text { align-self: start; padding: 1.75rem 1.75rem 1.5rem; }
@@ -133,7 +132,7 @@ export function landingHtml(apps = APPS) {
       li.lead .name { font-size: 2rem; }
       .blurb { display: block; color: var(--muted); }
       footer { margin-top: 2.5rem; color: var(--muted); font-size: .875rem; }
-      footer a { color: var(--gold); }
+      footer a { color: var(--gold); display: inline-flex; align-items: center; min-height: 44px; padding: 0 .25rem; margin-left: -.25rem; }
       @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
       @media (max-width: 40rem) { ul { grid-template-columns: 1fr; } li.lead .card { grid-template-columns: 1fr; } li.lead .text { padding: .9rem 1.1rem 1.1rem; } }
       @media (prefers-reduced-motion: reduce) { .hero { animation: none; } }

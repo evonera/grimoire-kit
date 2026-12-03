@@ -78,7 +78,10 @@ export function StoryGraph({ story, selected, actions, diagnostics, onSelect, on
       // Big maps open at a readable size on the selected scene; the Fit button shows everything.
       const whole = Math.min(size.w / graph.width, size.h / graph.height);
       const n = byId.get(selected);
-      if (whole < 0.8 && n) setView({ k: 0.95, x: Math.min(24, size.w / 2 - (n.x + NODE_W / 2) * 0.95), y: size.h / 2 - (n.y + NODE_H / 2) * 0.95 });
+      // Open showing the whole story when it fits at full size (card text 12 px and up).
+      // A bigger map opens at 100% on the selected scene instead, and Fit shows everything.
+      const k = 1;
+      if (whole < k && n) setView({ k, x: Math.min(24, size.w / 2 - (n.x + NODE_W / 2) * k), y: size.h / 2 - (n.y + NODE_H / 2) * k });
       else fit(size.w, size.h);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -179,19 +182,9 @@ export function StoryGraph({ story, selected, actions, diagnostics, onSelect, on
               const b = byId.get(e.to);
               if (!a || !b) return null;
               const hot = e.from === selected || e.to === selected;
-              const mid = labelPos(a, b, e.back);
               return (
                 <g key={i} opacity={hot ? 1 : e.back ? 0.28 : 0.75}>
                   <path d={edgePath(a, b, e.back)} fill="none" style={{ stroke: hot ? "var(--primary)" : "var(--muted-foreground)" }} strokeWidth={hot ? 2 : 1.4} strokeDasharray={e.back || e.conditional ? "6 4" : undefined} markerEnd={hot ? "url(#g-arrow-hot)" : "url(#g-arrow)"} />
-                  {e.label && (hot || view.k > 1.15) && (
-                    <g transform={`translate(${mid.x} ${mid.y})`}>
-                      <rect x={-Math.min(66, clip(e.label, 20).length * 3.1 + 6)} y={-8} width={Math.min(132, clip(e.label, 20).length * 6.2 + 12)} height={16} rx={4} style={{ fill: "var(--background)", stroke: "var(--border)" }} />
-                      <text textAnchor="middle" y={3.5} fontSize={10} style={{ fill: hot ? "var(--primary)" : "var(--muted-foreground)" }}>
-                        {e.conditional ? "? " : ""}
-                        {clip(e.label, 20)}
-                      </text>
-                    </g>
-                  )}
                 </g>
               );
             })}
@@ -200,9 +193,33 @@ export function StoryGraph({ story, selected, actions, diagnostics, onSelect, on
               <PeekNode n={n} story={story} selected={n.id === selected} isStart={story.meta.start === n.id} status={status.get(n.id)} onSelect={onSelect} onOpen={onOpen} />
               </SceneContextMenu>
             ))}
+            {/* Choice labels go last so a scene card never hides one (SVG paints in DOM order). */}
+            <g pointerEvents="none" data-testid="edge-labels">
+              {graph.edges.map((e, i) => {
+                const a = byId.get(e.from);
+                const b = byId.get(e.to);
+                if (!a || !b || !e.label) return null;
+                const hot = e.from === selected || e.to === selected;
+                if (!hot && view.k <= 1.15) return null;
+                const mid = labelPos(a, b, e.back);
+                const text = clip(e.label, 16);
+                return (
+                  <g key={i} transform={`translate(${mid.x} ${mid.y})`} opacity={hot ? 1 : e.back ? 0.6 : 0.9}>
+                    <rect x={-Math.min(60, text.length * 3.4 + 6)} y={-9} width={Math.min(120, text.length * 6.8 + 12)} height={18} rx={4} style={{ fill: "var(--background)", stroke: hot ? "var(--primary)" : "var(--border)" }} />
+                    <text textAnchor="middle" y={4} fontSize={11} style={{ fill: hot ? "var(--primary)" : "var(--muted-foreground)" }}>
+                      {e.conditional ? "? " : ""}
+                      {text}
+                    </text>
+                  </g>
+                );
+              })}
+            </g>
           </g>
         </svg>
-        <p className="pointer-events-none absolute bottom-2 left-3 text-xs text-muted-foreground">Drag to move · scroll to zoom · click a scene to see its choices · double-click to edit</p>
+        <p className="pointer-events-none absolute bottom-2 left-3 right-3 text-xs text-muted-foreground">
+          <span className="pointer-coarse:hidden">Drag to move · scroll to zoom · click a scene to see its choices · double-click to edit</span>
+          <span className="hidden pointer-coarse:inline">Drag to move · − and + zoom · tap a scene to see its choices · double-tap to edit</span>
+        </p>
       </div>
     </div>
   );
@@ -283,8 +300,8 @@ function Node({ n, story, selected, isStart, status, onSelect, onOpen, ...rest }
       <text x={16} y={22} fontSize={12.5} fontWeight={600} style={{ fill: "var(--foreground)" }}>
         {clip(n.id, 17)}
       </text>
-      <text x={16} y={41} fontSize={10.5} style={{ fill: "var(--muted-foreground)" }}>
-        {clip(node?.ending ? `Ending: ${node.ending.title}` : first, 22)}
+      <text x={16} y={42} fontSize={12} style={{ fill: "var(--muted-foreground)" }}>
+        {clip(node?.ending ? `Ending: ${node.ending.title}` : first, 20)}
       </text>
       {isStart && (
         <g transform={`translate(${NODE_W - 22} 8)`}>

@@ -30,7 +30,7 @@ export function ValidatorPanel({ diagnostics, stats, onSelect, guidance = [], co
             <ul className="flex flex-wrap gap-1 pl-6">
               {guidance.map((id) => (
                 <li key={id}>
-                  <button type="button" className="rounded px-1.5 py-0.5 font-mono text-xs text-warning hover:bg-accent" onClick={() => pick(id)} aria-label={`Open ${id}: it still has [guidance]`}>
+                  <button type="button" data-touch-target className="min-h-8 rounded px-2 font-mono text-xs text-warning hover:bg-accent" onClick={() => pick(id)} aria-label={`Open ${id}: it still has [guidance]`}>
                     {id}
                   </button>
                 </li>

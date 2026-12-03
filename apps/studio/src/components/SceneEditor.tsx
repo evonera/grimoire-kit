@@ -73,7 +73,7 @@ function VarName({ value, onCommit, label }: { value: string; onCommit: (v: stri
 
 function EffectRow({ story, e, onChange, onRemove, n }: { story: Story; e: Effect; onChange: (e: Effect) => void; onRemove: () => void; n: string }) {
   return (
-    <div className="grid grid-cols-[84px_1fr_1fr_auto] items-start gap-2">
+    <div className="grid grid-cols-[84px_1fr_auto] items-start gap-2 @sm:grid-cols-[84px_1fr_1fr_auto] [&>*:nth-child(3)]:col-span-2 @sm:[&>*:nth-child(3)]:col-span-1">
       <Pick aria-label={`${n} operation`} value={e.op} onChange={(ev) => onChange({ ...e, op: ev.target.value as Effect["op"] })}>
         <option value="set">set</option>
         <option value="add">add</option>
@@ -103,7 +103,7 @@ function ConditionRow({ story, c, onChange, onRemove, n }: { story: Story; c: Co
     );
   }
   return (
-    <div className="grid grid-cols-[auto_1fr_72px_1fr_auto] items-start gap-2">
+    <div className="grid grid-cols-[1fr_72px_auto] items-start gap-2 @sm:grid-cols-[auto_1fr_72px_1fr_auto] [&>span:first-child]:col-span-3 @sm:[&>span:first-child]:col-span-1">
       <span className="pt-2 text-xs text-muted-foreground">Only if</span>
       <VarName label={`${n} condition variable`} value={c.var} onCommit={(v) => onChange({ ...c, var: v, value: coerce(story, v, c.value) })} />
       <Pick aria-label={`${n} condition operator`} value={c.op} onChange={(e) => onChange({ ...c, op: e.target.value as Op })}>
@@ -172,12 +172,13 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, actions, 
   const sfxKeys = Object.keys(story.assets?.sfx ?? {});
 
   return (
-    <div className="grid gap-4">
+    // A container: on a phone pane (under 24rem) every row stacks instead of squeezing.
+    <div className="@container grid gap-4">
       <div className="grid gap-1.5">
       <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
         <Field
           label="Scene id"
-          className="w-64"
+          className="w-full @sm:w-64"
           aside={
             isStart && (
               <Badge variant="secondary" className="gap-1">
@@ -188,9 +189,9 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, actions, 
         >
           {(fid) => <CommitInput id={fid} validate="id" value={id} maxLength={LIMITS.name} onCommit={rename} />}
         </Field>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => onPlayFrom(id)}>
-            <Play /> Play from this scene
+        <div className="grid w-full grid-cols-[1fr_1fr_auto] gap-2 @sm:flex @sm:w-auto">
+          <Button variant="outline" className="min-w-0" onClick={() => onPlayFrom(id)}>
+            <Play /> <span className="@sm:hidden">Play from here</span><span className="hidden @sm:inline">Play from this scene</span>
           </Button>
           {onSnippet && <SnippetMenu at={id} onSnippet={onSnippet} label="Insert" size="default" />}
           <DropdownMenu>
@@ -218,9 +219,9 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, actions, 
       >
         {node.lines.length === 0 && <Empty>No lines yet. Add one to start the scene.</Empty>}
         {node.lines.map((line, i) => (
-          <div key={i} className="grid grid-cols-[1fr_auto] items-start gap-2 xl:grid-cols-[180px_1fr_auto]">
+          <div key={i} className="grid grid-cols-1 items-start gap-2 @sm:grid-cols-[1fr_auto] xl:grid-cols-[180px_1fr_auto]">
             <Pick
-              className="col-span-2 xl:col-span-1"
+              className="@sm:col-span-2 xl:col-span-1"
               aria-label={`Line ${i + 1} speaker`}
               title={line.speaker ? (story.speakers?.[line.speaker]?.name ?? line.speaker) : "Narrator"}
               value={line.speaker ?? ""}
@@ -256,7 +257,7 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, actions, 
                 <Counter value={line.text} max={LIMITS.lineText} />
               </div>
             </div>
-            <div className="flex flex-col gap-1">
+            <div className="flex flex-col gap-1 justify-self-end @sm:justify-self-auto">
               <div className="flex gap-1">
                 <Button variant="ghost" size="icon" aria-label={`Move line ${i + 1} up`} disabled={i === 0} onClick={() => patch((n) => ({ ...n, lines: swap(n.lines, i, i - 1) }))}>
                   <ArrowUp />
@@ -275,7 +276,7 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, actions, 
       </Section>
 
       <Section title="Look and sound">
-        <div className="grid grid-cols-3 items-start gap-3">
+        <div className="grid grid-cols-1 items-start gap-3 @sm:grid-cols-3">
           <Field label="Backdrop">
             {(fid) => (
                 <Pick id={fid} value={node.scene?.image ?? ""} onChange={(e) => setScene({ image: e.target.value })}>
@@ -317,7 +318,7 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, actions, 
         )}
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-muted-foreground">Effects</span>
-          <ToggleGroup type="multiple" variant="outline" size="sm" aria-label="Effects" value={fx.filter((f) => BUILTIN_FX.includes(f))} onValueChange={(v) => setScene({ fx: [...v, ...fx.filter((f) => !BUILTIN_FX.includes(f))] })}>
+          <ToggleGroup type="multiple" variant="outline" size="sm" className="flex-wrap" aria-label="Effects" value={fx.filter((f) => BUILTIN_FX.includes(f))} onValueChange={(v) => setScene({ fx: [...v, ...fx.filter((f) => !BUILTIN_FX.includes(f))] })}>
             {BUILTIN_FX.map((f) => (
               <ToggleGroupItem key={f} value={f}>
                 {f}
@@ -335,7 +336,7 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, actions, 
       </Section>
 
       <Section title="What happens next">
-        <ToggleGroup type="single" variant="outline" value={exit} aria-label="Exit type" onValueChange={(t) => t && t !== exit && patch((n) => setExit(n, t as ExitType, otherTarget()))}>
+        <ToggleGroup type="single" variant="outline" className="w-full flex-col @sm:w-fit @sm:flex-row [&>*]:w-full @sm:[&>*]:w-auto" value={exit} aria-label="Exit type" onValueChange={(t) => t && t !== exit && patch((n) => setExit(n, t as ExitType, otherTarget()))}>
           <ToggleGroupItem value="choices">Player chooses</ToggleGroupItem>
           <ToggleGroupItem value="next">Go to next scene</ToggleGroupItem>
           <ToggleGroupItem value="ending">The story ends</ToggleGroupItem>
@@ -348,7 +349,7 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, actions, 
         )}
 
         {exit === "ending" && node.ending && (
-          <div className="grid grid-cols-[1fr_180px] gap-3">
+          <div className="grid grid-cols-1 gap-3 @sm:grid-cols-[1fr_180px]">
             <Field label="Ending title">
               {(fid) => (
                 <Input id={fid} value={node.ending?.title ?? ""} maxLength={LIMITS.name} onChange={(e) => patch((n) => ({ ...n, ending: { ...(n.ending ?? { title: "" }), title: e.target.value } }), "ending")} />
@@ -372,7 +373,7 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, actions, 
               const n = `Choice ${i + 1}`;
               return (
                 <div key={i} className="grid gap-2 rounded-md border bg-background/40 p-3">
-                  <div className="grid grid-cols-[1fr_200px_auto] items-start gap-2">
+                  <div className="grid grid-cols-[1fr_auto] items-start gap-2 @sm:grid-cols-[1fr_200px_auto] [&>*:nth-child(2)]:col-span-2 [&>*:nth-child(2)]:row-start-2 @sm:[&>*:nth-child(2)]:col-span-1 @sm:[&>*:nth-child(2)]:row-start-auto">
                     <div className="grid gap-1">
                       <Input aria-label={`${n} text`} maxLength={LIMITS.choiceText} value={c.text} onChange={(e) => setChoice(i, (x) => ({ ...x, text: e.target.value }), `choice${i}`)} />
                       <div className="text-right">

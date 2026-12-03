@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
-import { AlertCircle, FileUp, GraduationCap, Plus, Trash2 } from "lucide-react";
+import { AlertCircle, ChevronRight, FileUp, GraduationCap, Plus, Trash2 } from "lucide-react";
 import type { Story } from "@grimoire/engine";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { Button } from "./ui/button";
@@ -19,7 +19,7 @@ import { ownAppUrl } from "../lib/urls";
 const BACKDROPS = { bg_study_hall: "quiz/bg_study_hall.svg" };
 
 // Starts empty: the examples live in placeholders, so a teacher has nothing to clear.
-const blankQuestion = (): QuizQuestion => ({ prompt: "", answers: ["", "", "", ""], correct: 1, explain: "" });
+const blankQuestion = (): QuizQuestion => ({ prompt: "", answers: ["", "", "", ""], correct: -1, explain: "" });
 const ANSWER_HINTS = ["e.g. Rome", "e.g. Paris", "e.g. Madrid", "e.g. Berlin"];
 
 /** A form for teachers: questions in, a playable quiz story out (as a new project). */
@@ -79,8 +79,8 @@ export function QuizBuilderDialog({ open, onOpenChange, onCreate, returnFocus }:
           <DialogDescription>Write questions with four answers. Each question becomes a room; a wrong answer costs a life and shows your explanation. It opens as a new project you can still edit.</DialogDescription>
         </DialogHeader>
 
-        <div className="grid grid-cols-[1fr_110px_110px] gap-3">
-          <div className="grid gap-1.5">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_110px_110px]">
+          <div className="col-span-2 grid gap-1.5 sm:col-span-1">
             <Label htmlFor="qb-title" className="text-xs text-muted-foreground">
               Title
             </Label>
@@ -101,17 +101,17 @@ export function QuizBuilderDialog({ open, onOpenChange, onCreate, returnFocus }:
         </div>
         <p className="-mt-2 text-xs text-muted-foreground">The pass mark counts questions answered right the first time.</p>
 
-        <details className="rounded-md border p-3">
-          <summary className="cursor-pointer text-sm font-medium">Paste or upload a CSV instead</summary>
+        <details className="min-w-0 rounded-md border p-3">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-medium [&::-webkit-details-marker]:hidden"><ChevronRight className="size-4 transition-transform [details[open]_&]:rotate-90" aria-hidden />Paste or upload a CSV instead</summary>
           <div className="mt-3 grid gap-2">
             <p className="text-xs text-muted-foreground">
-              One row per question: <code>prompt,a,b,c,d,answer,explain</code>. The answer is A, B, C or D. A header row is fine. Quote cells that hold commas or line breaks (Excel and Google Sheets do this for you). This replaces the questions below.
+              One row per question: <code className="break-all">prompt,a,b,c,d,answer,explain</code>. The answer is A, B, C or D. A header row is fine. Quote cells that hold commas or line breaks (Excel and Google Sheets do this for you). This replaces the questions below.
             </p>
             <Label htmlFor="qb-csv" className="sr-only">
               CSV rows
             </Label>
             <Textarea id="qb-csv" rows={4} className="font-mono text-xs" placeholder={'What is 2 + 2?,3,4,5,6,B,"Two and two make four"'} value={csv} onChange={(e) => setCsv(e.target.value)} />
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" disabled={!csv.trim()} onClick={() => loadCsv(csv)}>
                 Use these rows
               </Button>
@@ -165,11 +165,11 @@ export function QuizBuilderDialog({ open, onOpenChange, onCreate, returnFocus }:
                 Question {i + 1}
               </Label>
               <Textarea id={`qb-q${i}`} rows={2} maxLength={QUIZ_LIMITS.prompt} placeholder={i === 0 ? "Write the question, e.g. What is the capital of France?" : "Write the question"} value={q.prompt} onChange={(e) => setQ(i, (x) => ({ ...x, prompt: e.target.value }))} />
-              <fieldset className="grid grid-cols-2 gap-2">
-                <legend className="mb-1 text-xs text-muted-foreground">Answers (pick the right one)</legend>
+              <fieldset className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <legend className="mb-1 text-xs text-muted-foreground">Answers: tick the circle next to the right one</legend>
                 {q.answers.map((a, j) => (
                   <div key={j} className="flex items-center gap-2">
-                    <input type="radio" className="size-4 accent-[var(--primary)]" name={`qb-right-${i}`} id={`qb-r${i}-${j}`} checked={q.correct === j} onChange={() => setQ(i, (x) => ({ ...x, correct: j }))} aria-label={`Answer ${"ABCD"[j]} is right`} />
+                    <input type="radio" className="qb-radio" name={`qb-right-${i}`} id={`qb-r${i}-${j}`} checked={q.correct === j} onChange={() => setQ(i, (x) => ({ ...x, correct: j }))} aria-label={`Answer ${"ABCD"[j]} is right`} />
                     <Label htmlFor={`qb-a${i}-${j}`} className="w-4 text-xs text-muted-foreground">
                       {"ABCD"[j]}
                     </Label>
@@ -178,9 +178,9 @@ export function QuizBuilderDialog({ open, onOpenChange, onCreate, returnFocus }:
                 ))}
               </fieldset>
               <Label htmlFor={`qb-e${i}`} className="text-xs text-muted-foreground">
-                Explanation shown after a wrong answer
+                Explanation shown after a wrong answer <span className="text-destructive" aria-hidden>*</span>
               </Label>
-              <Input id={`qb-e${i}`} placeholder={i === 0 ? "e.g. Paris has been the capital since 987." : "One line that explains the right answer"} maxLength={QUIZ_LIMITS.explain} value={q.explain} onChange={(e) => setQ(i, (x) => ({ ...x, explain: e.target.value }))} />
+              <Input id={`qb-e${i}`} required aria-required="true" placeholder={i === 0 ? "e.g. Paris has been the capital since 987." : "One line that explains the right answer"} maxLength={QUIZ_LIMITS.explain} value={q.explain} onChange={(e) => setQ(i, (x) => ({ ...x, explain: e.target.value }))} />
             </li>
           ))}
         </ol>
@@ -205,15 +205,16 @@ export function QuizBuilderDialog({ open, onOpenChange, onCreate, returnFocus }:
             <AlertTitle>Fix these first</AlertTitle>
             <AlertDescription>
               <ul className="list-disc pl-5 text-xs">
-                {problems.slice(0, 8).map((p, i) => (
+                {problems.slice(0, 4).map((p, i) => (
                   <li key={i}>{p}</li>
                 ))}
+                {problems.length > 4 && <li className="list-none">…and {problems.length - 4} more.</li>}
               </ul>
             </AlertDescription>
           </Alert>
         )}
         <DialogFooter>
-          <span className="mr-auto self-center text-xs text-muted-foreground">{problems.length === 0 ? `Ready: ${Object.keys(compileQuiz(spec).nodes).length} scenes.` : `${problems.length} thing${problems.length === 1 ? "" : "s"} to fix.`}</span>
+          <span className="mr-auto self-center text-xs text-muted-foreground">{problems.length === 0 ? `Ready: ${Object.keys(compileQuiz(spec).nodes).length} scenes.` : tried ? `${problems.length} thing${problems.length === 1 ? "" : "s"} to fix.` : "Fill in each question and its answers."}</span>
           <Button onClick={create}>
             <GraduationCap /> Create quiz
           </Button>

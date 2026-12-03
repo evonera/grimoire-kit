@@ -132,7 +132,7 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
               <Label htmlFor="d-idea" className="text-xs text-muted-foreground">
                 Your idea
               </Label>
-              <Textarea id="d-idea" rows={3} maxLength={600} placeholder="A lighthouse keeper's apprentice finds the lamp has gone out, and something in the fog is waiting." value={idea.idea} onChange={(e) => set("idea", e.target.value)} disabled={locked} />
+              <Textarea id="d-idea" rows={3} maxLength={600} placeholder="For example: a lighthouse keeper's apprentice finds the lamp has gone out… (leave empty and the AI picks an idea)" value={idea.idea} onChange={(e) => set("idea", e.target.value)} disabled={locked} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="grid gap-1.5">
@@ -145,11 +145,11 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
                 <Label htmlFor="d-setting" className="text-xs text-muted-foreground">
                   Setting
                 </Label>
-                <Input id="d-setting" maxLength={60} placeholder="A foggy island" value={idea.setting} onChange={(e) => set("setting", e.target.value)} disabled={locked} />
+                <Input id="d-setting" maxLength={60} placeholder="e.g. an island" value={idea.setting} onChange={(e) => set("setting", e.target.value)} disabled={locked} />
               </div>
             </div>
-            <div className="flex flex-wrap items-end gap-3">
-              <div className="grid gap-1.5">
+            <div className="grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
+              <div className="col-span-2 grid gap-1.5">
                 <span id="d-len" className="text-xs text-muted-foreground">
                   Length
                 </span>
@@ -158,13 +158,13 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
                   <ToggleGroupItem value="medium">Medium</ToggleGroupItem>
                 </ToggleGroup>
               </div>
-              <div className="grid w-24 gap-1.5">
+              <div className="grid gap-1.5 sm:w-24">
                 <Label htmlFor="d-scenes" className="text-xs text-muted-foreground">
                   Scenes
                 </Label>
                 <Input id="d-scenes" type="number" min={3} max={30} value={idea.scenes} onChange={(e) => set("scenes", clampInt(e.target.value, 3, 30, 8))} disabled={locked} />
               </div>
-              <div className="grid w-24 gap-1.5">
+              <div className="grid gap-1.5 sm:w-24">
                 <Label htmlFor="d-endings" className="text-xs text-muted-foreground">
                   Endings
                 </Label>
@@ -192,7 +192,7 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
             {log.length > 0 && (
               <ol className="grid gap-1 rounded-md border bg-muted/40 p-3 text-sm" aria-live="polite" aria-label="Agent progress">
                 {log.map((l, i) => (
-                  <li key={i} className="flex items-center gap-2">
+                  <li key={i} className="flex items-start gap-2 [&>svg]:mt-0.5 [&>svg]:shrink-0">
                     {l.includes("Fixing") ? <Wrench className="size-4 text-warning" /> : l.includes("Ready") ? <CheckCircle2 className="size-4 text-success" /> : <Loader2 className={`size-4 ${running && i === log.length - 1 ? "animate-spin motion-reduce:animate-none" : ""}`} />}
                     {l}
                   </li>
@@ -232,7 +232,7 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
                 <AlertDescription>
                   <p>
                     Estimated cost: <strong>{estimate(per, fake)}</strong> per attempt, at most {MAX_ROUNDS} attempts ({fake ? "$0 (fake)" : `up to ${estimate(per * MAX_ROUNDS)}`}). An estimate from the{" "}
-                    <a className="underline" href={GEMINI.pricingPage} target="_blank" rel="noreferrer noopener">
+                    <a className="-my-3 inline-block py-3 underline" href={GEMINI.pricingPage} target="_blank" rel="noreferrer noopener">
                       price page
                     </a>
                     . {left} of {client.spend.caps.story} story requests left this session; each attempt uses one.{client.status.fake ? " Fake AI is on: nothing is sent and nothing is charged." : ""}

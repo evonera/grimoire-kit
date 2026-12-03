@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { LoaderCircle } from "lucide-react";
 import type { Story } from "@grimoire/engine";
 import { isEscapeFrom, isFromPreview } from "../lib/protocol";
 import type { ToPreview } from "../lib/protocol";
@@ -12,6 +13,8 @@ import type { ToPreview } from "../lib/protocol";
 export function PreviewFrame({ story, playKey, title, onEscape }: { story: Story; playKey: number; title: string; onEscape?: () => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const ready = useRef(false);
+  // Until the frame says hello, show a quiet "loading" card instead of an empty black box.
+  const [loaded, setLoaded] = useState(false);
   const escape = useRef(onEscape);
   escape.current = onEscape;
   const latest = useRef<ToPreview>({ type: "studio:state", story, playKey });
@@ -28,6 +31,7 @@ export function PreviewFrame({ story, playKey, title, onEscape }: { story: Story
       if (isEscapeFrom(e, frame.current.contentWindow)) return void escape.current?.();
       if (e.data.type !== "studio:ready") return;
       ready.current = true;
+      setLoaded(true);
       send();
     };
     window.addEventListener("message", onMessage);
@@ -39,5 +43,15 @@ export function PreviewFrame({ story, playKey, title, onEscape }: { story: Story
     return () => clearTimeout(t);
   }, [story, playKey]);
 
-  return <iframe ref={frame} src={`${import.meta.env.BASE_URL}preview.html`} sandbox="allow-scripts" title={title} className="h-full w-full border-0 bg-black" />;
+  return (
+    <div className="relative h-full w-full bg-card">
+      <iframe ref={frame} src={`${import.meta.env.BASE_URL}preview.html`} sandbox="allow-scripts" title={title} className={`h-full w-full border-0 transition-opacity duration-200 ${loaded ? "opacity-100" : "opacity-0"}`} />
+      {!loaded && (
+        <div role="status" data-testid="preview-loading" className="absolute inset-0 grid place-content-center justify-items-center gap-2 text-sm text-muted-foreground">
+          <LoaderCircle className="size-5 animate-spin text-primary motion-reduce:animate-none" aria-hidden />
+          Loading the preview…
+        </div>
+      )}
+    </div>
+  );
 }

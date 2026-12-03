@@ -8,7 +8,7 @@ import type { Id, Story } from "@grimoire/engine";
 
 export const NODE_W = 150;
 export const NODE_H = 58;
-export const COL_GAP = 64;
+export const COL_GAP = 136; // wide enough for a choice label (at most 120 px) to sit between two columns
 export const ROW_GAP = 22;
 const MARGIN = 40;
 
