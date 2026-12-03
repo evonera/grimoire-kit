@@ -53,7 +53,9 @@ beforeAll(() => {
 });
 
 let root: Root | null = null;
-afterEach(() => {
+afterEach(async () => {
+  // The delete handlers refocus a field after 60 ms; let that timer fire before the DOM goes.
+  await new Promise((r) => setTimeout(r, 80));
   act(() => root?.unmount());
   root = null;
   document.body.innerHTML = "";
