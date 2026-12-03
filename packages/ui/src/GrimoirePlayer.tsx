@@ -262,7 +262,7 @@ export function GrimoirePlayer({
   const style = playerStyle(story, theme, textScale(textSize)) as CSSProperties;
 
   return (
-    <div className="gk-player" style={style} data-reduce-motion={reducedMotion ? "true" : undefined}>
+    <main className="gk-player" style={style} data-reduce-motion={reducedMotion ? "true" : undefined}>
       <AudioManager
         musicSrc={musicSrc ? `${assetBase}${musicSrc}` : undefined}
         sfxKey={sfxTrigger(sceneEntry, scene?.sfx)}
@@ -385,6 +385,6 @@ export function GrimoirePlayer({
           />
         </Panel>
       )}
-    </div>
+    </main>
   );
 }

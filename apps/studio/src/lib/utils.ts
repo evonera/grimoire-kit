@@ -1,4 +1,5 @@
 export { cn } from "cn"
+import type { Story } from "@grimoire/engine";
 
 /** The shortcut key name people see: ⌘ on Apple devices, Ctrl elsewhere. The handlers accept both. */
 export const MOD: string = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "⌘" : "Ctrl"
@@ -16,3 +17,17 @@ export function uniqueTitle(title: string, taken: readonly string[], max = 80): 
     if (!used.has(next.toLowerCase())) return next;
   }
 }
+
+/** True for a path like "assets/img/bg.svg": a file that stayed with the game, not in this project. Data, blob and web URLs are loadable. */
+export const isUnbundledPath = (url: string): boolean => !/^(data:|blob:|https?:\/\/)/i.test(url);
+
+/** Drops linked files that stayed with the game (relative paths): the preview cannot reach them, so asking would only log 404s. */
+export function withoutUnbundled(story: Story): Story {
+  if (!story.assets) return story;
+  const assets: Record<string, Record<string, string>> = {};
+  for (const [group, entries] of Object.entries(story.assets as Record<string, Record<string, string> | undefined>)) {
+    assets[group] = Object.fromEntries(Object.entries(entries ?? {}).filter(([, url]) => !isUnbundledPath(url)));
+  }
+  return { ...story, assets } as Story;
+}
+
