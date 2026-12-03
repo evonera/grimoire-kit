@@ -13,7 +13,7 @@ import { Empty, Section } from "./kit";
 import type { Update } from "./kit";
 import type { ConfirmState } from "./Confirm";
 import { LIMITS } from "../lib/limits";
-import { fmtBytes } from "../lib/utils";
+import { fmtBytes, isUnbundledPath } from "../lib/utils";
 import type { AssetKind } from "../lib/limits";
 import { readAssetFile } from "../lib/assetFiles";
 import { deleteAsset } from "../lib/ops";
@@ -118,7 +118,9 @@ export function AssetsTab({ story, update, projectBytes, confirm, onAdd, assetMe
             <ul className="grid grid-cols-1 gap-3 @xl:grid-cols-2">
               {items.map(([key, url]) => (
                 <li key={key} className="flex flex-wrap items-center gap-3 rounded-md border bg-background/40 p-2 @sm:flex-nowrap">
-                  {k.group === "images" ? (
+                  {isUnbundledPath(url) ? (
+                    <div className="flex h-14 w-20 shrink-0 items-center justify-center rounded border border-dashed px-1 text-center text-[10px] leading-tight text-muted-foreground">Not in this project</div>
+                  ) : k.group === "images" ? (
                     <img src={url} alt="" className="h-14 w-20 shrink-0 rounded object-cover" />
                   ) : (
                     <audio src={url} controls preload="none" className="h-9 w-full shrink-0 @sm:w-40" aria-label={`Play ${key}`} />
@@ -133,7 +135,7 @@ export function AssetsTab({ story, update, projectBytes, confirm, onAdd, assetMe
                           <Sparkles className="size-3" aria-hidden /> AI
                         </Badge>
                       )}
-                      {url.startsWith("data:") ? fmt(approxBytes(url)) : "linked"}
+                      {url.startsWith("data:") ? fmt(approxBytes(url)) : isUnbundledPath(url) ? "file stayed with the game" : "linked"}
                       {k.group !== "images" || k.kind === "background" ? ` · used ${used(k.group, key)}x` : ""}
                     </p>
                   </div>

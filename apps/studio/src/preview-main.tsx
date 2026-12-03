@@ -3,10 +3,11 @@
  * from Tailwind, so the preview looks exactly like a shipped app. It runs in a
  * sandboxed iframe (opaque origin) and talks to the editor by postMessage.
  */
-import { StrictMode, useEffect, useState } from "react";
+import { StrictMode, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { GrimoirePlayer } from "@grimoire/ui";
 import "@grimoire/ui/theme.css";
+import { withoutUnbundled } from "./lib/utils.ts";
 import { isToPreview } from "./lib/protocol.ts";
 import type { ToPreview } from "./lib/protocol.ts";
 
@@ -31,8 +32,9 @@ function Preview() {
     };
   }, []);
 
-  if (!state) return null;
-  return <GrimoirePlayer key={state.playKey} story={state.story} autoStart assetBase="" />;
+  const story = useMemo(() => (state ? withoutUnbundled(state.story) : null), [state]);
+  if (!state || !story) return null;
+  return <GrimoirePlayer key={state.playKey} story={story} autoStart assetBase="" />;
 }
 
 const root = document.getElementById("root");

@@ -1,5 +1,6 @@
 import { toast } from "sonner";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { editedLabels } from "../lib/editedLabels";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, BookOpen, ChevronDown, Copy, FileUp, FolderOpen, GraduationCap, Library, MoreHorizontal, Pencil, Plus, Settings2, Sparkles, Trash2 } from "lucide-react";
 import type { Story } from "@grimoire/engine";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
@@ -70,6 +71,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
   const [find, setFind] = useState("");
   const shown = (projects ?? []).filter((p) => (p.story?.meta?.title ?? "").toLowerCase().includes(find.trim().toLowerCase()));
 
+  const edited = useMemo(() => editedLabels(projects ?? []), [projects]);
   const starters = TEMPLATES.filter((t) => (STARTER_IDS as readonly string[]).includes(t.id));
   const examples = TEMPLATES.filter((t) => !(STARTER_IDS as readonly string[]).includes(t.id));
 
@@ -108,7 +110,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
   };
 
   return (
-    <div className="h-full overflow-y-auto">
+    <main className="h-full overflow-y-auto">
       <div className="mx-auto flex max-w-5xl flex-col gap-8 px-6 py-10">
         <header className="flex flex-col items-start gap-4 sm:flex-row sm:flex-wrap sm:items-end">
           <div className="grid min-w-0 flex-1 gap-2">
@@ -236,7 +238,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
               <TemplateCard key={t.id} t={t} kind={(STARTER_IDS as readonly string[]).includes(t.id) ? "Starter" : "Example"} onPick={() => void fromTemplate(t)} />
             ))}
           </div>
-          <Card ref={quizCard} size="sm" className="cursor-pointer flex-row items-center gap-4 px-4 transition hover:ring-primary/60 focus-visible:ring-2 focus-visible:ring-ring" data-testid="quiz-builder" role="button" tabIndex={0} aria-label="Open the quiz builder" onClick={() => openQuiz(quizCard.current)} onKeyDown={(e) => {
+          <Card ref={quizCard} size="sm" className="cursor-pointer flex-row items-center gap-4 px-4 transition hover:ring-primary/60 focus-visible:ring-2 focus-visible:ring-ring" data-testid="quiz-builder" role="button" tabIndex={0} onClick={() => openQuiz(quizCard.current)} onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
                 openQuiz(quizCard.current);
@@ -300,7 +302,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
           {!!projects?.length && (
           <ItemGroup className="gap-2">
             {shown.map((p) => (
-              <Item key={p.id} variant="outline" size="sm">
+              <Item key={p.id} role="listitem" variant="outline" size="sm">
                 <ItemContent>
                   <ItemTitle>{p.story?.meta?.title ?? "Unreadable story"}</ItemTitle>
                   {p.aiDrafted && (
@@ -309,11 +311,11 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
                     </Badge>
                   )}
                   <ItemDescription>
-                    {p.broken ? `Cannot be opened: ${p.broken}` : `${Object.keys(p.story.nodes).length} scenes · edited ${editedAt(p.updatedAt)}`}
+                    {p.broken ? `Cannot be opened: ${p.broken}` : `${Object.keys(p.story.nodes).length} scenes · edited ${edited.get(p.id)}`}
                   </ItemDescription>
                 </ItemContent>
                 <ItemActions>
-                  <Button variant="outline" disabled={!!p.broken} onClick={() => onOpen(p)} aria-label={`Open ${p.story?.meta?.title ?? "story"}${p.broken ? "" : `, edited ${editedAt(p.updatedAt)}`}`}>
+                  <Button variant="outline" disabled={!!p.broken} onClick={() => onOpen(p)} aria-label={`Open ${p.story?.meta?.title ?? "story"}${p.broken ? "" : `, edited ${edited.get(p.id)}`}`}>
                     Open
                   </Button>
                   <DropdownMenu>
@@ -400,7 +402,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
       <Confirm state={confirm} onClose={() => setConfirm(null)} />
       <QuizBuilderDialog open={quizOpen} onOpenChange={setQuizOpen} returnFocus={quizOpener} onCreate={(story) => void create(story)} />
       <DraftDialog open={draftOpen} onOpenChange={setDraftOpen} onCreate={(story, by) => void create(story, by)} />
-    </div>
+    </main>
   );
 }
 
@@ -437,9 +439,6 @@ function TemplateCard({ t, kind, onPick }: { t: Template; kind: string; onPick: 
     </Card>
   );
 }
-
-/** "2 Dec 2026, 04:55": a month name, so 02/12 cannot be read as 12 February. */
-const editedAt = (t: number): string => new Date(t).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 /** True under 480 px wide (phones), kept in step with resizes. */
 function useNarrow(): boolean {

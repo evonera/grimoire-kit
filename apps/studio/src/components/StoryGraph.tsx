@@ -268,6 +268,10 @@ function PeekNode(props: NodeProps) {
   );
 }
 
+/** Starts with the text drawn on the node (id, then preview), so voice control can say what it sees. */
+export const nodeLabel = (id: string, preview: string, isStart: boolean, status?: "error" | "warning"): string =>
+  `${clip(id, 17)} ${clip(preview, 20)}`.trim() + (isStart ? ", start scene" : ", scene") + (status ? `, has ${status}s` : "");
+
 /** Extra props (from the menu and card triggers) go onto the <g>. */
 function Node({ n, story, selected, isStart, status, onSelect, onOpen, ...rest }: { n: GNode; story: Story; selected: boolean; isStart: boolean; status?: "error" | "warning"; onSelect: (id: Id) => void; onOpen: (id: Id) => void } & Omit<React.SVGProps<SVGGElement>, "onSelect">) {
   const node = story.nodes[n.id];
@@ -281,7 +285,7 @@ function Node({ n, story, selected, isStart, status, onSelect, onOpen, ...rest }
       transform={`translate(${n.x} ${n.y})`}
       role="button"
       tabIndex={0}
-      aria-label={`Scene ${n.id}${isStart ? ", start" : ""}${status ? `, has ${status}s` : ""}`}
+      aria-label={nodeLabel(n.id, node?.ending ? `Ending: ${node.ending.title}` : first, isStart, status)}
       aria-pressed={selected}
       style={{ cursor: "pointer", outline: "none" }}
       onClick={() => onSelect(n.id)}
@@ -297,11 +301,14 @@ function Node({ n, story, selected, isStart, status, onSelect, onOpen, ...rest }
     >
       <rect width={NODE_W} height={NODE_H} rx={6} style={{ fill: "var(--card)", stroke: ring }} strokeWidth={selected || status === "error" ? 2.5 : 1.2} strokeDasharray={n.orphan ? "3 4" : undefined} />
       <rect width={5} height={NODE_H} rx={2.5} style={{ fill: color }} />
-      <text x={16} y={22} fontSize={12.5} fontWeight={600} style={{ fill: "var(--foreground)" }}>
-        {clip(n.id, 17)}
-      </text>
-      <text x={16} y={42} fontSize={12} style={{ fill: "var(--muted-foreground)" }}>
-        {clip(node?.ending ? `Ending: ${node.ending.title}` : first, 20)}
+      {/* One <text>, with a real space between the two lines: assistive tech and axe read "id preview", matching the aria-label. */}
+      <text>
+        <tspan x={16} y={22} fontSize={12.5} fontWeight={600} style={{ fill: "var(--foreground)" }}>
+          {clip(n.id, 17)}
+        </tspan>{" "}
+        <tspan x={16} y={42} fontSize={12} style={{ fill: "var(--muted-foreground)" }}>
+          {clip(node?.ending ? `Ending: ${node.ending.title}` : first, 20)}
+        </tspan>
       </text>
       {isStart && (
         <g transform={`translate(${NODE_W - 22} 8)`}>
