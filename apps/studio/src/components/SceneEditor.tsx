@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { trackUndoToast } from "../lib/undoToasts";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, MoreHorizontal, Play, Plus, Sparkles, Star, Trash2, X } from "lucide-react";
 import type { Choice, Condition, Effect, Id, Node, Scalar, Story } from "@grimoire/engine";
@@ -177,6 +178,7 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, actions, 
     if (!gone) return;
     patch((n) => ({ ...n, lines: n.lines.filter((_, j) => j !== i) }));
     toast(`Deleted line ${i + 1}.`, {
+      id: trackUndoToast(),
       action: {
         label: "Undo",
         onClick: () => {
@@ -195,6 +197,7 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, actions, 
     // Nothing else may lead to the scene this choice went to; say so, so the new error in Check has an explanation.
     const orphaned = gone.go !== story.meta.start && story.nodes[gone.go] !== undefined && incomingLinks(story, gone.go).length === 1;
     toast(`Deleted choice ${i + 1}.${orphaned ? ` Nothing else leads to “${gone.go}” now.` : ""}`, {
+      id: trackUndoToast(),
       action: {
         label: "Undo",
         onClick: () => {

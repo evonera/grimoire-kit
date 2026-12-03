@@ -36,6 +36,7 @@ import { MOD, cn, fmtBytes } from "../lib/utils";
 import { putProjectIfUnchanged, stashProject } from "../lib/db";
 import type { Project } from "../lib/db";
 import { commit, initHistory, redo, undo } from "../lib/history";
+import { dismissUndoToasts } from "../lib/undoToasts";
 import type { History } from "../lib/history";
 import { exportStory, importStory, storyBytes } from "../lib/io";
 import { slugId } from "../lib/ids";
@@ -159,6 +160,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
     const label = dir === "undo" ? cur.presentLabel : (cur.futureLabels[0] ?? "edit");
     if (dir === "undo" ? cur.past.length === 0 : cur.future.length === 0) return;
     setH((p) => (dir === "undo" ? undo(p) : redo(p)));
+    dismissUndoToasts();
     toast(`${dir === "undo" ? "Undid" : "Redid"}: ${label || "edit"}`, { duration: 2500 });
   }, []);
 
@@ -434,6 +436,18 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
   // ── keyboard ──
   const deleteRef = useRef(() => {});
   deleteRef.current = () => requestDelete(current);
+  // The text field typed in since it last got focus: only there does the browser have its own text undo to do.
+  const editedField = useRef<EventTarget | null>(null);
+  useEffect(() => {
+    const onInput = (e: Event) => void (editedField.current = e.target);
+    const onFocus = () => void (editedField.current = null);
+    document.addEventListener("input", onInput, true);
+    document.addEventListener("focusin", onFocus, true);
+    return () => {
+      document.removeEventListener("input", onInput, true);
+      document.removeEventListener("focusin", onFocus, true);
+    };
+  }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const mod = e.metaKey || e.ctrlKey;
@@ -444,11 +458,13 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
         setJumpOpen(true);
       } else if (mod && e.key.toLowerCase() === "z") {
         // In a text field the browser's own undo handles the typing; story undo is for everything else.
-        if (typing) return;
+        // shortcut: a field not typed in since it got focus has nothing of its own to undo, so the story undo runs there.
+        // After typing in field A and moving to B, Ctrl+Z in B undoes the story step, which includes A's typing.
+        if (typing && editedField.current === e.target) return;
         e.preventDefault();
         stepHistory(e.shiftKey ? "redo" : "undo");
       } else if (mod && e.key.toLowerCase() === "y") {
-        if (typing) return;
+        if (typing && editedField.current === e.target) return;
         e.preventDefault();
         stepHistory("redo");
       } else if (e.key === "Delete" && !typing && !confirmState && !jumpOpen && !inMenu(e.target)) {
