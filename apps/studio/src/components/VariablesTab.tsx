@@ -51,7 +51,9 @@ export function VariablesTab({ story, update }: { story: Story; update: Update }
                 <TableHead>Start value</TableHead>
                 <TableHead>Min</TableHead>
                 <TableHead>Max</TableHead>
-                <TableHead />
+                <TableHead>
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

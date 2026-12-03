@@ -57,3 +57,9 @@ describe("landmarks and names", () => {
     expect(read("../../../packages/ui/src/GrimoirePlayer.tsx")).toContain('<main className="gk-player"');
   });
 });
+
+describe("Variables table header (N3)", () => {
+  it("names the action column for screen readers", () => {
+    expect(read("../src/components/VariablesTab.tsx")).toContain('<span className="sr-only">Actions</span>');
+  });
+});

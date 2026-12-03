@@ -41,10 +41,17 @@ export function AudioManager({ musicSrc, sfxKey, sfxSrc, muted, musicVolume = 1,
     const el = musicEl.current;
     el.muted = muted;
     if (!musicSrc) { el.pause(); setBlocked(false); return; }
-    const url = resolve(musicSrc);
-    if (el.src !== url) el.src = url;
-    if (muted) el.pause();
-    else el.play().then(() => setBlocked(false), (e: unknown) => setBlocked(e instanceof DOMException && e.name === "NotAllowedError"));
+    const start = () => {
+      const url = resolve(musicSrc);
+      if (el.src !== url) el.src = url;
+      if (muted) el.pause();
+      else el.play().then(() => setBlocked(false), (e: unknown) => setBlocked(e instanceof DOMException && e.name === "NotAllowedError"));
+    };
+    // Firefox holds the window load event while a refused-autoplay track sits half-loaded (the tab keeps
+    // its loading spinner), so the first track waits for load.
+    if (document.readyState === "complete") { start(); return; }
+    window.addEventListener("load", start, { once: true });
+    return () => window.removeEventListener("load", start);
   }, [musicSrc, muted]);
 
   // Autoplay was refused: the first gesture of any kind unlocks it.
@@ -67,9 +74,15 @@ export function AudioManager({ musicSrc, sfxKey, sfxSrc, muted, musicVolume = 1,
     const play = shouldPlaySfx(lastSfx.current, sfxKey);
     lastSfx.current = sfxKey;
     if (!play || !sfxSrc || mutedRef.current) return;
-    const el = new Audio(resolve(sfxSrc));
-    el.volume = Math.min(1, Math.max(0, sfxVol.current));
-    el.play().catch(() => { /* locked or missing: sfx are optional */ });
+    const fire = () => {
+      const el = new Audio(resolve(sfxSrc));
+      el.volume = Math.min(1, Math.max(0, sfxVol.current));
+      el.play().catch(() => { /* locked or missing: sfx are optional */ });
+    };
+    // Same Firefox load-event reason as the music above.
+    if (document.readyState === "complete") { fire(); return; }
+    window.addEventListener("load", fire, { once: true });
+    return () => window.removeEventListener("load", fire);
   }, [sfxKey, sfxSrc]);
 
   const sfxVol = useRef(sfxVolume);
