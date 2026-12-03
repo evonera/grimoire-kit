@@ -52,12 +52,20 @@ Each fix round is in the PR's commit list (`git log --oneline`). The code review
 
 ## Hooks
 
-Two hooks, three files. The first two files are the current standalone format (`version: "v1"`, trigger `PostFileSave`):
+Four hooks in the current standalone format (`version: "v1"`). All four call one script, `tools/kiro-hook.mjs`, which reads the event Kiro sends on stdin and appends one JSON line per run to `docs/kiro-evidence/hooks.log` (time, hook, trigger, file or tool, result, exit code). That log is how we can show a hook fired.
 
-- `.kiro/hooks/validate-story.json` runs `pnpm validate` when an `apps/**/story.json` is saved.
-- `.kiro/hooks/engine-tests-on-save.json` runs the engine tests when a file under `packages/engine/src` is saved.
+| # | File | Trigger | Matcher | Does |
+|---|---|---|---|---|
+| 1 | `.kiro/hooks/validate-story.json` | `PostFileSave` | `apps/.+/story\.json$` | runs the story validator |
+| 2 | `.kiro/hooks/engine-tests-on-save.json` | `PostFileSave` | `packages/engine/src/.+\.ts$` | runs the engine tests |
+| 3 | `.kiro/hooks/tests-after-spec-task.json` | `PostTaskExec` | none | runs `pnpm test` after each spec task |
+| 4 | `.kiro/hooks/guard-skeleton-boundary.json` | `PreToolUse` | `write` | blocks (exit 2) a write to `packages/engine/src` or `packages/ui/src` whose new text has a genre word |
 
-The third file, `.kiro/hooks/validate-story.kiro.hook`, is the scaffold's original format of the first hook (same command). The current docs describe `.kiro/hooks/*.json`, but we could not confirm which format the installed Kiro version reads, so we kept both. The hooks are shell commands, not agent prompts, so they spend no credits. We have not seen either hook fire. We only checked that the files are valid JSON and match the documented fields.
+Hook 4 is the steering rule in `skeleton-boundary.md` acting before the write, where `tools/boundary.test.ts` acts after it. Both read the same word list from `tools/genre.mjs`. The guard looks only at the new text of a write, not the text it replaces, so an edit that removes a genre word is allowed. On a block it tells the agent to move the text into the app.
+
+`.kiro/hooks/validate-story.kiro.hook` is the scaffold's original IDE 0.x format of hook 1, now calling the same script. We kept it because we could not confirm which format the installed Kiro version reads. The hooks are shell commands, not agent prompts, so they spend no credits.
+
+`tools/kiro-hook.test.ts` (10 tests) feeds each hook a sample event on stdin and checks the exit code, the block message and the log line. It also checks that every hook file is `v1` and points at a known command. A mutation that turned the block into exit 0 failed 2 of those tests. **Owner to do:** open the repo in Kiro IDE and make hooks 1, 3 and 4 fire (steps in `docs/kiro-evidence/README.md`), then commit `docs/kiro-evidence/hooks.log` and a screenshot. Until then we have not seen any hook fire inside Kiro.
 
 ## Spec-driven development, compared with vibe coding
 
@@ -94,7 +102,7 @@ Context7 and Mobbin were configured as MCP servers in the environment the work r
 - Kiro Web.
 - Kiro IDE and CLI for the code: no transcript or screenshot of either is in the repo.
 - The `story-writer` agent: never run.
-- The two hooks: never seen firing.
+- The four hooks: tested with sample events, never seen firing inside Kiro.
 - The power: never installed.
 - The validator MCP server inside Kiro: tested only as a child process.
 - Context7 and Mobbin: configured, switched off.

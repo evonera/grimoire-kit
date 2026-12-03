@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Guard the skeleton boundary",
+      "description": "Hook 4. Before the agent writes a file, checks writes to packages/engine/src and packages/ui/src. If the new text contains a genre word (hollow, horror, quiz, dungeon, exam, ghost, torch), it exits 2, which blocks the write, and tells the agent to move the text into the app. Same rule as .kiro/steering/skeleton-boundary.md and tools/boundary.test.ts. Logs each check to docs/kiro-evidence/hooks.log.",
+      "trigger": "PreToolUse",
+      "matcher": "write",
+      "action": { "type": "command", "command": "node tools/kiro-hook.mjs guard" },
+      "timeout": 10
+    }
+  ]
+}
