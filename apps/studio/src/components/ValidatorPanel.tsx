@@ -73,12 +73,13 @@ export function ValidatorPanel({ diagnostics, stats, onSelect, guidance = [], co
         role="status"
         data-testid="validator-state"
         data-state={ready ? "ready" : "errors"}
-        className={cn(ready ? "border-success/40 bg-success/10 text-success" : "border-destructive/40 bg-destructive/10 text-destructive")}
+        data-warnings={warnings.length || undefined}
+        className={cn(!ready ? "border-destructive/40 bg-destructive/10 text-destructive" : warnings.length ? "border-warning/40 bg-warning/10 text-warning" : "border-success/40 bg-success/10 text-success")}
       >
-        {ready ? <CheckCircle2 /> : <XCircle />}
+        {!ready ? <XCircle /> : warnings.length ? <AlertTriangle /> : <CheckCircle2 />}
         <AlertTitle>{ready ? "Ready to play" : `${errors.length} error${errors.length > 1 ? "s" : ""} to fix`}</AlertTitle>
         {warnings.length > 0 && " "}
-        {warnings.length > 0 && <AlertDescription>{warnings.length} warning{warnings.length > 1 ? "s" : ""} to look at</AlertDescription>}
+        {warnings.length > 0 && <AlertDescription>{warnings.length} warning{warnings.length > 1 ? "s" : ""} to look at. {compact ? "Show problems lists them." : "They are listed below."}</AlertDescription>}
       </Alert>
       <div className="flex flex-wrap gap-1.5 text-xs">
         <Badge variant="secondary">{stats.nodeCount} scenes</Badge>

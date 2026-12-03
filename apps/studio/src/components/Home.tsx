@@ -275,7 +275,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
           <h2 id="projects-h" tabIndex={-1} className="text-sm font-semibold outline-none">
             Your stories
           </h2>
-          <BackupPanel onRestored={refresh} />
+          <BackupPanel onRestored={refresh} otherError={error} onTry={() => setError("")} />
           {projects === null && (
             <div className="grid gap-2">
               <Skeleton className="h-14 w-full" />

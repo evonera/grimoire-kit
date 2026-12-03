@@ -41,6 +41,7 @@ const { blankStory } = await import("../src/lib/ops.ts");
 const { plainProblem } = await import("../src/lib/problems.ts");
 const { changedElsewhere } = await import("../src/lib/db.ts");
 const { openerOf } = await import("../src/lib/focus.ts");
+const { BackupPanel } = await import("../src/components/BackupPanel.tsx");
 const { planRestore, BACKUP_FORMAT } = await import("../src/lib/backup.ts");
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -120,7 +121,7 @@ describe("B5 and B7: plain problems", () => {
     document.body.append(host);
     root = createRoot(host);
     await act(async () => root!.render(createElement(ValidatorPanel, { diagnostics: validate(s), stats: stats(s), onSelect: () => {} })));
-    expect(document.querySelector('[data-testid="validator-state"]')?.textContent).toBe("Ready to play 1 warning to look at");
+    expect(document.querySelector('[data-testid="validator-state"]')?.textContent).toBe("Ready to play 1 warning to look at. They are listed below.");
     expect(document.querySelector("section")?.textContent).not.toMatch(/W001/);
     expect(document.querySelector('[data-code="W001"]')).not.toBeNull();
   });
@@ -193,5 +194,43 @@ describe("B10: restore without copies", () => {
     const both = planRestore(file, ["a"], () => "new");
     expect(both).toMatchObject({ ok: true, renamed: 1, skipped: 0 });
     expect(both.ok && both.projects.map((p) => p.id)).toEqual(["new", "b"]);
+  });
+});
+
+describe("Undo keeps your place", () => {
+  it("Undo of Add scene goes back to the scene you were on, not to start", async () => {
+    await mount(blankStory());
+    await click([...document.querySelectorAll("button")].find((b) => b.textContent?.startsWith("fork")));
+    const sceneId = () => {
+      const l = [...document.querySelectorAll("label")].find((x) => x.textContent?.includes("Scene id"))!;
+      return (document.getElementById(l.getAttribute("for")!) as HTMLInputElement).value;
+    };
+    expect(sceneId()).toBe("fork");
+    const scene = [...document.querySelectorAll('[role="menubar"] [role="menuitem"]')].find((b) => b.textContent === "Scene") as HTMLElement;
+    await act(async () => scene.focus());
+    await act(async () => void scene.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })));
+    const add = [...document.querySelectorAll('[role="menuitem"]')].find((i) => i.textContent?.includes("Add empty scene")) as HTMLElement;
+    await act(async () => void add.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })));
+    expect(sceneId()).toBe("new_scene");
+    await act(async () => void document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true })));
+    expect(sceneId()).toBe("fork");
+  });
+});
+
+describe("one red message at a time", () => {
+  it("a page import error clears the Restore error", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    const render = (otherError: string) => act(async () => root!.render(createElement(BackupPanel, { onRestored: () => {}, otherError })));
+    await render("");
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const bad = new File(["{not json"], "b.json", { type: "application/json" });
+    Object.defineProperty(input, "files", { value: [bad], configurable: true });
+    await act(async () => void input.dispatchEvent(new Event("change", { bubbles: true })));
+    await act(async () => void (await new Promise((r) => setTimeout(r, 50))));
+    expect(document.querySelector('[role="alert"]')?.textContent).toMatch(/Could not restore|not valid JSON/);
+    await render("That did not work");
+    expect(document.querySelector('[role="alert"]')).toBeNull();
   });
 });

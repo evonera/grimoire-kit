@@ -160,6 +160,34 @@ body { overflow: hidden; }
   mask-image: linear-gradient(to right, black calc(100% - 28px), transparent);
 }
 
+/* Tablet landscape and desktop with a mouse (1024 px and up): controls are at least 36 px high.
+   Placed before the touch block below, so touch screens still get 44 px. */
+@media (min-width: 1024px) and (pointer: fine) {
+  [data-slot="button"],
+  [data-slot="dropdown-menu-trigger"],
+  [data-slot="popover-trigger"],
+  [data-slot="menubar-trigger"],
+  [data-slot="tabs-trigger"],
+  [data-slot="dropdown-menu-item"],
+  [data-slot="menubar-item"],
+  [data-slot="menubar-checkbox-item"],
+  button[data-slot$="-trigger"],
+  [data-slot="select-trigger"],
+  [data-slot="toggle-group-item"],
+  [data-slot="menubar-sub-trigger"],
+  [data-slot="dropdown-menu-sub-trigger"] {
+    min-height: 36px;
+  }
+  /* The menubar and the tab strip grow around their 36 px items. */
+  [data-slot="menubar"] {
+    height: auto;
+    min-height: 42px;
+  }
+  [data-slot="tabs-list"] {
+    height: auto;
+  }
+}
+
 /* Touch and narrow screens: every control is at least 44 px (WCAG 2.5.5, Apple HIG).
    Desktop with a mouse keeps the compact 32-36 px sizes, which pass WCAG 2.5.8 (24 px). */
 @media (pointer: coarse), (max-width: 1023px) {

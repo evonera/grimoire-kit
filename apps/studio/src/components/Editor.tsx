@@ -211,7 +211,12 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
     strip.current?.querySelector('[data-state="active"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [tab, compact]);
 
-  const current = story.nodes[selected] ? selected : (Object.keys(story.nodes)[0] ?? story.meta.start);
+  // Scenes opened before this one. When the open scene disappears (Undo of "add scene"), go back to the last one still there, not to the first.
+  const visited = useRef<Id[]>([]);
+  useEffect(() => {
+    if (visited.current[visited.current.length - 1] !== selected) visited.current = [...visited.current.slice(-19), selected];
+  }, [selected]);
+  const current = story.nodes[selected] ? selected : ([...visited.current].reverse().find((id) => story.nodes[id]) ?? Object.keys(story.nodes)[0] ?? story.meta.start);
 
   // ── validation ──
   const all = useMemo(() => validate(story), [story]);

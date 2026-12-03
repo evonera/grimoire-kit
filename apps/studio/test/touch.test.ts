@@ -18,4 +18,13 @@ describe("touch targets", () => {
     const rule = ui.slice(ui.indexOf(".gk-slot__actions .gk-btn {"));
     expect(rule.slice(0, 80)).toContain("min-height: 44px");
   });
+  it("raises the menubar and tab items to 36 px from 1024 px, before the 44 px touch rule", () => {
+    const i = studio.indexOf("(min-width: 1024px) and (pointer: fine)");
+    expect(i).toBeGreaterThan(-1);
+    expect(i).toBeLessThan(studio.indexOf("@media (pointer: coarse)"));
+    const block = studio.slice(i, studio.indexOf("@media (pointer: coarse)"));
+    expect(block).toContain('[data-slot="menubar-trigger"]');
+    expect(block).toContain('[data-slot="tabs-trigger"]');
+    expect(block).toContain("min-height: 36px");
+  });
 });

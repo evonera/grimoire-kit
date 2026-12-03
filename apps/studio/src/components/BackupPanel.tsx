@@ -50,7 +50,8 @@ export function BackupMenuItem() {
 }
 
 /** Home: back up, restore and the warning. */
-export function BackupPanel({ onRestored }: { onRestored: () => void }) {
+/** `otherError` is the page's import error: when one shows up, this panel's own error goes, so only one red message is on screen. `onTry` tells the page a restore began. */
+export function BackupPanel({ onRestored, otherError = "", onTry }: { onRestored: () => void; otherError?: string; onTry?: () => void }) {
   const file = useRef<HTMLInputElement>(null);
   const [persist, setPersist] = useState<Persist>("asking");
   const [error, setError] = useState("");
@@ -58,10 +59,14 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
   useEffect(() => {
     void requestPersist().then(setPersist);
   }, []);
+  useEffect(() => {
+    if (otherError) setError("");
+  }, [otherError]);
 
   const restore = async (f: File | undefined) => {
     if (!f) return;
     setError("");
+    onTry?.();
     try {
       const r = await restoreBackup(f, skip);
       if (!r.ok) return setError(r.message);
