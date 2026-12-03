@@ -28,3 +28,18 @@ describe("touch targets", () => {
     expect(block).toContain("min-height: 36px");
   });
 });
+
+describe("M1: hit areas", () => {
+  const css = read("../src/index.css");
+  const fine = css.slice(css.indexOf("(min-width: 1024px) and (pointer: fine)"), css.indexOf("@media (pointer: coarse)"));
+  const coarse = css.slice(css.indexOf("@media (pointer: coarse)"));
+  it("fine pointer: switch box 44 x 36, Close at least 36 wide", () => {
+    expect(fine).toMatch(/\[data-slot="switch"\]\[data-size="default"\] \{\s*width: 44px;\s*height: 36px;/);
+    expect(fine).toContain('[data-slot="sheet-close"]');
+    expect(fine).toMatch(/min-width: 36px;\s*min-height: 36px/);
+  });
+  it("touch: switch box 51 x 44, every Close 44", () => {
+    expect(coarse).toMatch(/\[data-slot="switch"\]\[data-size="default"\] \{\s*width: 51px;\s*height: 44px;/);
+    expect(coarse.match(/\[data-slot="sheet-close"\]/g)?.length).toBe(2);
+  });
+});

@@ -186,6 +186,19 @@ body { overflow: hidden; }
   [data-slot="tabs-list"] {
     height: auto;
   }
+  [data-slot="dialog-close"],
+  [data-slot="sheet-close"] {
+    min-width: 36px;
+    min-height: 36px;
+  }
+  /* Switch: the box is 44 x 36, the drawn track stays 40 x 24. A transparent border is the extra hit area,
+     and the background stops at the padding box. */
+  [data-slot="switch"][data-size="default"] {
+    width: 44px;
+    height: 36px;
+    border-width: 6px 2px;
+    background-clip: padding-box;
+  }
 }
 
 /* Touch and narrow screens: every control is at least 44 px (WCAG 2.5.5, Apple HIG).
@@ -213,6 +226,7 @@ body { overflow: hidden; }
   [data-slot="dropdown-menu-sub-trigger"],
   [data-slot="menubar-sub-trigger"],
   [data-slot="dialog-close"],
+  [data-slot="sheet-close"],
   [data-slot="command-item"],
   [data-slot="alert-dialog-action"],
   [data-slot="alert-dialog-cancel"],
@@ -220,15 +234,19 @@ body { overflow: hidden; }
     min-height: 44px;
   }
   [data-slot="dialog-close"],
+  [data-slot="sheet-close"],
   [data-slot="menubar-trigger"],
   [data-slot="popover-trigger"],
   [data-touch-target] {
     min-width: 44px;
   }
   /* iOS-size switches (51 x 31); the label beside each one toggles it too. */
+  /* The box is 51 x 44; a transparent 6.5 px border above and below keeps the drawn track 51 x 31. */
   [data-slot="switch"][data-size="default"] {
     width: 51px;
-    height: 31px;
+    height: 44px;
+    border-width: 6.5px 0;
+    background-clip: padding-box;
   }
   [data-slot="switch"][data-size="default"] [data-slot="switch-thumb"] {
     width: 27px;

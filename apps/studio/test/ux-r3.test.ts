@@ -15,6 +15,7 @@ vi.mock("sonner", () => {
     error: (msg: string) => void toasts.push({ msg }),
     warning: (msg: string) => void toasts.push({ msg }),
     info: (msg: string) => void toasts.push({ msg }),
+    dismiss: () => {},
   });
   return { toast: t };
 });
