@@ -23,8 +23,8 @@ export function blankStory(title = "Untitled story"): Story {
           { text: "Go right", go: "right" },
         ],
       },
-      left: { lines: [{ text: "The left path leads home." }], ending: { title: "Home", kind: "good" } },
-      right: { lines: [{ text: "The right path leads nowhere." }], ending: { title: "Lost", kind: "bad" } },
+      left: { lines: [{ text: "The left path leads home." }], ending: { title: "The way home", kind: "good" } },
+      right: { lines: [{ text: "The right path leads nowhere." }], ending: { title: "Lost in the dark", kind: "bad" } },
     },
   };
 }

@@ -1,5 +1,6 @@
 import { Download, Layers, Map as MapIcon, Plus } from "lucide-react";
 import type { Id, Story } from "@grimoire/engine";
+import { useReturnFocus } from "../lib/focus";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "./ui/command";
 
 /** Ctrl/Cmd+K palette: jump to a scene or run a common action. */
@@ -20,12 +21,13 @@ export function JumpPalette({
   onMap: () => void;
   onExport: () => void;
 }) {
+  const returnFocus = useReturnFocus(open);
   const run = (f: () => void) => () => {
     onOpenChange(false);
     f();
   };
   return (
-    <CommandDialog open={open} onOpenChange={onOpenChange} title="Jump to scene" description="Type to filter scenes and actions.">
+    <CommandDialog open={open} onOpenChange={onOpenChange} title="Jump to scene" description="Type to filter scenes and actions." onCloseAutoFocus={returnFocus}>
       <CommandInput placeholder="Jump to a scene or run an action…" aria-label="Search scenes and actions" />
       <CommandList>
         <CommandEmpty>No scene or action matches.</CommandEmpty>

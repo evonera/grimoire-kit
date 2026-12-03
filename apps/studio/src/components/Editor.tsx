@@ -3,6 +3,7 @@ import { ArrowLeft, BookOpen, Download, FileUp, Film, ImagePlus, ListTree, Map a
 import { toast } from "sonner";
 import { stats as engineStats, validate } from "@grimoire/engine";
 import type { Diagnostic, Id, Story } from "@grimoire/engine";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "./ui/alert-dialog";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { ButtonGroup } from "./ui/button-group";
@@ -32,7 +33,7 @@ import { Separator } from "./ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 import { MOD, cn, fmtBytes } from "../lib/utils";
-import { putProject, stashProject } from "../lib/db";
+import { putProjectIfUnchanged, stashProject } from "../lib/db";
 import type { Project } from "../lib/db";
 import { commit, initHistory, redo, undo } from "../lib/history";
 import type { History } from "../lib/history";
@@ -103,16 +104,7 @@ function useWidth(): number {
   return w;
 }
 
-/**
- * Which scene to open first. Usually the start. In a small story whose start has no
- * choices (the Blank template), open the first scene that does, so the main thing
- * the Studio does is in front of the user at once.
- */
-function firstSceneToShow(story: Story): Id {
-  const ids = Object.keys(story.nodes);
-  if (story.nodes[story.meta.start]?.choices || ids.length > 8) return story.meta.start;
-  return ids.find((id) => story.nodes[id]?.choices) ?? story.meta.start;
-}
+const saveText = (s: "saved" | "saving" | "conflict", long: boolean): string => (s === "saved" ? "Saved in this browser" : s === "saving" ? "Saving…" : long ? "Not saved: this story changed in another tab" : "Not saved");
 
 function IconTip({ label, shortcut, children }: { label: string; shortcut?: string; children: React.ReactNode }) {
   return (
@@ -170,7 +162,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
     toast(`${dir === "undo" ? "Undid" : "Redid"}: ${label || "edit"}`, { duration: 2500 });
   }, []);
 
-  const [selected, setSelected] = useState<Id>(() => firstSceneToShow(story));
+  const [selected, setSelected] = useState<Id>(() => story.meta.start);
   const [tab, setTab] = useState("scene");
   // Phones and small tablets: one pane at a time (scenes, write, play, check).
   const [pane, setPane] = useState<"scenes" | "write" | "play" | "check">("write");
@@ -192,7 +184,13 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
   const [snd, setSnd] = useState<{ kind: "music" | "sfx" } | null>(null);
   const [improveOpen, setImproveOpen] = useState(false);
   const { openSettings, client: ai } = useAi();
-  const [saved, setSaved] = useState<"saved" | "saving">("saved");
+  const [saved, setSaved] = useState<"saved" | "saving" | "conflict">("saved");
+  // Set when another tab saved this story after this tab read it. Saving stops until the user chooses.
+  const [conflict, setConflict] = useState<Project | "deleted" | null>(null);
+  const conflictRef = useRef(false);
+  conflictRef.current = conflict !== null;
+  // `updatedAt` of the copy this tab last read or wrote. Saves are refused when the stored copy is newer.
+  const baseAt = useRef(project.updatedAt);
   const width = useWidth();
   const compact = width < MIN_WIDTH;
   const hide = hiddenChrome(useHeight(), useFieldFocus());
@@ -213,7 +211,12 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
     strip.current?.querySelector('[data-state="active"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [tab, compact]);
 
-  const current = story.nodes[selected] ? selected : (Object.keys(story.nodes)[0] ?? story.meta.start);
+  // Scenes opened before this one. When the open scene disappears (Undo of "add scene"), go back to the last one still there, not to the first.
+  const visited = useRef<Id[]>([]);
+  useEffect(() => {
+    if (visited.current[visited.current.length - 1] !== selected) visited.current = [...visited.current.slice(-19), selected];
+  }, [selected]);
+  const current = story.nodes[selected] ? selected : ([...visited.current].reverse().find((id) => story.nodes[id]) ?? Object.keys(story.nodes)[0] ?? story.meta.start);
 
   // ── validation ──
   const all = useMemo(() => validate(story), [story]);
@@ -237,9 +240,28 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
   const lastSaved = useRef({ story: project.story, assetMeta: project.assetMeta ?? {} });
   const latest = useRef({ story, assetMeta });
   latest.current = { story, assetMeta };
-  const saveNow = useCallback(() => {
-    lastSaved.current = { story: latest.current.story, assetMeta: latest.current.assetMeta };
-    return putProject({ id: project.id, story: latest.current.story, updatedAt: Date.now(), assetMeta: latest.current.assetMeta, ...(project.aiDrafted ? { aiDrafted: project.aiDrafted } : {}) });
+  // Saves run one after another, so each one's check uses the time the previous one really wrote.
+  const chain = useRef<Promise<unknown> | null>(null);
+  const doSave = async (force: boolean): Promise<boolean> => {
+    const snap = latest.current;
+    const base = baseAt.current;
+    const at = Math.max(Date.now(), base + 1);
+    const r = await putProjectIfUnchanged({ id: project.id, story: snap.story, updatedAt: at, assetMeta: snap.assetMeta, ...(project.aiDrafted ? { aiDrafted: project.aiDrafted } : {}) }, force ? Infinity : base);
+    if (!r.ok) {
+      setConflict(r.stored ?? "deleted");
+      return false;
+    }
+    baseAt.current = at;
+    lastSaved.current = { story: snap.story, assetMeta: snap.assetMeta };
+    return true;
+  };
+  /** Resolves true when written, false when another tab saved a newer copy or deleted the story (then `conflict` is set). */
+  const saveNow = useCallback((force = false): Promise<boolean> => {
+    // Start at once when idle: a write begun in `pagehide` must open its transaction before the page goes.
+    const p = chain.current ? chain.current.then(() => doSave(force), () => doSave(force)) : doSave(force);
+    const tracked: Promise<unknown> = p.then(() => {}, () => {}).then(() => { if (chain.current === tracked) chain.current = null; });
+    chain.current = tracked;
+    return p;
   }, [project.id]);
   useEffect(() => {
     if (first.current) {
@@ -249,7 +271,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
     setSaved("saving");
     const t = setTimeout(() => {
       saveNow().then(
-        () => setSaved("saved"),
+        (ok) => setSaved(ok ? "saved" : "conflict"),
         () => toast.error("Could not save to this browser (storage may be full or blocked)."),
       );
     }, 500);
@@ -257,9 +279,10 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
   }, [story, assetMeta, saveNow]);
   useEffect(() => {
     const flush = () => {
+      if (conflictRef.current) return;
       if (latest.current.story === lastSaved.current.story && latest.current.assetMeta === lastSaved.current.assetMeta) return;
-      stashProject({ id: project.id, story: latest.current.story, updatedAt: Date.now(), assetMeta: latest.current.assetMeta, ...(project.aiDrafted ? { aiDrafted: project.aiDrafted } : {}) });
-      void saveNow();
+      stashProject({ id: project.id, story: latest.current.story, updatedAt: Date.now(), assetMeta: latest.current.assetMeta, ...(project.aiDrafted ? { aiDrafted: project.aiDrafted } : {}) }, baseAt.current);
+      void saveNow().catch(() => {});
     };
     const onVisibility = () => document.visibilityState === "hidden" && flush();
     window.addEventListener("pagehide", flush);
@@ -312,7 +335,12 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
     setPane("play");
   };
   // Scene actions live here so the menubar, the scene panel and the Delete key share one path.
-  const setStart = (id: Id) => update((s) => moveNodeStart(s, id), undefined, `set ${id} as start`);
+  const setStart = (id: Id) => {
+    update((s) => moveNodeStart(s, id), undefined, `set ${id} as start`);
+    const n = story.nodes[id];
+    if (n?.choices || n?.next) toast.success(`“${id}” is now the first scene.`);
+    else toast.warning(`“${id}” is now the first scene, but it has no choice or next scene, so the story ends there.`);
+  };
   const requestDelete = (id: Id) => {
     const links = incomingLinks(story, id);
     setConfirm({
@@ -434,8 +462,33 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
   }, [confirmState, jumpOpen, stepHistory]);
 
   const leave = () => {
-    // Flush the debounce so nothing typed in the last half second is lost.
-    void saveNow().finally(onHome);
+    // Flush the debounce so nothing typed in the last half second is lost. Stay when another tab's newer copy would be lost.
+    if (latest.current.story === lastSaved.current.story && latest.current.assetMeta === lastSaved.current.assetMeta) return onHome();
+    void saveNow().then((ok) => { if (ok) onHome(); else setSaved("conflict"); }, onHome);
+  };
+  const loadNewer = () => {
+    if (!conflict) return;
+    if (conflict === "deleted") return onHome();
+    baseAt.current = conflict.updatedAt;
+    first.current = true; // the story swap below is not an edit: do not save it back
+    lastSaved.current = { story: conflict.story, assetMeta: conflict.assetMeta ?? {} };
+    setH(initHistory(conflict.story));
+    setAssetMeta(conflict.assetMeta ?? {});
+    setPinned(null);
+    setPlayKey((k) => k + 1);
+    setConflict(null);
+    setSaved("saved");
+    toast.success("Loaded the newer copy from the other tab.");
+  };
+  const keepMine = () => {
+    if (!conflict) return;
+    if (conflict !== "deleted") baseAt.current = conflict.updatedAt;
+    setConflict(null);
+    setSaved("saving");
+    saveNow(true).then(
+      () => { setSaved("saved"); toast.success("Saved your version. The other tab's changes to this story were replaced."); },
+      () => toast.error("Could not save to this browser (storage may be full or blocked)."),
+    );
   };
 
   const centre = (
@@ -601,6 +654,23 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
         </DialogContent>
       </Dialog>
       <Confirm state={confirmState} onClose={() => setConfirm(null)} />
+      {/* No Escape and no outside click: the user picks a side, so nothing is lost by accident. */}
+      <AlertDialog open={conflict !== null}>
+        <AlertDialogContent data-testid="conflict-dialog" onEscapeKeyDown={(e) => e.preventDefault()}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{conflict === "deleted" ? "This story was deleted in another tab" : "This story changed in another tab"}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {conflict === "deleted"
+                ? "Your latest edits in this tab are not saved. Keep your version to save the story again, or go back to your projects and let it go."
+                : "Another tab saved this story after you opened it here. Your latest edits in this tab are not saved yet. Load the newer copy and these edits are dropped, or keep yours and the other tab's changes are replaced."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={keepMine}>Keep my version</AlertDialogCancel>
+            <AlertDialogAction onClick={loadNewer}>{conflict === "deleted" ? "Back to projects" : "Load the newer copy"}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 
@@ -637,9 +707,9 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
           </Button>
           <Input aria-label="Story title" title={story.meta.title} className="h-9 min-w-0 flex-1 text-ellipsis font-semibold" maxLength={LIMITS.name} value={story.meta.title} onChange={(e) => update((s) => ({ ...s, meta: { ...s.meta, title: e.target.value } }), "title")} />
           <span role="status" data-testid="save-state" className="sr-only">
-            {saved === "saved" ? "Saved in this browser" : "Saving…"}
+            {saveText(saved, true)}
           </span>
-          <span aria-hidden className={cn("size-2 shrink-0 rounded-full", saved === "saved" ? "bg-success" : "animate-pulse bg-warning")} title={saved === "saved" ? "Saved in this browser" : "Saving…"} />
+          <span aria-hidden className={cn("size-2 shrink-0 rounded-full", saved === "saved" ? "bg-success" : saved === "conflict" ? "bg-destructive" : "animate-pulse bg-warning")} title={saveText(saved, true)} />
           {/* Under 360 px Undo and Redo move into the menu so the title keeps room. */}
           <Button variant="ghost" size="icon" className="max-[359px]:hidden" aria-label="Undo" disabled={h.past.length === 0} onClick={() => stepHistory("undo")}>
             <Undo2 />
@@ -759,13 +829,13 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
           onChange={(e) => update((s) => ({ ...s, meta: { ...s.meta, title: e.target.value } }), "title")}
         />
         <span role="status" data-testid="save-state" className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
-          <span className={cn("size-1.5 rounded-full", saved === "saved" ? "bg-success" : "animate-pulse bg-warning")} />
+          <span className={cn("size-1.5 rounded-full", saved === "saved" ? "bg-success" : saved === "conflict" ? "bg-destructive" : "animate-pulse bg-warning")} />
           {saved === "saved" ? (
             <span>
               Saved<span className="hidden xl:inline"> in this browser</span>
             </span>
           ) : (
-            "Saving…"
+            saveText(saved, false)
           )}
         </span>
         <input ref={fileInput} type="file" tabIndex={-1} accept=".json,application/json" className="sr-only" aria-label="Import story.json" onChange={(e) => { void doImport(e.target.files?.[0]); e.target.value = ""; }} />

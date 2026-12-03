@@ -14,7 +14,7 @@ import { Input } from "./ui/input";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "./ui/item";
 import { Separator } from "./ui/separator";
 import { Skeleton } from "./ui/skeleton";
-import { deleteProject, listProjects, newProjectId, putProject } from "../lib/db";
+import { deleteProject, getProject, listProjects, newProjectId, putProject } from "../lib/db";
 import type { Project } from "../lib/db";
 import { checkStored, importStory } from "../lib/io";
 import { LIMITS } from "../lib/limits";
@@ -38,6 +38,14 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
   const [renaming, setRenaming] = useState<Project | null>(null);
   const [name, setName] = useState("");
   const file = useRef<HTMLInputElement>(null);
+  const errorBox = useRef<HTMLDivElement>(null);
+  // The import button can be far down the page: bring the message into view, move focus to it and toast it.
+  useEffect(() => {
+    if (!error) return;
+    errorBox.current?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+    errorBox.current?.focus({ preventScroll: true });
+    toast.error(error);
+  }, [error]);
 
   const refresh = useCallback(() => {
     listProjects().then((list) => setProjects(list.map((p) => { const c = checkStored(p.story); return c.ok ? p : { ...p, broken: c.message }; })), () => {
@@ -177,11 +185,13 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
         </header>
 
         {error && (
-          <Alert variant="destructive" role="alert">
-            <AlertCircle />
-            <AlertTitle>That did not work</AlertTitle>
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
+          <div ref={errorBox} tabIndex={-1} className="rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring" data-testid="home-error">
+            <Alert variant="destructive" role="alert">
+              <AlertCircle />
+              <AlertTitle>That did not work</AlertTitle>
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          </div>
         )}
 
         <Card size="sm" className="flex-col items-start gap-3 px-4 ring-primary/30 sm:flex-row sm:items-center sm:gap-4">
@@ -265,7 +275,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
           <h2 id="projects-h" tabIndex={-1} className="text-sm font-semibold outline-none">
             Your stories
           </h2>
-          <BackupPanel onRestored={refresh} />
+          <BackupPanel onRestored={refresh} otherError={error} onTry={() => setError("")} />
           {projects === null && (
             <div className="grid gap-2">
               <Skeleton className="h-14 w-full" />
@@ -303,7 +313,7 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
                   </ItemDescription>
                 </ItemContent>
                 <ItemActions>
-                  <Button variant="outline" disabled={!!p.broken} onClick={() => onOpen(p)} aria-label={`Open ${p.story?.meta?.title ?? "story"}`}>
+                  <Button variant="outline" disabled={!!p.broken} onClick={() => onOpen(p)} aria-label={`Open ${p.story?.meta?.title ?? "story"}${p.broken ? "" : `, edited ${editedAt(p.updatedAt)}`}`}>
                     Open
                   </Button>
                   <DropdownMenu>
@@ -369,8 +379,15 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
               disabled={name.trim() === ""}
               onClick={async () => {
                 if (!renaming) return;
-                await putProject({ ...renaming, story: { ...renaming.story, meta: { ...renaming.story.meta, title: name.trim() } }, updatedAt: Date.now() });
+                // Rename the stored copy, not the list on screen: another tab may have saved edits since this list was read.
+                const cur = await getProject(renaming.id);
                 setRenaming(null);
+                if (!cur) {
+                  refresh();
+                  return void toast.error("This story was deleted in another tab, so it was not renamed.");
+                }
+                // A newer updatedAt also tells an editor open in another tab that this story changed.
+                await putProject({ ...cur, story: { ...cur.story, meta: { ...cur.story.meta, title: name.trim() } }, updatedAt: Math.max(Date.now(), cur.updatedAt + 1) });
                 refresh();
                 toast.success(`Renamed to “${name.trim()}”.`);
               }}

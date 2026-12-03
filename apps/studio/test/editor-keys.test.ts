@@ -14,7 +14,7 @@ vi.mock("../src/components/ai/AiContext.tsx", () => {
   };
   return { useAi: () => ({ openSettings: () => {}, client, tick: 0 }), AiProvider: ({ children }: { children: unknown }) => children };
 });
-vi.mock("../src/lib/db.ts", () => ({ putProject: () => Promise.resolve(), stashProject: () => {} }));
+vi.mock("../src/lib/db.ts", () => ({ putProject: () => Promise.resolve(), putProjectIfUnchanged: () => Promise.resolve({ ok: true }), stashProject: () => {} }));
 
 const { Editor } = await import("../src/components/Editor.tsx");
 const { TEMPLATES } = await import("../src/templates/index.ts");

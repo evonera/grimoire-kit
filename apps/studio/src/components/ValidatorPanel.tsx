@@ -7,6 +7,7 @@ import { Button } from "./ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "./ui/sheet";
 import { ScrollArea } from "./ui/scroll-area";
 import { cn } from "../lib/utils";
+import { plainProblem } from "../lib/problems";
 
 /**
  * Status, stats and the list of problems. `compact` (narrow windows) keeps the status and stats
@@ -40,22 +41,20 @@ export function ValidatorPanel({ diagnostics, stats, onSelect, guidance = [], co
         )}
         <ul className="grid gap-0.5 pr-3">
           {[...errors, ...warnings].map((d, i) => {
+            const plain = plainProblem(d);
             const body = (
               <>
                 {d.severity === "error" ? <XCircle className="mt-0.5 size-4 shrink-0 text-destructive" /> : <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />}
                 <span className="min-w-0 text-left">
-                  <span className="block text-xs text-muted-foreground">
-                    {d.code}
-                    {d.nodeId ? ` · ${d.nodeId}` : ""}
-                  </span>
-                  <span className="block text-sm">{d.message}</span>
+                  {d.nodeId && <span className="block text-xs text-muted-foreground">{d.nodeId}</span>}
+                  <span className="block text-sm">{plain}</span>
                 </span>
               </>
             );
             return (
-              <li key={i}>
+              <li key={i} data-code={d.code}>
                 {d.nodeId ? (
-                  <button type="button" className="flex w-full gap-2 rounded-md px-2 py-1.5 hover:bg-accent" onClick={() => pick(d.nodeId as Id)} aria-label={`${d.severity} ${d.code} in ${d.nodeId}: ${d.message}`}>
+                  <button type="button" className="flex w-full gap-2 rounded-md px-2 py-1.5 hover:bg-accent" onClick={() => pick(d.nodeId as Id)} aria-label={`${d.severity} in ${d.nodeId}: ${plain}`}>
                     {body}
                   </button>
                 ) : (
@@ -74,11 +73,13 @@ export function ValidatorPanel({ diagnostics, stats, onSelect, guidance = [], co
         role="status"
         data-testid="validator-state"
         data-state={ready ? "ready" : "errors"}
-        className={cn(ready ? "border-success/40 bg-success/10 text-success" : "border-destructive/40 bg-destructive/10 text-destructive")}
+        data-warnings={warnings.length || undefined}
+        className={cn(!ready ? "border-destructive/40 bg-destructive/10 text-destructive" : warnings.length ? "border-warning/40 bg-warning/10 text-warning" : "border-success/40 bg-success/10 text-success")}
       >
-        {ready ? <CheckCircle2 /> : <XCircle />}
+        {!ready ? <XCircle /> : warnings.length ? <AlertTriangle /> : <CheckCircle2 />}
         <AlertTitle>{ready ? "Ready to play" : `${errors.length} error${errors.length > 1 ? "s" : ""} to fix`}</AlertTitle>
-        {warnings.length > 0 && <AlertDescription>{warnings.length} warning{warnings.length > 1 ? "s" : ""} to look at</AlertDescription>}
+        {warnings.length > 0 && " "}
+        {warnings.length > 0 && <AlertDescription>{warnings.length} warning{warnings.length > 1 ? "s" : ""} to look at. {compact ? "Show problems lists them." : "They are listed below."}</AlertDescription>}
       </Alert>
       <div className="flex flex-wrap gap-1.5 text-xs">
         <Badge variant="secondary">{stats.nodeCount} scenes</Badge>
