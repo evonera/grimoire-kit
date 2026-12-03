@@ -160,11 +160,11 @@ export function starterStory(name) {
       },
       left: {
         lines: [{ text: "The left path leads home." }],
-        ending: { title: "Home", kind: "good" },
+        ending: { title: "The way home", kind: "good" },
       },
       right: {
         lines: [{ text: "The right path leads nowhere." }],
-        ending: { title: "Lost", kind: "bad" },
+        ending: { title: "Lost in the dark", kind: "bad" },
       },
     },
   });

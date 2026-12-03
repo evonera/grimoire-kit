@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Download, TriangleAlert, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "./ui/button";
+import { Label } from "./ui/label";
+import { Switch } from "./ui/switch";
 import { MenubarItem } from "./ui/menubar";
 import { BACKUP_WARN, downloadBackup, requestPersist, restoreBackup, sizeLabel } from "../lib/backup";
 
@@ -52,6 +54,7 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
   const file = useRef<HTMLInputElement>(null);
   const [persist, setPersist] = useState<Persist>("asking");
   const [error, setError] = useState("");
+  const [skip, setSkip] = useState(false);
   useEffect(() => {
     void requestPersist().then(setPersist);
   }, []);
@@ -60,9 +63,10 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
     if (!f) return;
     setError("");
     try {
-      const r = await restoreBackup(f);
+      const r = await restoreBackup(f, skip);
       if (!r.ok) return setError(r.message);
-      toast.success(`Restored ${r.added} ${r.added === 1 ? "story" : "stories"}.${r.renamed ? ` ${r.renamed} had the same id as one here, so both are kept.` : ""}`);
+      if (r.added === 0 && r.skipped) return void toast.info(`Nothing new to restore: you already have all ${r.skipped}.`);
+      toast.success(`Restored ${r.added} ${r.added === 1 ? "story" : "stories"}.${r.renamed ? ` ${r.renamed} had the same id as one here, so both are kept.` : ""}${r.skipped ? ` Skipped ${r.skipped} you already have.` : ""}`);
       onRestored();
     } catch {
       setError("Could not restore. This browser may be blocking local storage.");
@@ -78,6 +82,12 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
         <Button variant="outline" size="sm" onClick={() => file.current?.click()}>
           <Upload /> Restore from backup…
         </Button>
+        <div className="flex items-center gap-2">
+          <Switch id="restore-skip" checked={skip} onCheckedChange={setSkip} />
+          <Label htmlFor="restore-skip" className="text-xs text-muted-foreground">
+            Skip the ones I already have
+          </Label>
+        </div>
         <input ref={file} type="file" tabIndex={-1} accept=".json,application/json" className="sr-only" aria-label="Restore from backup file" onChange={(e) => { void restore(e.target.files?.[0]); e.target.value = ""; }} />
       </div>
       {error && (

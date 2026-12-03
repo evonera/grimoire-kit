@@ -3,6 +3,7 @@ import { AlertCircle, CheckCircle2, KeyRound, Loader2, Sparkles, Wrench } from "
 import type { Story } from "@grimoire/engine";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 import { Button } from "../ui/button";
+import { useReturnFocus } from "../../lib/focus";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
@@ -33,6 +34,7 @@ function progressLine(p: Progress): string {
 /** "Draft with AI": idea in, a checked story out as a NEW project. */
 export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; onOpenChange: (o: boolean) => void; onCreate: (s: Story, aiDrafted: string) => void }) {
   const { client, openSettings } = useAi();
+  const returnFocus = useReturnFocus(open);
   const [idea, setIdea] = useState<Idea>({ idea: "", genre: "mystery", setting: "", length: "short", scenes: 8, endings: 3, quizQuestions: 0 });
   const [quiz, setQuiz] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -101,7 +103,7 @@ export function DraftDialog({ open, onOpenChange, onCreate }: { open: boolean; o
 
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-xl" onCloseAutoFocus={returnFocus}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Sparkles className="size-4 text-primary" /> Draft a story with AI

@@ -59,6 +59,32 @@ export const listProjects = async (): Promise<Project[]> => {
 };
 export const getProject = (id: string): Promise<Project | undefined> => run<Project | undefined>("readonly", (s) => s.get(id));
 export const putProject = (p: Project): Promise<IDBValidKey> => run("readwrite", (s) => s.put(p));
+export type SaveResult = { ok: true } | { ok: false; stored: Project };
+
+/** Is the stored copy newer than the one this tab last read or wrote? Then another tab changed it. */
+export const changedElsewhere = (stored: Project | undefined, baseAt: number): stored is Project => !!stored && stored.updatedAt > baseAt;
+
+/**
+ * Save only when no other tab has saved since `baseAt`. The check and the write share one
+ * transaction, so two tabs cannot both pass it. Otherwise nothing is written and the newer copy is returned.
+ */
+export function putProjectIfUnchanged(p: Project, baseAt: number): Promise<SaveResult> {
+  const go = (db: IDBDatabase) =>
+    new Promise<SaveResult>((resolve, reject) => {
+      const tx = db.transaction(STORE, "readwrite");
+      const store = tx.objectStore(STORE);
+      let result: SaveResult = { ok: true };
+      store.get(p.id).onsuccess = (e) => {
+        const cur = (e.target as IDBRequest<Project | undefined>).result;
+        if (changedElsewhere(cur, baseAt)) result = { ok: false, stored: cur };
+        else store.put(p);
+      };
+      tx.oncomplete = () => resolve(result);
+      tx.onerror = tx.onabort = () => reject(tx.error);
+    });
+  // Like `run`: start the transaction now when the connection is ready (a write in `pagehide` needs that).
+  return conn ? go(conn) : open().then(go);
+}
 export const deleteProject = (id: string): Promise<undefined> => run<undefined>("readwrite", (s) => s.delete(id));
 
 export const newProjectId = (): string => crypto.randomUUID();
@@ -70,9 +96,9 @@ export const newProjectId = (): string => crypto.randomUUID();
 // shortcut: localStorage holds about 5 MB, so a very large project may not fit; the IndexedDB write is still tried.
 const STASH = "grimoire-studio:unsaved:";
 
-export function stashProject(p: Project): void {
+export function stashProject(p: Project, baseAt: number): void {
   try {
-    localStorage.setItem(STASH + p.id, JSON.stringify(p));
+    localStorage.setItem(STASH + p.id, JSON.stringify({ ...p, baseAt }));
   } catch {
     /* full or blocked: the IndexedDB write is the fallback */
   }
@@ -87,11 +113,15 @@ async function applyStashes(): Promise<void> {
   }
   for (const k of keys) {
     try {
-      const p = JSON.parse(localStorage.getItem(k) ?? "null") as Project | null;
+      const p = JSON.parse(localStorage.getItem(k) ?? "null") as (Project & { baseAt?: number }) | null;
       if (p && typeof p.id === "string" && typeof p.updatedAt === "number") {
         const stored = await getProject(p.id);
-        // Only replace a project that still exists, and only with something newer.
-        if (stored && stored.updatedAt < p.updatedAt) await putProject(p);
+        // Only replace a project that still exists, and only with something newer that no other tab has saved over since.
+        // shortcut: a stash from a stale tab is dropped, so its last half second of typing is lost; upgrade to a merge if that matters.
+        if (stored && stored.updatedAt < p.updatedAt && !changedElsewhere(stored, p.baseAt ?? stored.updatedAt)) {
+          const { baseAt: _b, ...clean } = p;
+          await putProject(clean);
+        }
       }
     } catch {
       /* unreadable stash: drop it */

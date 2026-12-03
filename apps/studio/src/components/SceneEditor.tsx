@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, MoreHorizontal, Play, Plus, Sparkles, Star, Trash2, X } from "lucide-react";
 import type { Choice, Condition, Effect, Id, Node, Scalar, Story } from "@grimoire/engine";
@@ -19,7 +19,7 @@ import type { Update } from "./kit";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
 import { LIMITS } from "../lib/limits";
 import { slugId } from "../lib/ids";
-import { addNode, declareMissing, defaultVar, exitTypeOf, renameNode, setExit, updateNode } from "../lib/ops";
+import { addNode, declareMissing, defaultVar, exitTypeOf, incomingLinks, renameNode, setExit, updateNode } from "../lib/ops";
 import type { ExitType } from "../lib/ops";
 import { hasGuidance } from "../lib/guidance";
 
@@ -122,6 +122,7 @@ function ConditionRow({ story, c, onChange, onRemove, n }: { story: Story; c: Co
 export function SceneEditor({ story, id, update, onSelect, onPlayFrom, actions, onGenerateBackdrop, onSnippet }: Props) {
   const [naming, setNaming] = useState<{ apply: (id: Id) => void } | null>(null);
   const [newName, setNewName] = useState("new_scene");
+  const hintId = useId();
   const node = story.nodes[id];
   if (!node) return <Empty>Pick a scene on the left, or add one.</Empty>;
   const ids = Object.keys(story.nodes);
@@ -167,6 +168,41 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, actions, 
       return Object.keys(scene).length ? { ...rest, scene } : rest;
     });
   const toggleFx = (name: string) => setScene({ fx: fx.includes(name) ? fx.filter((x) => x !== name) : [...fx, name] });
+
+  // After a delete the clicked button is gone: put focus on the nearest field left, once React has drawn it.
+  const focusField = (label: string) => setTimeout(() => document.querySelector<HTMLElement>(`[aria-label="${label}"]`)?.focus(), 60);
+  const deleteLine = (i: number) => {
+    const gone = node.lines[i];
+    if (!gone) return;
+    patch((n) => ({ ...n, lines: n.lines.filter((_, j) => j !== i) }));
+    toast(`Deleted line ${i + 1}.`, {
+      action: {
+        label: "Undo",
+        onClick: () => {
+          patch((n) => ({ ...n, lines: [...n.lines.slice(0, i), gone, ...n.lines.slice(i)] }));
+          focusField(`Line ${i + 1} text`);
+        },
+      },
+    });
+    focusField(`Line ${Math.min(i, node.lines.length - 2) + 1} text`);
+  };
+  const deleteChoice = (i: number) => {
+    const gone = node.choices?.[i];
+    if (!gone) return;
+    patch((n) => ({ ...n, choices: n.choices?.filter((_, j) => j !== i) }));
+    // Nothing else may lead to the scene this choice went to; say so, so the new error in Check has an explanation.
+    const orphaned = gone.go !== story.meta.start && story.nodes[gone.go] !== undefined && incomingLinks(story, gone.go).length === 1;
+    toast(`Deleted choice ${i + 1}.${orphaned ? ` Nothing else leads to “${gone.go}” now.` : ""}`, {
+      action: {
+        label: "Undo",
+        onClick: () => {
+          patch((n) => ({ ...n, choices: [...(n.choices ?? []).slice(0, i), gone, ...(n.choices ?? []).slice(i)] }));
+          focusField(`Choice ${i + 1} text`);
+        },
+      },
+    });
+    focusField(`Choice ${Math.min(i, (node.choices?.length ?? 1) - 2) + 1} text`);
+  };
 
   const musicKeys = Object.keys(story.assets?.music ?? {});
   const sfxKeys = Object.keys(story.assets?.sfx ?? {});
@@ -265,7 +301,7 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, actions, 
                 <Button variant="ghost" size="icon" aria-label={`Move line ${i + 1} down`} disabled={i === node.lines.length - 1} onClick={() => patch((n) => ({ ...n, lines: swap(n.lines, i, i + 1) }))}>
                   <ArrowDown />
                 </Button>
-                <Button variant="ghost" size="icon" aria-label={`Delete line ${i + 1}`} disabled={node.lines.length === 1} onClick={() => patch((n) => ({ ...n, lines: n.lines.filter((_, j) => j !== i) }))}>
+                <Button variant="ghost" size="icon" aria-label={`Delete line ${i + 1}`} disabled={node.lines.length === 1} aria-describedby={node.lines.length === 1 ? `${hintId}-line` : undefined} onClick={() => deleteLine(i)}>
                   <Trash2 />
                 </Button>
               </div>
@@ -273,6 +309,11 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, actions, 
           </div>
         ))}
         <p className="text-xs text-muted-foreground">Tip: write {"{variable}"} in a line to show a variable's value.</p>
+        {node.lines.length === 1 && (
+          <p id={`${hintId}-line`} className="text-xs text-muted-foreground">
+            A scene needs at least one line, so Delete line is off. Add another line first.
+          </p>
+        )}
       </Section>
 
       <Section title="Look and sound">
@@ -381,7 +422,7 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, actions, 
                       </div>
                     </div>
                     <TargetSelect label={`${n} target`} story={story} value={c.go} onChange={(v) => setChoice(i, (x) => ({ ...x, go: v }))} onNew={askForScene} />
-                    <Button variant="ghost" size="icon" aria-label={`Delete ${n}`} disabled={(node.choices?.length ?? 0) <= 1} onClick={() => patch((nn) => ({ ...nn, choices: nn.choices?.filter((_, j) => j !== i) }))}>
+                    <Button variant="ghost" size="icon" aria-label={`Delete ${n}`} disabled={(node.choices?.length ?? 0) <= 1} aria-describedby={(node.choices?.length ?? 0) <= 1 ? `${hintId}-choice` : undefined} onClick={() => deleteChoice(i)}>
                       <Trash2 />
                     </Button>
                   </div>
@@ -445,6 +486,11 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, actions, 
                 <Plus /> Add choice
               </Button>
             </div>
+            {(node.choices?.length ?? 0) <= 1 && (
+              <p id={`${hintId}-choice`} className="text-xs text-muted-foreground">
+                A scene where the player chooses needs at least one choice, so Delete choice is off. To remove the last one, pick another exit above.
+              </p>
+            )}
           </div>
         )}
       </Section>

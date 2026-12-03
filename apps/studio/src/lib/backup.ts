@@ -33,7 +33,7 @@ export function backupBlob(projects: Project[], now: number = Date.now()): Blob 
 }
 
 export type RestorePlan =
-  | { ok: true; projects: Project[]; renamed: number }
+  | { ok: true; projects: Project[]; renamed: number; skipped: number }
   | { ok: false; message: string };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -42,9 +42,10 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object
  * Check a backup file and decide what to store. Every project goes through
  * checkStored (the same rules as an import, including asset URLs). One bad
  * project refuses the whole file, so a half-restored set never happens.
- * A project whose id is already used (here or in the file) is kept under a new id.
+ * A project whose id is already used (here or in the file) is kept under a new id,
+ * or, with `skipExisting`, a project whose id is already stored here is left out.
  */
-export function planRestore(text: string, existingIds: Iterable<string>, newId: () => string, origin?: string): RestorePlan {
+export function planRestore(text: string, existingIds: Iterable<string>, newId: () => string, origin?: string, skipExisting = false): RestorePlan {
   if (text.length > BACKUP_MAX) return { ok: false, message: `This file is ${(text.length / 1024 / 1024).toFixed(0)} MB. The Studio restores backups up to ${BACKUP_MAX / 1024 / 1024} MB.` };
   let raw: unknown;
   try {
@@ -56,9 +57,11 @@ export function planRestore(text: string, existingIds: Iterable<string>, newId: 
   if (raw.version !== BACKUP_VERSION) return { ok: false, message: `This backup is version ${String(raw.version)}. This Studio reads version ${BACKUP_VERSION}.` };
   if (!Array.isArray(raw.projects)) return { ok: false, message: "This backup has no list of projects." };
 
-  const taken = new Set(existingIds);
+  const here = new Set(existingIds);
+  const taken = new Set(here);
   const out: Project[] = [];
   let renamed = 0;
+  let skipped = 0;
   for (const [i, item] of raw.projects.entries()) {
     const label = `Project ${i + 1}`;
     if (!isObj(item) || typeof item.id !== "string" || item.id === "" || item.id.length > 100 || typeof item.updatedAt !== "number" || !Number.isFinite(item.updatedAt)) {
@@ -69,6 +72,10 @@ export function planRestore(text: string, existingIds: Iterable<string>, newId: 
     const c = checkStored(item.story, origin);
     if (!c.ok) return { ok: false, message: `${label} was refused: ${c.message} Nothing was restored.` };
     let id = item.id;
+    if (skipExisting && here.has(id)) {
+      skipped++;
+      continue;
+    }
     if (taken.has(id)) {
       id = newId();
       renamed++;
@@ -82,7 +89,7 @@ export function planRestore(text: string, existingIds: Iterable<string>, newId: 
       ...(item.aiDrafted ? { aiDrafted: item.aiDrafted } : {}),
     });
   }
-  return { ok: true, projects: out, renamed };
+  return { ok: true, projects: out, renamed, skipped };
 }
 
 // ── Browser parts ──
@@ -141,16 +148,16 @@ export async function writeAll(
   }
 }
 
-/** Restore a backup file. Never overwrites: every project is added, with a new id on a clash. */
-export async function restoreBackup(file: File): Promise<{ ok: true; added: number; renamed: number } | { ok: false; message: string }> {
+/** Restore a backup file. Never overwrites: every project is added, with a new id on a clash (or left out when `skipExisting`). */
+export async function restoreBackup(file: File, skipExisting = false): Promise<{ ok: true; added: number; renamed: number; skipped: number } | { ok: false; message: string }> {
   if (file.size > BACKUP_MAX) return { ok: false, message: `This file is ${(file.size / 1024 / 1024).toFixed(0)} MB. The Studio restores backups up to ${BACKUP_MAX / 1024 / 1024} MB.` };
   const text = await file.text();
   const existing = await listProjects();
-  const plan = planRestore(text, existing.map((p) => p.id), newProjectId, globalThis.location?.origin);
+  const plan = planRestore(text, existing.map((p) => p.id), newProjectId, globalThis.location?.origin, skipExisting);
   if (!plan.ok) return plan;
   const stored = await writeAll(plan.projects, putProject, deleteProject);
   if (!stored.ok) return stored;
-  return { ok: true, added: plan.projects.length, renamed: plan.renamed };
+  return { ok: true, added: plan.projects.length, renamed: plan.renamed, skipped: plan.skipped };
 }
 
 export const sizeLabel = (bytes: number): string => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);

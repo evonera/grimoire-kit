@@ -20,7 +20,7 @@ describe("backup and restore", () => {
   it("round trip: 2 projects come back identical", async () => {
     const ps = [proj("a", "One"), proj("b", "Two", { aiDrafted: undefined })];
     const r = planRestore(await text(ps), [], newId, ORIGIN);
-    expect(r).toEqual({ ok: true, projects: ps, renamed: 0 });
+    expect(r).toEqual({ ok: true, projects: ps, renamed: 0, skipped: 0 });
   });
 
   it("restoring the same file twice makes copies, never overwrites", async () => {
@@ -50,7 +50,7 @@ describe("backup and restore", () => {
 
   it("empty backup restores nothing", async () => {
     const r = planRestore(await text([]), [], newId, ORIGIN);
-    expect(r).toEqual({ ok: true, projects: [], renamed: 0 });
+    expect(r).toEqual({ ok: true, projects: [], renamed: 0, skipped: 0 });
   });
 
   it("one project works", async () => {

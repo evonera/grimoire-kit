@@ -26,15 +26,19 @@ export function HudEditor({ story, update }: { story: Story; update: Update }) {
     <Section
       title="Status bars"
       action={
-        <Button size="sm" variant="outline" disabled={!add} onClick={() => add && update((s) => withHud(s, [...hudOf(s), add]), undefined, "Add status bar")}>
+        <Button size="sm" variant="outline" disabled={!add} aria-describedby={add ? undefined : names.length === 0 ? "hud-no-var" : "hud-max"} onClick={() => add && update((s) => withHud(s, [...hudOf(s), add]), undefined, "Add status bar")}>
           <Plus /> Add bar
         </Button>
       }
     >
       <p className="text-sm text-muted-foreground">Bars that show a number variable, such as health or courage. They appear on top of the story.</p>
-      {names.length === 0 && <Empty>Add a number variable on the Variables tab first. A bar needs one to show.</Empty>}
+      {names.length === 0 && (
+        <div id="hud-no-var">
+          <Empty>Add a number variable on the Variables tab first. A bar needs one to show.</Empty>
+        </div>
+      )}
       {names.length > 0 && bars.length === 0 && <Empty>No bars yet. Press “Add bar”.</Empty>}
-      {bars.length >= MAX_HUD_BARS && <p className="text-xs text-muted-foreground">That is the most: {MAX_HUD_BARS} bars.</p>}
+      {bars.length >= MAX_HUD_BARS && <p id="hud-max" className="text-xs text-muted-foreground">That is the most: {MAX_HUD_BARS} bars.</p>}
       <ul className="grid gap-3">
         {bars.map((b, i) => (
           <li key={i} className="grid items-end gap-2 sm:grid-cols-[1fr_1fr_6rem_auto_auto]">
