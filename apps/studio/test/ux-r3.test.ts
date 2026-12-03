@@ -30,7 +30,7 @@ vi.mock("../src/lib/db.ts", async (orig) => {
     ...real,
     putProject: () => Promise.resolve(),
     stashProject: () => {},
-    putProjectIfUnchanged: () => Promise.resolve(other.stored ? { ok: false, stored: other.stored } : { ok: true }),
+    putProjectIfUnchanged: () => Promise.resolve(other.stored ? { ok: false, stored: other.stored === "deleted" ? undefined : other.stored } : { ok: true }),
   };
 });
 
@@ -232,5 +232,27 @@ describe("one red message at a time", () => {
     expect(document.querySelector('[role="alert"]')?.textContent).toMatch(/Could not restore|not valid JSON/);
     await render("That did not work");
     expect(document.querySelector('[role="alert"]')).toBeNull();
+  });
+});
+
+describe("break-test fixes", () => {
+  it("a story deleted in another tab is not brought back silently", async () => {
+    other.stored = "deleted";
+    await mount(blankStory("Mine"));
+    await type(byLabel("Story title")!, "Mine!");
+    await act(async () => void (await new Promise((r) => setTimeout(r, 650))));
+    expect(document.querySelector('[data-testid="conflict-dialog"]')?.textContent).toMatch(/deleted in another tab/);
+  });
+
+  it("toast Undo after Ctrl+Z does not add the line a second time", async () => {
+    const s = blankStory();
+    s.nodes.start!.lines = [{ text: "one" }, { text: "two" }];
+    await mount(s);
+    await click(byLabel("Delete line 2"));
+    const t = toasts.find((x) => x.msg === "Deleted line 2.")!;
+    await act(async () => void document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true })));
+    expect(byLabel("Line 2 text")?.value).toBe("two");
+    await act(async () => t.opts!.action!.onClick());
+    expect(byLabel("Line 3 text")).toBeNull();
   });
 });

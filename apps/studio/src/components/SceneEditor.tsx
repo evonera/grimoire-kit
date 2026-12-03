@@ -170,7 +170,8 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, actions, 
   const toggleFx = (name: string) => setScene({ fx: fx.includes(name) ? fx.filter((x) => x !== name) : [...fx, name] });
 
   // After a delete the clicked button is gone: put focus on the nearest field left, once React has drawn it.
-  const focusField = (label: string) => setTimeout(() => document.querySelector<HTMLElement>(`[aria-label="${label}"]`)?.focus(), 60);
+  // Only inside this scene's own editor: after a switch of scene the same label belongs to another scene.
+  const focusField = (label: string) => setTimeout(() => document.querySelector<HTMLElement>(`[data-scene="${id}"] [aria-label="${label}"]`)?.focus(), 60);
   const deleteLine = (i: number) => {
     const gone = node.lines[i];
     if (!gone) return;
@@ -179,7 +180,8 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, actions, 
       action: {
         label: "Undo",
         onClick: () => {
-          patch((n) => ({ ...n, lines: [...n.lines.slice(0, i), gone, ...n.lines.slice(i)] }));
+          // Ctrl+Z may already have brought the line back (same object): then there is nothing to add.
+          patch((n) => (n.lines.includes(gone) ? n : { ...n, lines: [...n.lines.slice(0, i), gone, ...n.lines.slice(i)] }));
           focusField(`Line ${i + 1} text`);
         },
       },
@@ -196,7 +198,8 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, actions, 
       action: {
         label: "Undo",
         onClick: () => {
-          patch((n) => ({ ...n, choices: [...(n.choices ?? []).slice(0, i), gone, ...(n.choices ?? []).slice(i)] }));
+          // Not when Ctrl+Z already restored it, nor when the scene no longer asks the player to choose.
+          patch((n) => (n.choices?.includes(gone) || n.next || n.ending ? n : { ...n, choices: [...(n.choices ?? []).slice(0, i), gone, ...(n.choices ?? []).slice(i)] }));
           focusField(`Choice ${i + 1} text`);
         },
       },
@@ -209,7 +212,7 @@ export function SceneEditor({ story, id, update, onSelect, onPlayFrom, actions, 
 
   return (
     // A container: on a phone pane (under 24rem) every row stacks instead of squeezing.
-    <div className="@container grid gap-4">
+    <div className="@container grid gap-4" data-scene={id}>
       <div className="grid gap-1.5">
       <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
         <Field

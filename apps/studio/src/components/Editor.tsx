@@ -186,7 +186,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
   const { openSettings, client: ai } = useAi();
   const [saved, setSaved] = useState<"saved" | "saving" | "conflict">("saved");
   // Set when another tab saved this story after this tab read it. Saving stops until the user chooses.
-  const [conflict, setConflict] = useState<Project | null>(null);
+  const [conflict, setConflict] = useState<Project | "deleted" | null>(null);
   const conflictRef = useRef(false);
   conflictRef.current = conflict !== null;
   // `updatedAt` of the copy this tab last read or wrote. Saves are refused when the stored copy is newer.
@@ -240,21 +240,28 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
   const lastSaved = useRef({ story: project.story, assetMeta: project.assetMeta ?? {} });
   const latest = useRef({ story, assetMeta });
   latest.current = { story, assetMeta };
-  /** Resolves true when written, false when another tab saved a newer copy first (then `conflict` is set). */
-  const saveNow = useCallback(async (force = false): Promise<boolean> => {
+  // Saves run one after another, so each one's check uses the time the previous one really wrote.
+  const chain = useRef<Promise<unknown> | null>(null);
+  const doSave = async (force: boolean): Promise<boolean> => {
     const snap = latest.current;
-    const at = Math.max(Date.now(), baseAt.current + 1);
-    const was = baseAt.current;
-    // Advance at once: a second save started before this one finishes must not see this one's write as "another tab".
-    baseAt.current = at;
-    const r = await putProjectIfUnchanged({ id: project.id, story: snap.story, updatedAt: at, assetMeta: snap.assetMeta, ...(project.aiDrafted ? { aiDrafted: project.aiDrafted } : {}) }, force ? Infinity : was);
+    const base = baseAt.current;
+    const at = Math.max(Date.now(), base + 1);
+    const r = await putProjectIfUnchanged({ id: project.id, story: snap.story, updatedAt: at, assetMeta: snap.assetMeta, ...(project.aiDrafted ? { aiDrafted: project.aiDrafted } : {}) }, force ? Infinity : base);
     if (!r.ok) {
-      baseAt.current = was;
-      setConflict(r.stored);
+      setConflict(r.stored ?? "deleted");
       return false;
     }
+    baseAt.current = at;
     lastSaved.current = { story: snap.story, assetMeta: snap.assetMeta };
     return true;
+  };
+  /** Resolves true when written, false when another tab saved a newer copy or deleted the story (then `conflict` is set). */
+  const saveNow = useCallback((force = false): Promise<boolean> => {
+    // Start at once when idle: a write begun in `pagehide` must open its transaction before the page goes.
+    const p = chain.current ? chain.current.then(() => doSave(force), () => doSave(force)) : doSave(force);
+    const tracked: Promise<unknown> = p.then(() => {}, () => {}).then(() => { if (chain.current === tracked) chain.current = null; });
+    chain.current = tracked;
+    return p;
   }, [project.id]);
   useEffect(() => {
     if (first.current) {
@@ -456,11 +463,14 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
 
   const leave = () => {
     // Flush the debounce so nothing typed in the last half second is lost. Stay when another tab's newer copy would be lost.
+    if (latest.current.story === lastSaved.current.story && latest.current.assetMeta === lastSaved.current.assetMeta) return onHome();
     void saveNow().then((ok) => { if (ok) onHome(); else setSaved("conflict"); }, onHome);
   };
   const loadNewer = () => {
     if (!conflict) return;
+    if (conflict === "deleted") return onHome();
     baseAt.current = conflict.updatedAt;
+    first.current = true; // the story swap below is not an edit: do not save it back
     lastSaved.current = { story: conflict.story, assetMeta: conflict.assetMeta ?? {} };
     setH(initHistory(conflict.story));
     setAssetMeta(conflict.assetMeta ?? {});
@@ -472,7 +482,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
   };
   const keepMine = () => {
     if (!conflict) return;
-    baseAt.current = conflict.updatedAt;
+    if (conflict !== "deleted") baseAt.current = conflict.updatedAt;
     setConflict(null);
     setSaved("saving");
     saveNow(true).then(
@@ -648,14 +658,16 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
       <AlertDialog open={conflict !== null}>
         <AlertDialogContent data-testid="conflict-dialog" onEscapeKeyDown={(e) => e.preventDefault()}>
           <AlertDialogHeader>
-            <AlertDialogTitle>This story changed in another tab</AlertDialogTitle>
+            <AlertDialogTitle>{conflict === "deleted" ? "This story was deleted in another tab" : "This story changed in another tab"}</AlertDialogTitle>
             <AlertDialogDescription>
-              Another tab saved this story after you opened it here. Your latest edits in this tab are not saved yet. Load the newer copy and these edits are dropped, or keep yours and the other tab's changes are replaced.
+              {conflict === "deleted"
+                ? "Your latest edits in this tab are not saved. Keep your version to save the story again, or go back to your projects and let it go."
+                : "Another tab saved this story after you opened it here. Your latest edits in this tab are not saved yet. Load the newer copy and these edits are dropped, or keep yours and the other tab's changes are replaced."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel onClick={keepMine}>Keep my version</AlertDialogCancel>
-            <AlertDialogAction onClick={loadNewer}>Load the newer copy</AlertDialogAction>
+            <AlertDialogAction onClick={loadNewer}>{conflict === "deleted" ? "Back to projects" : "Load the newer copy"}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

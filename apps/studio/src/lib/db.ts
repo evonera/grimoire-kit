@@ -59,14 +59,16 @@ export const listProjects = async (): Promise<Project[]> => {
 };
 export const getProject = (id: string): Promise<Project | undefined> => run<Project | undefined>("readonly", (s) => s.get(id));
 export const putProject = (p: Project): Promise<IDBValidKey> => run("readwrite", (s) => s.put(p));
-export type SaveResult = { ok: true } | { ok: false; stored: Project };
+/** `stored` is the newer copy, or undefined when another tab deleted the project. */
+export type SaveResult = { ok: true } | { ok: false; stored: Project | undefined };
 
 /** Is the stored copy newer than the one this tab last read or wrote? Then another tab changed it. */
 export const changedElsewhere = (stored: Project | undefined, baseAt: number): stored is Project => !!stored && stored.updatedAt > baseAt;
 
 /**
  * Save only when no other tab has saved since `baseAt`. The check and the write share one
- * transaction, so two tabs cannot both pass it. Otherwise nothing is written and the newer copy is returned.
+ * transaction, so two tabs cannot both pass it. Otherwise nothing is written and the newer copy is returned
+ * (or undefined when the project was deleted in another tab).
  */
 export function putProjectIfUnchanged(p: Project, baseAt: number): Promise<SaveResult> {
   const go = (db: IDBDatabase) =>
@@ -76,7 +78,8 @@ export function putProjectIfUnchanged(p: Project, baseAt: number): Promise<SaveR
       let result: SaveResult = { ok: true };
       store.get(p.id).onsuccess = (e) => {
         const cur = (e.target as IDBRequest<Project | undefined>).result;
-        if (changedElsewhere(cur, baseAt)) result = { ok: false, stored: cur };
+        // baseAt Infinity means "keep mine": write whatever is there, or bring a deleted project back.
+        if (baseAt !== Infinity && (!cur || changedElsewhere(cur, baseAt))) result = { ok: false, stored: cur };
         else store.put(p);
       };
       tx.oncomplete = () => resolve(result);
