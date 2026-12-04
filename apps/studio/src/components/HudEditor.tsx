@@ -57,7 +57,7 @@ export function HudEditor({ story, update }: { story: Story; update: Update }) {
             </Field>
             <Field label="Most">{(id) => <CommitInput id={id} value={String(b.max)} onCommit={(v) => change(i, { max: Number(v) }, "max")} />}</Field>
             <Field label="Colour">
-              {(id) => <input id={id} type="color" aria-label={`Bar ${i + 1} colour`} className="h-8 w-10 cursor-pointer rounded border bg-transparent p-0.5" value={b.color ?? "#e0b84a"} onChange={(e) => change(i, { color: e.target.value.toLowerCase() }, "color")} />}
+              {(id) => <input id={id} type="color" data-touch-target aria-label={`Bar ${i + 1} colour`} className="h-8 w-10 cursor-pointer rounded border bg-transparent p-0.5" value={b.color ?? "#e0b84a"} onChange={(e) => change(i, { color: e.target.value.toLowerCase() }, "color")} />}
             </Field>
             <Button size="icon" variant="ghost" aria-label={`Remove bar ${b.label}`} onClick={() => update((s) => withHud(s, hudOf(s).filter((_, j) => j !== i)), undefined, "Remove status bar")}>
               <Trash2 />

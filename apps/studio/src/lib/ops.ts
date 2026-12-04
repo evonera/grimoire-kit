@@ -186,6 +186,7 @@ const TEXT_VAR_RE = /\{([a-z][a-z0-9_]*)\}/g;
 export function detectVars(story: Story): Map<Id, VariableDef["type"]> {
   const found = new Map<Id, VariableDef["type"]>();
   const seen = (v: Id, value?: Scalar): void => {
+    if (v === "") return; // a just-added condition or effect has no variable yet
     const t = value === undefined ? "number" : (typeof value as VariableDef["type"]);
     if (!found.has(v) || value !== undefined) found.set(v, t);
   };
@@ -198,6 +199,13 @@ export function detectVars(story: Story): Map<Id, VariableDef["type"]> {
     }
   }
   return found;
+}
+
+/** Remove a variable named "" (older Studio versions could create one). Returns the same story when there is none. */
+export function dropEmptyVar(story: Story): Story {
+  if (!("" in story.variables)) return story;
+  const { "": _gone, ...variables } = story.variables;
+  return { ...story, variables };
 }
 
 export function undeclaredVars(story: Story): Id[] {

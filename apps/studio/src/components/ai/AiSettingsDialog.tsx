@@ -46,11 +46,11 @@ function KeyRow({ client, p }: { client: AiClient; p: (typeof PROVIDERS)[number]
       </div>
       <p className="text-xs text-muted-foreground">
         {p.uses}.{" "}
-        <a className="underline underline-offset-2" href={p.keyPage} target="_blank" rel="noreferrer noopener">
+        <a className="-my-3.5 inline-block py-3.5 underline underline-offset-2" href={p.keyPage} target="_blank" rel="noreferrer noopener">
           Get a key
         </a>{" "}
         ·{" "}
-        <a className="underline underline-offset-2" href={p.pricing} target="_blank" rel="noreferrer noopener">
+        <a className="-my-3.5 inline-block py-3.5 underline underline-offset-2" href={p.pricing} target="_blank" rel="noreferrer noopener">
           Prices
         </a>
       </p>
@@ -99,11 +99,11 @@ export function AiSettingsDialog({ open, onOpenChange, client }: { open: boolean
             </p>
             <p className="mt-1">
               Key pages:{" "}
-              <a className="underline underline-offset-2" href={GEMINI.keyPage} target="_blank" rel="noreferrer noopener">
+              <a className="-my-3.5 inline-block py-3.5 underline underline-offset-2" href={GEMINI.keyPage} target="_blank" rel="noreferrer noopener">
                 Google AI Studio
               </a>{" "}
               ·{" "}
-              <a className="underline underline-offset-2" href={FAL.keyPage} target="_blank" rel="noreferrer noopener">
+              <a className="-my-3.5 inline-block py-3.5 underline underline-offset-2" href={FAL.keyPage} target="_blank" rel="noreferrer noopener">
                 fal.ai
               </a>
             </p>
@@ -128,11 +128,11 @@ export function AiSettingsDialog({ open, onOpenChange, client }: { open: boolean
           </p>
           <p className="text-xs text-warning">
             These limits are a safety stop per session, not a budget: they reset when you reload. Set a spending limit in your provider account:{" "}
-            <a className="underline underline-offset-2" href={GEMINI.billingPage} target="_blank" rel="noreferrer noopener">
+            <a className="-my-3.5 inline-block py-3.5 underline underline-offset-2" href={GEMINI.billingPage} target="_blank" rel="noreferrer noopener">
               Google
             </a>{" "}
             ·{" "}
-            <a className="underline underline-offset-2" href={FAL.billingPage} target="_blank" rel="noreferrer noopener">
+            <a className="-my-3.5 inline-block py-3.5 underline underline-offset-2" href={FAL.billingPage} target="_blank" rel="noreferrer noopener">
               fal.ai
             </a>
             .

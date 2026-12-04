@@ -38,7 +38,8 @@ import type { Project } from "../lib/db";
 import { commit, initHistory, redo, undo } from "../lib/history";
 import { dismissUndoToasts } from "../lib/undoToasts";
 import type { History } from "../lib/history";
-import { exportStory, importStory, storyBytes } from "../lib/io";
+import { downloadBlob } from "../lib/download";
+import { exportStory, importStory, oversizeMessage, storyBytes } from "../lib/io";
 import { slugId } from "../lib/ids";
 import { exportHtml } from "../lib/exportHtml";
 import { loadPlayerBundle } from "../lib/playerBundle";
@@ -47,7 +48,7 @@ import { LIMITS } from "../lib/limits";
 import { addAsset, metaKey } from "../lib/addAsset";
 import type { AssetMeta } from "../lib/addAsset";
 import type { AssetKind } from "../lib/limits";
-import { addNode, deleteNode, incomingLinks, moveNodeStart } from "../lib/ops";
+import { addNode, deleteNode, dropEmptyVar, incomingLinks, moveNodeStart } from "../lib/ops";
 import { BackupMenuItem } from "./BackupPanel";
 import { Confirm } from "./Confirm";
 import type { ConfirmState } from "./Confirm";
@@ -119,7 +120,7 @@ function IconTip({ label, shortcut, children }: { label: string; shortcut?: stri
 }
 
 export function Editor({ project, onHome }: { project: Project; onHome: () => void }) {
-  const [h, setH] = useState<History<Story>>(() => initHistory(project.story));
+  const [h, setH] = useState<History<Story>>(() => initHistory(dropEmptyVar(project.story)));
   const [assetMeta, setAssetMeta] = useState<Record<string, AssetMeta>>(project.assetMeta ?? {});
   const story = h.present;
   const hRef = useRef(h);
@@ -389,12 +390,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
   const exportHtmlNow = async () => {
     try {
       const r = await exportHtml(withCredits(story, assetMeta), await loadPlayerBundle());
-      const url = URL.createObjectURL(new Blob([r.html], { type: "text/html" }));
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${slugId(story.meta.title, "story")}.html`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      downloadBlob(new Blob([r.html], { type: "text/html" }), `${slugId(story.meta.title, "story")}.html`);
       const mb = `${(r.bytes / 1024 / 1024).toFixed(1)} MB`;
       toast.success(`Exported a playable HTML file (${mb}). It uses the story's own theme, not a game app's status panel or fonts.`);
       if (r.tooBig) toast.warning(`This file is ${mb}. It may be slow to open or hard to share.`);
@@ -405,16 +401,13 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
   };
   const exportNow = () => {
     // AI disclosure travels with the file: see lib/ai/disclosure.ts.
-    const url = URL.createObjectURL(new Blob([exportStory(withCredits(story, assetMeta))], { type: "application/json" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "story.json";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadBlob(new Blob([exportStory(withCredits(story, assetMeta))], { type: "application/json" }), "story.json");
     toast.success("Exported story.json");
   };
   const doImport = async (file: File | undefined) => {
     if (!file) return;
+    const big = oversizeMessage(file.size);
+    if (big) return void toast.error(big);
     const r = importStory(await file.text());
     if (!r.ok) return void toast.error(r.message);
     setConfirm({

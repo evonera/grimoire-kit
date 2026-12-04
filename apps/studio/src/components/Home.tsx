@@ -17,7 +17,7 @@ import { Separator } from "./ui/separator";
 import { Skeleton } from "./ui/skeleton";
 import { deleteProject, getProject, listProjects, newProjectId, putProject } from "../lib/db";
 import type { Project } from "../lib/db";
-import { checkStored, importStory } from "../lib/io";
+import { checkStored, importStory, oversizeMessage } from "../lib/io";
 import { LIMITS } from "../lib/limits";
 import { uniqueTitle } from "../lib/utils";
 import { STARTER_IDS, TEMPLATES } from "../templates";
@@ -95,6 +95,8 @@ export function Home({ onOpen }: { onOpen: (p: Project) => void }) {
   const fromFile = async (f: File | undefined) => {
     if (!f) return;
     setError("");
+    const big = oversizeMessage(f.size);
+    if (big) return setError(big);
     const r = importStory(await f.text());
     if (!r.ok) return setError(r.message);
     await create(r.story);

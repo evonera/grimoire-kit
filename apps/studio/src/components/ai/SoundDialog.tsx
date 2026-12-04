@@ -166,7 +166,7 @@ export function SoundDialog({ open, onOpenChange, kind: initialKind, onAdd }: { 
               {model && (
                 <p className="text-xs text-muted-foreground">
                   Licence: {model.licence}{" "}
-                  <a className="underline" href={model.docs} target="_blank" rel="noreferrer noopener">
+                  <a className="-my-3.5 inline-block py-3.5 underline" href={model.docs} target="_blank" rel="noreferrer noopener">
                     fal's page
                   </a>
                 </p>
@@ -200,7 +200,7 @@ export function SoundDialog({ open, onOpenChange, kind: initialKind, onAdd }: { 
                 <AlertDescription>
                   <p>
                     Estimated cost: <strong>{estimate(cost, client.status.fake)}</strong> ({model.price}). This is an estimate from{" "}
-                    <a className="underline" href={FAL.pricingPage} target="_blank" rel="noreferrer noopener">
+                    <a className="-my-3.5 inline-block py-3.5 underline" href={FAL.pricingPage} target="_blank" rel="noreferrer noopener">
                       fal's price page
                     </a>
                     ; fal bills the real amount. {left} of {client.spend.caps.audio} {capNoun("audio", client.spend.caps.audio)} left this session.{client.status.fake ? " Fake AI is on: nothing is sent and nothing is charged." : ""}
