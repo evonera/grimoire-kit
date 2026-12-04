@@ -10,6 +10,7 @@ import type { HttpCall } from "./providers.ts";
 import { fakeText } from "./fake.ts";
 import { FAKE_MUSIC_MP3, FAKE_SFX_MP3 } from "./fakeAudio.ts";
 import { LIMITS } from "../limits.ts";
+import { MIME, sniff } from "../sniff.ts";
 import { redact } from "./redact.ts";
 import { DEFAULT_CAPS, capNoun } from "./spend.ts";
 import type { SpendKind } from "./spend.ts";
@@ -157,19 +158,32 @@ export class AiCore {
 
   /** Turn a fal answer into a data URL; an https link is fetched (fal.media only). */
   private async falData(url: string, signal: AbortSignal): Promise<string> {
-    if (url.startsWith("data:image/")) return url;
-    try {
-      checkRequestUrl(url);
-    } catch {
-      throw new Error("fal returned an image from an unexpected host.");
+    const max = Math.max(LIMITS.background.bytes, LIMITS.sprite.bytes);
+    const tooBig = () => new Error(`The image is over ${(max / 1024 / 1024).toFixed(0)} MB, the Studio's limit. Nothing was added.`);
+    const notOk = () => new Error("fal returned an image the Studio cannot use. Only PNG, JPEG and WebP are accepted.");
+    let bytes: Uint8Array;
+    if (url.startsWith("data:image/")) {
+      if (!/^data:image\/(png|jpeg|webp);base64,/.test(url)) throw notOk();
+      const b64 = url.slice(url.indexOf(",") + 1);
+      if ((b64.length * 3) / 4 > max) throw tooBig();
+      bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    } else {
+      try {
+        checkRequestUrl(url);
+      } catch {
+        throw new Error("fal returned an image from an unexpected host.");
+      }
+      const res = await this.deps.fetch(url, { signal, credentials: "omit", referrerPolicy: "no-referrer" });
+      if (!res.ok) throw new Error(`Could not download the image (${res.status}).`);
+      if (Number(res.headers?.get?.("content-length") ?? 0) > max) throw tooBig();
+      bytes = new Uint8Array(await (await res.blob()).arrayBuffer());
     }
-    const res = await this.deps.fetch(url, { signal, credentials: "omit", referrerPolicy: "no-referrer" });
-    if (!res.ok) throw new Error(`Could not download the image (${res.status}).`);
-    const blob = await res.blob();
-    const buf = new Uint8Array(await blob.arrayBuffer());
+    if (bytes.length > max) throw tooBig();
+    const kind = sniff(bytes);
+    if (kind !== "png" && kind !== "jpeg" && kind !== "webp") throw notOk();
     let s = "";
-    for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000));
-    return `data:${blob.type || "image/png"};base64,${btoa(s)}`;
+    for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return `data:${MIME[kind]};base64,${btoa(s)}`;
   }
 
   private async sleep(ms: number, signal: AbortSignal): Promise<void> {

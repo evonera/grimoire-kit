@@ -2,6 +2,7 @@
  * TitleScreen: full-screen panel shown before the engine starts.
  * The Begin / Continue click is the user gesture that lets audio play.
  */
+import { cssUrl } from "./cssUrl.ts";
 import { useEffect, useRef } from "react";
 import { Icon } from "./icons.tsx";
 
@@ -45,7 +46,7 @@ export function TitleScreen({ intro, canContinue, onBegin, onContinue, backdrop,
 
   return (
     <div className="gk-title" role="dialog" aria-modal="true" aria-labelledby="gk-title-h">
-      {backdrop && <div className="gk-title__bg" aria-hidden style={{ backgroundImage: `url("${backdrop}")` }} />}
+      {backdrop && <div className="gk-title__bg" aria-hidden style={{ backgroundImage: cssUrl(backdrop) }} />}
       {onSettings && (
         <button type="button" className="gk-iconbtn gk-title__settings" onClick={onSettings} aria-label="Settings" title="Settings">
           <Icon name="settings" />

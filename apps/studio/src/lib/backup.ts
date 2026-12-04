@@ -2,6 +2,7 @@
 import { deleteProject, listProjects, newProjectId, putProject } from "./db.ts";
 import type { Project } from "./db.ts";
 import type { AssetMeta } from "./addAsset.ts";
+import { downloadBlob } from "./download.ts";
 import { checkStored } from "./io.ts";
 
 export const BACKUP_FORMAT = "grimoire-studio-backup";
@@ -108,14 +109,7 @@ export async function requestPersist(): Promise<"granted" | "denied" | "unsuppor
 export async function downloadBackup(): Promise<{ count: number; bytes: number }> {
   const list = await listProjects();
   const blob = backupBlob(list);
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `grimoire-studio-backup-${new Date().toISOString().slice(0, 10)}.json`;
-  document.body.appendChild(a); // Safari ignores a click on a detached anchor
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadBlob(blob, `grimoire-studio-backup-${new Date().toISOString().slice(0, 10)}.json`);
   return { count: list.length, bytes: blob.size };
 }
 

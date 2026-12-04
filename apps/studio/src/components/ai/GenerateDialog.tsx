@@ -174,7 +174,7 @@ export function GenerateDialog({ open, onOpenChange, kind: initialKind, onAdd }:
                   <p>
                     Estimated cost: <strong>{estimate(cost, client.status.fake)}</strong>
                     {usesBg ? " (plus background removal, listed as free)" : ""}. This is an estimate from the{" "}
-                    <a className="underline" href={pricing} target="_blank" rel="noreferrer noopener">
+                    <a className="-my-3.5 inline-block py-3.5 underline" href={pricing} target="_blank" rel="noreferrer noopener">
                       price page
                     </a>
                     ; your provider bills the real amount. {left} of {client.spend.caps.image} {capNoun("image", client.spend.caps.image)} left this session.{client.status.fake ? " Fake AI is on: nothing is sent and nothing is charged." : ""}

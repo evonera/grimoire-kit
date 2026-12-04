@@ -7,6 +7,7 @@
  * `story` and `assetBase` are optional; without them cards have no
  * scene name or thumbnail.
  */
+import { cssUrl } from "./cssUrl.ts";
 import { useEffect, useState } from "react";
 import type { Engine, Snapshot, Story } from "@grimoire/engine";
 import { createLocalStorageAdapter } from "@grimoire/engine";
@@ -81,7 +82,7 @@ export function SaveSlots({ engine, storyId, onLoad, story, assetBase = "" }: Sa
             <div
               className="gk-slot__thumb"
               aria-hidden
-              style={img ? { backgroundImage: `url("${assetBase}${img}")` } : undefined}
+              style={img ? { backgroundImage: cssUrl(`${assetBase}${img}`) } : undefined}
             >
               {!snap && <span className="gk-slot__num">{slot}</span>}
             </div>

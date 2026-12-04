@@ -38,7 +38,12 @@ export async function inlineAssets(story: Story, fetcher: Fetcher = (u) => fetch
   const failed: string[] = [];
   const cache = new Map<string, Promise<string>>();
   const inline = async (where: string, url: string): Promise<string> => {
-    if (!/^https?:/i.test(url)) return url;
+    if (/^data:/i.test(url)) return url;
+    // blob: links die with the page that made them, and a relative path has nothing to be read from. The file's CSP would block both.
+    if (!/^https?:/i.test(url)) {
+      failed.push(where);
+      return url;
+    }
     if (!cache.has(url)) cache.set(url, toDataUrl(url, fetcher));
     try {
       return await cache.get(url)!;

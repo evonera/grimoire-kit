@@ -7,6 +7,7 @@
  * new one fades in (CSS `gk-scene--in`, about 400 ms). With `reduceMotion`
  * the swap is instant.
  */
+import { cssUrl } from "./cssUrl.ts";
 import { useEffect, useState } from "react";
 import type { Assets, Scene } from "@grimoire/engine";
 
@@ -53,7 +54,7 @@ export function SceneLayer({ scene, assets, baseUrl = "", reduceMotion = false }
           key={l.id}
           className={`gk-scene ${l.className}${i > 0 ? " gk-scene--in" : ""}`}
           aria-hidden
-          style={l.image ? { backgroundImage: `url("${baseUrl}${l.image}")` } : undefined}
+          style={l.image ? { backgroundImage: cssUrl(`${baseUrl}${l.image}`) } : undefined}
         />
       ))}
     </>
