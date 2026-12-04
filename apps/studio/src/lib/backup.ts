@@ -12,6 +12,11 @@ export const BACKUP_WARN = 50 * 1024 * 1024;
 /** Refuse a restore file past this size: the file is read into memory whole. */
 export const BACKUP_MAX = 400 * 1024 * 1024;
 
+/** The refusal for a backup file that is too big, or null. Check `file.size` before `file.text()` so a huge file is never read. */
+export function backupOversize(size: number): string | null {
+  return size > BACKUP_MAX ? `This file is ${(size / 1024 / 1024).toFixed(1)} MB. The Studio restores backups up to ${BACKUP_MAX / 1024 / 1024} MB.` : null;
+}
+
 /** Copy only the known fields, so nothing else (a key, a stray field) can ever reach the file. */
 const pick = (p: Project): Project => ({
   id: p.id,
@@ -47,7 +52,8 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object
  * or, with `skipExisting`, a project whose id is already stored here is left out.
  */
 export function planRestore(text: string, existingIds: Iterable<string>, newId: () => string, origin?: string, skipExisting = false): RestorePlan {
-  if (text.length > BACKUP_MAX) return { ok: false, message: `This file is ${(text.length / 1024 / 1024).toFixed(0)} MB. The Studio restores backups up to ${BACKUP_MAX / 1024 / 1024} MB.` };
+  const big = backupOversize(text.length);
+  if (big) return { ok: false, message: big };
   let raw: unknown;
   try {
     raw = JSON.parse(text);
@@ -144,7 +150,8 @@ export async function writeAll(
 
 /** Restore a backup file. Never overwrites: every project is added, with a new id on a clash (or left out when `skipExisting`). */
 export async function restoreBackup(file: File, skipExisting = false): Promise<{ ok: true; added: number; renamed: number; skipped: number } | { ok: false; message: string }> {
-  if (file.size > BACKUP_MAX) return { ok: false, message: `This file is ${(file.size / 1024 / 1024).toFixed(0)} MB. The Studio restores backups up to ${BACKUP_MAX / 1024 / 1024} MB.` };
+  const big = backupOversize(file.size);
+  if (big) return { ok: false, message: big };
   const text = await file.text();
   const existing = await listProjects();
   const plan = planRestore(text, existing.map((p) => p.id), newProjectId, globalThis.location?.origin, skipExisting);

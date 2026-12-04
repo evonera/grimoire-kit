@@ -41,7 +41,7 @@ import type { History } from "../lib/history";
 import { downloadBlob } from "../lib/download";
 import { exportStory, importStory, oversizeMessage, storyBytes } from "../lib/io";
 import { slugId } from "../lib/ids";
-import { exportHtml } from "../lib/exportHtml";
+import { exportHtml, failedAssetsMessage } from "../lib/exportHtml";
 import { loadPlayerBundle } from "../lib/playerBundle";
 import { guidanceScenes, storyHasGuidance } from "../lib/guidance";
 import { LIMITS } from "../lib/limits";
@@ -394,7 +394,7 @@ export function Editor({ project, onHome }: { project: Project; onHome: () => vo
       const mb = `${(r.bytes / 1024 / 1024).toFixed(1)} MB`;
       toast.success(`Exported a playable HTML file (${mb}). It uses the story's own theme, not a game app's status panel or fonts.`);
       if (r.tooBig) toast.warning(`This file is ${mb}. It may be slow to open or hard to share.`);
-      if (r.failed.length) toast.warning(`${r.failed.length} picture or sound could not be fetched and is missing from the file (${r.failed.slice(0, 3).join(", ")}).`);
+      if (r.failed.length) toast.warning(failedAssetsMessage(r.failed), { duration: 15000 });
     } catch {
       toast.error("Could not build the HTML file. Run the Studio build once so the player exists, then try again.");
     }

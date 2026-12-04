@@ -113,3 +113,10 @@ export async function exportHtml(story: Story, playerJs: string, fetcher?: Fetch
   const bytes = new TextEncoder().encode(html).length;
   return { html, bytes, tooBig: bytes > HTML_WARN_BYTES, failed };
 }
+
+/** The toast text for pictures or sounds that could not be fetched: right singular/plural, names up to 3, then "and N more". */
+export function failedAssetsMessage(failed: string[]): string {
+  const n = failed.length;
+  const names = failed.slice(0, 3).join(", ") + (n > 3 ? ` and ${n - 3} more` : "");
+  return `${n} ${n === 1 ? "picture or sound was" : "pictures or sounds were"} not fetched and ${n === 1 ? "is" : "are"} missing from the file (${names}).`;
+}

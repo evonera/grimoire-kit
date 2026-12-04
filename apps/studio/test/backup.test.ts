@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { starterStory } from "../../../tools/create-app.mjs";
 import type { Story } from "@grimoire/engine";
 import type { Project } from "../src/lib/db.ts";
-import { BACKUP_FORMAT, backupBlob, planRestore, writeAll } from "../src/lib/backup.ts";
+import { BACKUP_FORMAT, backupBlob, backupOversize, planRestore, writeAll } from "../src/lib/backup.ts";
 
 const ORIGIN = "http://localhost:4173";
 const PNG = "data:image/png;base64,iVBORw0KGgo=";
@@ -94,6 +94,11 @@ describe("backup and restore", () => {
   it("refuses an oversize file before parsing", () => {
     const r = planRestore("x".repeat(400 * 1024 * 1024 + 1), [], newId, ORIGIN);
     expect(r.ok).toBe(false);
+  });
+
+  it("says the size and the limit in plain words, before any read", () => {
+    expect(backupOversize(40 * 1024 * 1024)).toBeNull();
+    expect(backupOversize(450 * 1024 * 1024)).toBe("This file is 450.0 MB. The Studio restores backups up to 400 MB.");
   });
 
   it("header names the format", async () => {
