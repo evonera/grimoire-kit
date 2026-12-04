@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Story } from "@grimoire/engine";
-import { buildHtml, exportHtml, HTML_WARN_BYTES, inlineAssets, jsonForScript } from "../src/lib/exportHtml.ts";
+import { buildHtml, exportHtml, failedAssetsMessage, HTML_WARN_BYTES, inlineAssets, jsonForScript } from "../src/lib/exportHtml.ts";
 import type { Fetcher } from "../src/lib/exportHtml.ts";
 import { withCredits } from "../src/lib/ai/disclosure.ts";
 import { TEMPLATES } from "../src/templates/index.ts";
@@ -94,4 +94,12 @@ describe("export of real content", () => {
       expect(JSON.stringify(r.story)).not.toMatch(/"https?:/);
     });
   }
+});
+
+describe("failedAssetsMessage", () => {
+  it("uses singular and plural and says 'and N more' past 3 names", () => {
+    expect(failedAssetsMessage(["a"])).toBe("1 picture or sound was not fetched and is missing from the file (a).");
+    expect(failedAssetsMessage(["a", "b", "c"])).toBe("3 pictures or sounds were not fetched and are missing from the file (a, b, c).");
+    expect(failedAssetsMessage(["a", "b", "c", "d", "e"])).toContain("(a, b, c and 2 more)");
+  });
 });
